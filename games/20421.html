@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>세포호흡의 계단</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0d1320;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    max-height: 860px;
+    background: #1a2436;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 오버레이 화면 공통 */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 18px;
+    z-index: 10;
+    background: linear-gradient(180deg, rgba(13, 19, 32, 0.9) 0%, rgba(22, 33, 54, 0.95) 100%);
+    color: #fff;
+  }
+  .hidden {
+    display: none !important;
+  }
+
+  /* 타이틀 화면 */
+  .title-badge {
+    background: linear-gradient(90deg, #ff7a59, #ffb347);
+    color: #161d2e;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+  }
+  .game-title {
+    font-size: 36px;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.18;
+    margin-top: 8px;
+    text-shadow: 0 4px 0 #0d1320, 0 8px 20px rgba(255, 179, 71, 0.35);
+    color: #fff8e7;
+  }
+  .game-title span {
+    color: #5eead4;
+  }
+  .hero-preview {
+    width: 136px;
+    height: 136px;
+    background: radial-gradient(circle, rgba(94, 234, 212, 0.24) 0%, rgba(16, 23, 38, 0) 72%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: floatHero 1.8s ease-in-out infinite;
+  }
+  @keyframes floatHero {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-9px); }
+  }
+  .guide-card {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 13px 15px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+  .guide-card strong {
+    color: #fde047;
+  }
+  .stage-pills {
+    display: flex;
+    gap: 6px;
+    margin-top: 9px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(94, 234, 212, 0.15);
+    color: #5eead4;
+    border: 1px solid rgba(94, 234, 212, 0.3);
+  }
+  .rank-box {
+    width: 100%;
+    background: rgba(13, 19, 32, 0.72);
+    border-radius: 14px;
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .rank-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .rank-list {
+    list-style: none;
+    font-size: 13px;
+  }
+  .rank-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    color: #f1f5f9;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    box-shadow: 0 6px 0 #065f46, 0 12px 24px rgba(5, 150, 105, 0.4);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .btn-primary:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #065f46;
+  }
+
+  /* 플레이 HUD & 무한의 계단식 조작부 */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hud-top {
+    padding: 12px 14px 0;
+  }
+  .hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-tag {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid #38bdf8;
+    color: #38bdf8;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 5px 10px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .score-box {
+    background: rgba(15, 23, 42, 0.88);
+    color: #fde047;
+    font-size: 18px;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(253, 224, 71, 0.45);
+  }
+  .timer-wrap {
+    margin-top: 8px;
+    width: 100%;
+    height: 17px;
+    background: rgba(15, 23, 42, 0.88);
+    border-radius: 999px;
+    padding: 2px;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    position: relative;
+  }
+  .timer-bar {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f43f5e, #facc15, #4ade80);
+    transition: width 0.05s linear;
+  }
+  .timer-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+  }
+  .status-strip {
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.82);
+    border-radius: 12px;
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 12px;
+  }
+  .form-badge {
+    font-weight: 900;
+    color: #5eead4;
+    font-size: 12.5px;
+  }
+  .bag-info {
+    display: flex;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .bag-atp { color: #fde047; }
+  .bag-nadh { color: #60a5fa; }
+  .bag-co2 { color: #fda4af; }
+
+  /* 무한의 계단식 하단 컨트롤러: 왼쪽 방향전환, 오른쪽 직진 */
+  .controls {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 12px 16px 22px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.9) 100%);
+  }
+  .ctrl-btn {
+    height: 88px;
+    border: none;
+    border-radius: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    color: #fff;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.05s ease;
+  }
+  .btn-turn {
+    background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+    box-shadow: 0 7px 0 #881337, 0 10px 20px rgba(225, 29, 72, 0.45);
+    border: 2px solid #fda4af;
+  }
+  .btn-turn:active, .btn-turn.pressed {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 #881337;
+  }
+  .btn-climb {
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    box-shadow: 0 7px 0 #0c4a6e, 0 10px 20px rgba(2, 132, 199, 0.45);
+    border: 2px solid #bae6fd;
+  }
+  .btn-climb:active, .btn-climb.pressed {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 #0c4a6e;
+  }
+  .ctrl-main {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+  }
+  .ctrl-sub {
+    font-size: 11px;
+    opacity: 0.92;
+    font-weight: 700;
+  }
+
+  /* 돌발 개념 퀴즈 모달 */
+  #quiz-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: rgba(9, 14, 26, 0.88);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .quiz-card {
+    width: 100%;
+    background: #1e293b;
+    border: 2px solid #38bdf8;
+    border-radius: 22px;
+    padding: 20px 18px;
+    color: #fff;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  }
+  .quiz-badge {
+    display: inline-block;
+    background: #38bdf8;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .quiz-q {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.45;
+    margin-bottom: 14px;
+    color: #f8fafc;
+  }
+  .quiz-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .quiz-opt {
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    background: rgba(15, 23, 42, 0.85);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .quiz-feedback {
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    min-height: 20px;
+  }
+
+  /* 결과 화면 */
+  .result-header {
+    text-align: center;
+    margin-top: 4px;
+  }
+  .result-reason {
+    display: inline-block;
+    background: rgba(244, 63, 94, 0.22);
+    border: 1px solid #fb7185;
+    color: #fda4af;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .result-reason.clear {
+    background: rgba(52, 211, 153, 0.22);
+    border-color: #34d399;
+    color: #6ee7b7;
+  }
+  .result-score {
+    font-size: 42px;
+    font-weight: 900;
+    color: #fde047;
+    text-shadow: 0 4px 12px rgba(253, 224, 71, 0.35);
+  }
+  .summary-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-cell {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 9px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .stat-val {
+    font-size: 15px;
+    font-weight: 900;
+    color: #fff;
+    margin-top: 2px;
+  }
+  .concept-recap {
+    width: 100%;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #e0f2fe;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 1. 타이틀 화면 -->
+  <div id="title-screen" class="screen">
+    <div style="text-align:center;">
+      <div class="title-badge">고등학교 생명과학 · 세포와 물질대사</div>
+      <h1 class="game-title">세포호흡의<br><span>계단</span></h1>
+    </div>
+
+    <div class="hero-preview" id="hero-svg-box"></div>
+
+    <div class="guide-card">
+      <div><strong>왼쪽 [방향전환]</strong> · <strong>오른쪽 [직진]</strong> 버튼으로 계단을 오르세요!</div>
+      <div style="margin-top:4px;">계단에서 <strong>떨어지거나 게이지가 0이 되면 즉시 게임 오버!</strong></div>
+      <div class="stage-pills">
+        <span class="pill">1단계: 포도당 → CO₂ 분해</span>
+        <span class="pill">2단계: NADH 전자전달</span>
+        <span class="pill">2.5단계: H⁺ 능동수송</span>
+      </div>
+    </div>
+
+    <div class="rank-box">
+      <div class="rank-title">
+        <span>최고 기록 순위</span>
+        <span id="best-time-label">최단 완주: -</span>
+      </div>
+      <ul class="rank-list" id="title-rank-list"></ul>
+    </div>
+
+    <button class="btn-primary" id="start-btn">게임 시작</button>
+  </div>
+
+  <!-- 2. 플레이 HUD & 무한의 계단식 조작부 -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-row">
+        <div class="stage-tag" id="hud-stage">1단계 · 해당과정</div>
+        <div class="score-box"><span id="hud-score">0</span>점</div>
+      </div>
+      <div class="timer-wrap">
+        <div class="timer-bar" id="timer-bar"></div>
+        <div class="timer-label" id="timer-text">ATP 에너지 게이지</div>
+      </div>
+      <div class="status-strip">
+        <div class="form-badge" id="hud-form">현재: 포도당 (C₆)</div>
+        <div class="bag-info">
+          <span class="bag-atp" id="hud-atp">ATP 0</span>
+          <span class="bag-nadh" id="hud-nadh">NADH 0</span>
+          <span class="bag-co2" id="hud-co2">CO₂ 0/6</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn btn-turn" id="btn-turn">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+        </svg>
+        <span class="ctrl-main">방향전환</span>
+        <span class="ctrl-sub">왼쪽 터치 (←)</span>
+      </button>
+      <button class="ctrl-btn btn-climb" id="btn-climb">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>
+        </svg>
+        <span class="ctrl-main">직진</span>
+        <span class="ctrl-sub">오른쪽 터치 (→)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 돌발 개념 퀴즈 모달 -->
+  <div id="quiz-modal" class="hidden">
+    <div class="quiz-card">
+      <div class="quiz-badge">돌발 개념 퀴즈 (+시간 회복 & +300점)</div>
+      <div class="quiz-q" id="quiz-question">문제 텍스트</div>
+      <div class="quiz-opts" id="quiz-options"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+    </div>
+  </div>
+
+  <!-- 3. 결과 화면 -->
+  <div id="result-screen" class="screen hidden">
+    <div class="result-header">
+      <div class="result-reason" id="result-reason">계단에서 추락!</div>
+      <div style="font-size:13px; color:#cbd5e1; font-weight:700;">최종 점수</div>
+      <div class="result-score" id="result-score">0점</div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="stat-cell">
+        <div class="stat-label">오른 계단 수</div>
+        <div class="stat-val" id="res-steps">0계단</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">1단계(CO₂ 분해) 시간</div>
+        <div class="stat-val" id="res-stage1">-</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">최종 진화 상태</div>
+        <div class="stat-val" id="res-form">포도당</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">총 생성 ATP</div>
+        <div class="stat-val" id="res-atp">0 ATP</div>
+      </div>
+    </div>
+
+    <div class="concept-recap" id="concept-recap">
+      <strong>핵심 정리:</strong> 포도당 → 과당 2인산 → 피루브산 → 아세틸 조효소 A → TCA 회로(옥살아세트산 순환)를 거치며 CO₂와 NADH, FADH₂가 생성되고, 산화적 인산화에서 H⁺ 능동수송과 화학삼투로 다량의 ATP가 합성됩니다.
+    </div>
+
+    <div class="rank-box">
+      <div class="rank-title"><span>내 최고 순위</span></div>
+      <ul class="rank-list" id="result-rank-list"></ul>
+    </div>
+
+    <button class="btn-primary" id="retry-btn">다시하기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const titleScreen = document.getElementById('title-screen');
+  const hud = document.getElementById('hud');
+  const resultScreen = document.getElementById('result-screen');
+  const quizModal = document.getElementById('quiz-modal');
+
+  // 타이틀 화면용 귀여운 포도당 SVG 렌더링
+  document.getElementById('hero-svg-box').innerHTML = `
+    <svg width="130" height="130" viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="gHex" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <polygon points="60,12 102,36 102,84 60,108 18,84 18,36" fill="url(#gHex)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="46" cy="54" r="5" fill="#1e293b"/>
+      <circle cx="74" cy="54" r="5" fill="#1e293b"/>
+      <circle cx="48" cy="52" r="1.8" fill="#fff"/>
+      <circle cx="76" cy="52" r="1.8" fill="#fff"/>
+      <path d="M50 68 Q60 77 70 68" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="38" cy="63" rx="5" ry="3" fill="#fb7185" opacity="0.75"/>
+      <ellipse cx="82" cy="63" rx="5" ry="3" fill="#fb7185" opacity="0.75"/>
+      <text x="60" y="94" text-anchor="middle" font-size="13" font-weight="900" fill="#1e293b">포도당 C₆</text>
+    </svg>
+  `;
+
+  // Web Audio 합성 효과음
+  let audioCtx = null;
+  function playTone(freq, type = 'sine', dur = 0.08, vol = 0.12) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  // 고등학교 생명과학 교과서 수준 돌발 퀴즈
+  const QUIZZES = [
+    {
+      q: "해당과정에서 포도당 1분자가 분해되어 최종 생성되는 물질은?",
+      opts: ["피루브산 2분자", "아세틸 조효소 A 1분자", "옥살아세트산 2분자"],
+      ans: 0,
+      exp: "정답! 세포질의 해당과정에서 포도당은 피루브산 2분자로 분해됩니다."
+    },
+    {
+      q: "피루브산이 미토콘드리아 기질로 들어가 산화될 때 방출되는 기체는?",
+      opts: ["산소(O₂)", "이산화탄소(CO₂)", "질소(N₂)"],
+      ans: 1,
+      exp: "정답! 탈탄산 효소 작용으로 CO₂가 방출되며 아세틸 조효소 A가 됩니다."
+    },
+    {
+      q: "TCA 회로에서 아세틸 조효소 A(2탄소)와 결합하여 시트르산을 만드는 4탄소 물질은?",
+      opts: ["과당 2인산", "옥살아세트산", "젖산"],
+      ans: 1,
+      exp: "정답! 옥살아세트산(4C)과 아세틸 조효소 A(2C)가 결합해 시트르산(6C)이 됩니다."
+    },
+    {
+      q: "산화적 인산화에서 전자전달계가 방출한 에너지로 수소이온(H⁺)을 능동수송하는 방향은?",
+      opts: ["막 사이 공간 → 기질", "기질 → 막 사이 공간", "세포질 → 핵"],
+      ans: 1,
+      exp: "정답! 기질에서 막 사이 공간으로 H⁺를 능동수송해 농도 기울기를 만듭니다."
+    },
+    {
+      q: "미토콘드리아 내막에서 H⁺가 농도 기울기에 따라 확산하며 ATP를 합성하는 과정은?",
+      opts: ["화학삼투", "알코올 발효", "광분해"],
+      ans: 0,
+      exp: "정답! ATP 합성 효소를 통한 H⁺ 확산(화학삼투)으로 다량의 ATP가 만들어집니다."
+    }
+  ];
+
+  // 단계별 진화 형태 (1단계 -> 2단계 -> 2.5단계)
+  const FORMS = [
+    { id: 'glucose', name: '포도당 (C₆)', stage: 1, stageName: '1단계 · 해당과정', color: '#facc15', shape: 'hex', label: '포도당' },
+    { id: 'fructose', name: '과당 2인산 (C₆-2P)', stage: 1, stageName: '1단계 · 해당과정', color: '#fb923c', shape: 'hex2p', label: '과당2인산' },
+    { id: 'pyruvate', name: '피루브산 (C₃)', stage: 1, stageName: '1단계 · 피루브산 산화', color: '#f472b6', shape: 'tri', label: '피루브산' },
+    { id: 'acetyl', name: '아세틸 조효소 A (C₂)', stage: 1, stageName: '1단계 · TCA 회로 진입', color: '#c084fc', shape: 'oval', label: '아세틸CoA' },
+    { id: 'tca', name: '옥살아세트산 (TCA 순환)', stage: 1, stageName: '1단계 · TCA 회로', color: '#34d399', shape: 'ring', label: 'TCA순환' },
+    { id: 'nadh', name: 'NADH / 고에너지 전자', stage: 2, stageName: '2단계 · 산화적 인산화', color: '#38bdf8', shape: 'bolt', label: 'NADH·e⁻' },
+    { id: 'hplus', name: '수소이온 (H⁺) 능동수송', stage: 2.5, stageName: '2.5단계 · 화학삼투 ATP', color: '#a3e635', shape: 'ion', label: 'H⁺이온' }
+  ];
+
+  let state = 'title';
+  let stairs = [];
+  let currentStep = 0;
+  let playerDir = 1;
+  let score = 0;
+  let combo = 0;
+  let gauge = 100;
+  let startTime = 0;
+  let stage1Time = null;
+  let atpCount = 0;
+  let nadhCount = 0;
+  let co2Count = 0;
+  let formIndex = 0;
+  let bubbleText = '';
+  let bubbleSub = '';
+  let bubbleTimer = 0;
+  let particles = [];
+  let floatingTexts = [];
+  let shakeTime = 0;
+  let askedQuizzes = new Set();
+
+  let camX = 0;
+  let camY = 0;
+  let playerVisualX = 0;
+  let playerVisualY = 0;
+  let jumpAnim = 0;
+
+  function resize() {
+    const rect = document.getElementById('app').getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function setBubble(main, sub = '', duration = 2.0) {
+    bubbleText = main;
+    bubbleSub = sub;
+    bubbleTimer = duration;
+  }
+
+  function addFloatingText(x, y, text, color = '#fde047') {
+    floatingTexts.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function spawnParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 60 + Math.random() * 110;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        color,
+        life: 0.55 + Math.random() * 0.25,
+        size: 3 + Math.random() * 3
+      });
+    }
+  }
+
+  function generateStairs() {
+    stairs = [];
+    let x = 0;
+    let y = 0;
+    let dir = 1;
+    stairs.push({ x, y, dir, item: null, hazard: false });
+
+    for (let i = 1; i <= 85; i++) {
+      let turnProb = 0.28;
+      if (i > 12) turnProb = 0.42;
+      if (i > 35) turnProb = 0.52;
+      if (i > 60) turnProb = 0.58;
+
+      if (i === 1) {
+        dir = 1;
+      } else if (Math.random() < turnProb) {
+        dir *= -1;
+      }
+
+      if (x <= -4 && dir === -1) dir = 1;
+      if (x >= 4 && dir === 1) dir = -1;
+
+      x += dir;
+      y += 1;
+
+      let item = null;
+      let hazard = false;
+
+      if (i === 3) item = { type: 'ATP_IN', label: '-ATP 2', color: '#fb923c' };
+      else if (i === 7) item = { type: 'EVOLVE_1', label: '과당2인산!', color: '#fb923c' };
+      else if (i === 11) item = { type: 'NADH_OUT', label: '+NADH 2', color: '#38bdf8' };
+      else if (i === 15) item = { type: 'EVOLVE_2', label: '피루브산!', color: '#f472b6' };
+      else if (i === 20) item = { type: 'CO2_OUT', label: '+CO₂ 2', color: '#fda4af' };
+      else if (i === 23) item = { type: 'EVOLVE_3', label: '아세틸CoA!', color: '#c084fc' };
+      else if (i === 28) item = { type: 'CO2_OUT2', label: '+CO₂ 2', color: '#fda4af' };
+      else if (i === 32) item = { type: 'EVOLVE_4', label: '옥살아세트산!', color: '#34d399' };
+      else if (i === 36) item = { type: 'CO2_FINAL', label: '+CO₂ 2 완료!', color: '#fda4af' };
+      else if (i === 40) item = { type: 'STAGE2', label: '2단계 NADH!', color: '#38bdf8' };
+      else if (i === 52) item = { type: 'ELECTRON', label: '전자전달 e⁻!', color: '#60a5fa' };
+      else if (i === 65) item = { type: 'STAGE25', label: '2.5단계 H⁺!', color: '#a3e635' };
+      else if (i === 75) item = { type: 'PUMP', label: 'H⁺ 능동수송!', color: '#bef264' };
+      else if (i === 85) item = { type: 'GOAL', label: '32 ATP 완주!', color: '#fde047' };
+      else if (i % 4 === 0) {
+        const pool = [
+          { type: 'ATP', label: '+ATP', color: '#fde047' },
+          { type: 'NADH', label: '+NADH', color: '#38bdf8' },
+          { type: 'FADH2', label: '+FADH₂', color: '#818cf8' }
+        ];
+        item = pool[(i / 4) % pool.length];
+      } else if (i > 14 && i % 7 === 0 && i < 84) {
+        hazard = true;
+      }
+
+      stairs.push({ x, y, dir, item, hazard });
+    }
+  }
+
+  function startGame() {
+    generateStairs();
+    currentStep = 0;
+    playerDir = 1;
+    score = 0;
+    combo = 0;
+    gauge = 100;
+    startTime = performance.now();
+    stage1Time = null;
+    atpCount = 2;
+    nadhCount = 0;
+    co2Count = 0;
+    formIndex = 0;
+    particles = [];
+    floatingTexts = [];
+    askedQuizzes.clear();
+
+    playerVisualX = stairs[0].x;
+    playerVisualY = stairs[0].y;
+    camX = playerVisualX;
+    camY = playerVisualY;
+
+    setBubble('포도당 출발!', 'ATP 2개를 써서 분해 시작!', 2.4);
+    updateHUD();
+
+    titleScreen.classList.add('hidden');
+    resultScreen.classList.add('hidden');
+    quizModal.classList.add('hidden');
+    hud.classList.remove('hidden');
+    state = 'playing';
+    playTone(523.25, 'triangle', 0.12);
+  }
+
+  function triggerQuiz() {
+    const available = QUIZZES.map((_, idx) => idx).filter(idx => !askedQuizzes.has(idx));
+    if (available.length === 0) return;
+    const pick = available[Math.floor(Math.random() * available.length)];
+    askedQuizzes.add(pick);
+    const qData = QUIZZES[pick];
+
+    state = 'quiz';
+    document.getElementById('quiz-question').textContent = qData.q;
+    const optsBox = document.getElementById('quiz-options');
+    const fb = document.getElementById('quiz-feedback');
+    optsBox.innerHTML = '';
+    fb.textContent = '';
+
+    qData.opts.forEach((optText, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = `${i + 1}. ${optText}`;
+      btn.onclick = () => {
+        const allBtns = optsBox.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+        if (i === qData.ans) {
+          btn.style.background = '#059669';
+          btn.style.borderColor = '#6ee7b7';
+          fb.style.color = '#6ee7b7';
+          fb.textContent = qData.exp;
+          score += 300;
+          gauge = Math.min(100, gauge + 35);
+          playTone(659.25, 'sine', 0.1);
+          setTimeout(() => playTone(880, 'sine', 0.16), 90);
+        } else {
+          btn.style.background = '#e11d48';
+          fb.style.color = '#fda4af';
+          fb.textContent = `아쉬워요! 정답은 ${qData.ans + 1}번입니다.`;
+          playTone(220, 'sawtooth', 0.18);
+        }
+        updateHUD();
+        setTimeout(() => {
+          quizModal.classList.add('hidden');
+          if (state === 'quiz') state = 'playing';
+        }, 1250);
+      };
+      optsBox.appendChild(btn);
+    });
+
+    quizModal.classList.remove('hidden');
+  }
+
+  function handleStep(action) {
+    if (state !== 'playing') return;
+
+    if (action === 'turn') {
+      playerDir *= -1;
+    }
+
+    const nextIdx = currentStep + 1;
+    const targetStair = stairs[nextIdx];
+    if (!targetStair) return;
+
+    const expectedDir = targetStair.x - stairs[currentStep].x;
+
+    // 잘못된 방향 입력 시 즉시 추락 게임 오버
+    if (playerDir !== expectedDir) {
+      playerVisualX += playerDir;
+      playerVisualY += 0.3;
+      shakeTime = 0.3;
+      playTone(150, 'sawtooth', 0.25, 0.18);
+      endGame(false, action === 'turn' ? '직진 구간에서 방향을 바꿨어요!' : '꺾이는 계단에서 직진해 추락했어요!');
+      return;
+    }
+
+    currentStep = nextIdx;
+    combo++;
+    jumpAnim = 1.0;
+
+    const comboBonus = Math.min(25, Math.floor(combo / 5) * 5);
+    score += 15 + comboBonus;
+    gauge = Math.min(100, gauge + (targetStair.hazard ? 2.5 : 5.2));
+
+    playTone(340 + Math.min(420, combo * 8), 'triangle', 0.06, 0.1);
+
+    const screenPos = worldToScreen(targetStair.x, targetStair.y);
+    spawnParticles(screenPos.x, screenPos.y, FORMS[formIndex].color, 6);
+
+    if (targetStair.hazard) {
+      setBubble('산소 부족 구간!', '빨리 오르지 않으면 게이지 급감!', 1.5);
+    }
+
+    if (targetStair.item) {
+      const it = targetStair.item;
+      switch (it.type) {
+        case 'ATP_IN':
+          atpCount = Math.max(0, atpCount - 2);
+          setBubble('ATP 2개 소비!', '포도당 활성화를 위해 인산화 중!', 2.2);
+          addFloatingText(screenPos.x, screenPos.y - 20, '-2 ATP 투자', '#fb923c');
+          break;
+        case 'EVOLVE_1':
+          formIndex = 1;
+          setBubble('과당 2인산으로 진화!', '이제 3탄소 2개로 쪼개질 준비!', 2.3);
+          spawnParticles(screenPos.x, screenPos.y, '#fb923c', 16);
+          break;
+        case 'NADH_OUT':
+          nadhCount += 2;
+          atpCount += 4;
+          setBubble('NADH 2개 + ATP 4개 방출!', '순수익 2 ATP 획득!', 2.3);
+          addFloatingText(screenPos.x, screenPos.y - 20, '+2 NADH / +4 ATP', '#38bdf8');
+          break;
+        case 'EVOLVE_2':
+          formIndex = 2;
+          setBubble('피루브산(3탄소) 변신!', '미토콘드리아 기질로 이동하자!', 2.3);
+          spawnParticles(screenPos.x, screenPos.y, '#f472b6', 16);
+          break;
+        case 'CO2_OUT':
+          co2Count += 2;
+          nadhCount += 2;
+          setBubble('CO₂ 2개 + NADH 2개 뱉음!', '탄소 1개씩 떨어져 나간다!', 2.3);
+          addFloatingText(screenPos.x, screenPos.y - 20, 'CO₂ 방출!', '#fda4af');
+          break;
+        case 'EVOLVE_3':
+          formIndex = 3;
+          setBubble('아세틸 조효소 A 변신!', 'TCA 회로로 들어갈 준비 완료!', 2.3);
+          triggerQuiz();
+          break;
+        case 'CO2_OUT2':
+          co2Count += 2;
+          nadhCount += 4;
+          setBubble('TCA 회로: CO₂ 2개 방출!', 'NADH와 FADH₂를 대량 생산!', 2.3);
+          break;
+        case 'EVOLVE_4':
+          formIndex = 4;
+          setBubble('옥살아세트산 재생!', 'TCA 회로 1바퀴 순환 성공!', 2.3);
+          break;
+        case 'CO2_FINAL': {
+          co2Count = 6;
+          const elapsedSec = (performance.now() - startTime) / 1000;
+          stage1Time = elapsedSec;
+          const timeChunks = Math.max(1, Math.round(elapsedSec / 5));
+          const stage1Bonus = Math.max(200, 1200 - timeChunks * 100);
+          score += stage1Bonus;
+          setBubble(`포도당 → CO₂ 6개 완전 분해!`, `1단계 기록 ${elapsedSec.toFixed(1)}초 (+${stage1Bonus}점)`, 2.6);
+          addFloatingText(screenPos.x, screenPos.y - 24, `1단계 돌파 +${stage1Bonus}점`, '#fde047');
+          break;
+        }
+        case 'STAGE2':
+          formIndex = 5;
+          gauge = Math.min(100, gauge + 30);
+          setBubble('2단계: NADH로 캐릭터 전환!', '산화적 인산화에서 전자를 전달하자!', 2.5);
+          triggerQuiz();
+          break;
+        case 'ELECTRON':
+          atpCount += 14;
+          setBubble('전자전달계 가동!', '방출된 에너지로 H⁺ 이동 준비!', 2.2);
+          addFloatingText(screenPos.x, screenPos.y - 20, '+14 ATP 합성', '#fde047');
+          break;
+        case 'STAGE25':
+          formIndex = 6;
+          gauge = Math.min(100, gauge + 30);
+          setBubble('2.5단계: 수소이온(H⁺) 시작!', '능동수송 후 화학삼투로 ATP 생성!', 2.5);
+          triggerQuiz();
+          break;
+        case 'PUMP':
+          atpCount += 10;
+          setBubble('H⁺ 능동수송 & ATP 합성!', '농도 기울기로 ATP가 쏟아진다!', 2.2);
+          break;
+        case 'GOAL':
+          atpCount = 32;
+          score += 1000;
+          endGame(true, '세포호흡 32 ATP 완전 합성 성공!');
+          return;
+        case 'ATP':
+          atpCount += 2;
+          score += 40;
+          setBubble('ATP 에너지 흡수!', '에너지 게이지 회복!', 1.3);
+          addFloatingText(screenPos.x, screenPos.y - 18, '+2 ATP', '#fde047');
+          break;
+        case 'NADH':
+          nadhCount += 1;
+          score += 50;
+          setBubble('NADH 전자 운반체 획득!', '산화적 인산화의 연료 확보!', 1.4);
+          addFloatingText(screenPos.x, screenPos.y - 18, '+NADH', '#38bdf8');
+          break;
+        case 'FADH2':
+          nadhCount += 1;
+          score += 50;
+          setBubble('FADH₂ 전자 운반체 획득!', '전자전달계로 고에너지 전자 운반!', 1.4);
+          addFloatingText(screenPos.x, screenPos.y - 18, '+FADH₂', '#a5b4fc');
+          break;
+      }
+    }
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const f = FORMS[formIndex];
+    document.getElementById('hud-stage').textContent = f.stageName;
+    document.getElementById('hud-score').textContent = score.toLocaleString();
+    document.getElementById('hud-form').textContent = `현재: ${f.name}`;
+    document.getElementById('hud-atp').textContent = `ATP ${atpCount}`;
+    document.getElementById('hud-nadh').textContent = `NADH ${nadhCount}`;
+    document.getElementById('hud-co2').textContent = `CO₂ ${co2Count}/6`;
+  }
+
+  function endGame(isClear, reasonText) {
+    state = 'gameover';
+    hud.classList.add('hidden');
+    quizModal.classList.add('hidden');
+    resultScreen.classList.remove('hidden');
+
+    const totalSec = ((performance.now() - startTime) / 1000).toFixed(1);
+    const reasonEl = document.getElementById('result-reason');
+    reasonEl.textContent = reasonText;
+    reasonEl.className = isClear ? 'result-reason clear' : 'result-reason';
+
+    document.getElementById('result-score').textContent = `${score.toLocaleString()}점`;
+    document.getElementById('res-steps').textContent = `${currentStep} / 85계단`;
+    document.getElementById('res-stage1').textContent = stage1Time ? `${stage1Time.toFixed(1)}초` : '미도달';
+    document.getElementById('res-form').textContent = FORMS[formIndex].label;
+    document.getElementById('res-atp').textContent = `${atpCount} ATP`;
+
+    saveRecord(score, isClear ? Number(totalSec) : null);
+    renderRanks();
+  }
+
+  function saveRecord(newScore, clearSec) {
+    try {
+      const raw = JSON.parse(localStorage.getItem('cell_stairs_ranks_v3') || '{"scores":[],"bestTime":null}');
+      raw.scores.push(newScore);
+      raw.scores.sort((a, b) => b - a);
+      raw.scores = raw.scores.slice(0, 3);
+      if (clearSec !== null && (raw.bestTime === null || clearSec < raw.bestTime)) {
+        raw.bestTime = clearSec;
+      }
+      localStorage.setItem('cell_stairs_ranks_v3', JSON.stringify(raw));
+    } catch (e) {}
+  }
+
+  function renderRanks() {
+    let raw = { scores: [], bestTime: null };
+    try {
+      raw = JSON.parse(localStorage.getItem('cell_stairs_ranks_v3') || '{"scores":[],"bestTime":null}');
+    } catch (e) {}
+
+    document.getElementById('best-time-label').textContent =
+      raw.bestTime ? `최단 완주: ${raw.bestTime}초` : '최단 완주: -';
+
+    const renderList = (elId) => {
+      const ul = document.getElementById(elId);
+      ul.innerHTML = '';
+      if (!raw.scores || raw.scores.length === 0) {
+        ul.innerHTML = '<li style="color:#64748b;">아직 기록이 없습니다. 첫 도전을 시작하세요!</li>';
+        return;
+      }
+      raw.scores.forEach((sc, idx) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${idx + 1}위</span><strong>${sc.toLocaleString()}점</strong>`;
+        ul.appendChild(li);
+      });
+    };
+    renderList('title-rank-list');
+    renderList('result-rank-list');
+  }
+
+  function worldToScreen(wx, wy) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const stepW = 54;
+    const stepH = 38;
+    const sx = w * 0.5 + (wx - camX) * stepW;
+    const sy = h * 0.63 - (wy - camY) * stepH;
+    return { x: sx, y: sy };
+  }
+
+  function drawCharacter(x, y, form, dir, jumpOffset) {
+    ctx.save();
+    ctx.translate(x, y - jumpOffset);
+
+    // 그림자
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(0, 14 + jumpOffset * 0.5, 18, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 진행 방향 화살표 가이드
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    if (dir === 1) {
+      ctx.moveTo(28, -14);
+      ctx.lineTo(38, -8);
+      ctx.lineTo(28, -2);
+    } else {
+      ctx.moveTo(-28, -14);
+      ctx.lineTo(-38, -8);
+      ctx.lineTo(-28, -2);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 캐릭터 몸체
+    ctx.fillStyle = form.color;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    if (form.shape === 'hex' || form.shape === 'hex2p') {
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 2;
+        const px = Math.cos(a) * 22;
+        const py = -12 + Math.sin(a) * 22;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (form.shape === 'tri') {
+      ctx.moveTo(0, -35);
+      ctx.lineTo(23, 6);
+      ctx.lineTo(-23, 6);
+      ctx.closePath();
+    } else if (form.shape === 'bolt') {
+      ctx.arc(0, -12, 21, 0, Math.PI * 2);
+    } else {
+      ctx.roundRect(-22, -32, 44, 40, 14);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // 과당 2인산 인산기(P) 귀 장식
+    if (form.shape === 'hex2p') {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-18, -30, 7, 0, Math.PI * 2);
+      ctx.arc(18, -30, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('P', -18, -27);
+      ctx.fillText('P', 18, -27);
+    }
+
+    // 눈 & 입
+    const eyeShift = dir * 4;
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-6 + eyeShift, -14, 3.2, 0, Math.PI * 2);
+    ctx.arc(7 + eyeShift, -14, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0.5 + eyeShift, -8, 4.5, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+
+    // 이름 라벨
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    ctx.beginPath();
+    ctx.roundRect(-32, -52, 64, 16, 8);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(form.label, 0, -41);
+
+    // 실시간 말풍선
+    if (bubbleTimer > 0 && bubbleText) {
+      const bw = Math.max(154, bubbleText.length * 10 + 24);
+      const bh = bubbleSub ? 42 : 28;
+      const by = -62 - bh;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-bw / 2, by, bw, bh, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-6, by + bh);
+      ctx.lineTo(0, by + bh + 7);
+      ctx.lineTo(6, by + bh);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(bubbleText, 0, by + 17);
+
+      if (bubbleSub) {
+        ctx.fillStyle = '#0284c7';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.fillText(bubbleSub, 0, by + 33);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    // 단계별 배경 색상 전환
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    if (formIndex <= 1) {
+      bgGrad.addColorStop(0, '#1e293b');
+      bgGrad.addColorStop(1, '#0f172a');
+    } else if (formIndex <= 4) {
+      bgGrad.addColorStop(0, '#311042');
+      bgGrad.addColorStop(1, '#16112b');
+    } else {
+      bgGrad.addColorStop(0, '#0c3547');
+      bgGrad.addColorStop(1, '#091926');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 세포 배경 소기관 장식
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    for (let i = 0; i < 6; i++) {
+      const bx = ((i * 97 + currentStep * 3) % (w + 80)) - 40;
+      const by = ((i * 151 + currentStep * 12) % (h + 80)) - 40;
+      ctx.beginPath();
+      ctx.arc(bx, by, 28 + (i % 3) * 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (state === 'playing') {
+      const curStair = stairs[currentStep];
+      const baseDrain = 9.5 + currentStep * 0.24;
+      const hazardDrain = (curStair && curStair.hazard) ? 14 : 0;
+      gauge -= (baseDrain + hazardDrain) * dt;
+
+      if (gauge <= 0) {
+        gauge = 0;
+        playTone(140, 'sawtooth', 0.28, 0.18);
+        endGame(false, 'ATP 에너지 게이지가 모두 소진되었어요!');
+      }
+
+      const bar = document.getElementById('timer-bar');
+      bar.style.width = `${Math.max(0, gauge)}%`;
+      document.getElementById('timer-text').textContent =
+        gauge < 30 ? '에너지 위험! 빨리 오르세요!' : `남은 에너지 ${Math.ceil(gauge)}%`;
+    }
+
+    if (bubbleTimer > 0) bubbleTimer -= dt;
+    if (jumpAnim > 0) jumpAnim = Math.max(0, jumpAnim - dt * 6);
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    if (stairs[currentStep]) {
+      const target = stairs[currentStep];
+      playerVisualX += (target.x - playerVisualX) * Math.min(1, dt * 22);
+      playerVisualY += (target.y - playerVisualY) * Math.min(1, dt * 22);
+      camX += (playerVisualX - camX) * Math.min(1, dt * 10);
+      camY += (playerVisualY - camY) * Math.min(1, dt * 10);
+    }
+
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+    }
+
+    const minIdx = Math.max(0, currentStep - 8);
+    const maxIdx = Math.min(stairs.length - 1, currentStep + 18);
+
+    for (let i = minIdx; i <= maxIdx; i++) {
+      const st = stairs[i];
+      const pos = worldToScreen(st.x, st.y);
+
+      const bw = 48;
+      const bh = 18;
+      ctx.fillStyle = st.hazard ? '#be123c' : (i === currentStep ? '#38bdf8' : '#334155');
+      ctx.strokeStyle = st.hazard ? '#fda4af' : '#64748b';
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.roundRect(pos.x - bw / 2, pos.y + 8, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      if (st.item && i > currentStep) {
+        const pulse = Math.sin(now * 0.008 + i) * 3;
+        ctx.fillStyle = st.item.color;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y - 8 + pulse, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.item.label, pos.x, pos.y - 22 + pulse);
+      } else if (st.hazard && i >= currentStep) {
+        ctx.fillStyle = '#fda4af';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('산소부족!', pos.x, pos.y + 2);
+      }
+    }
+
+    const pScreen = worldToScreen(playerVisualX, playerVisualY);
+    const jumpPx = Math.sin(jumpAnim * Math.PI) * 16;
+    drawCharacter(pScreen.x, pScreen.y, FORMS[formIndex], playerDir, jumpPx);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, p.life * 1.5);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 36 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = ft.color;
+      ctx.font = '900 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+    requestAnimationFrame(loop);
+  }
+
+  const btnTurn = document.getElementById('btn-turn');
+  const btnClimb = document.getElementById('btn-climb');
+
+  function bindControl(btn, action) {
+    const trigger = (e) => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 80);
+      handleStep(action);
+    };
+    btn.addEventListener('pointerdown', trigger);
+  }
+  bindControl(btnTurn, 'turn');
+  bindControl(btnClimb, 'climb');
+
+  window.addEventListener('keydown', (e) => {
+    if (state !== 'playing') return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      e.preventDefault();
+      btnTurn.classList.add('pressed');
+      setTimeout(() => btnTurn.classList.remove('pressed'), 80);
+      handleStep('turn');
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === ' ') {
+      e.preventDefault();
+      btnClimb.classList.add('pressed');
+      setTimeout(() => btnClimb.classList.remove('pressed'), 80);
+      handleStep('climb');
+    }
+  });
+
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('retry-btn').addEventListener('click', startGame);
+
+  renderRanks();
+  window.onload = () => {
+    resize();
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>

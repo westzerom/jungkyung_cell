@@ -24,4 +24,7 @@ const GAMES = [
   { file: "20118.html", title: "오버쿡드 - 세포질 주방의 해당과정", desc: "세포질 주방에서 재료를 모아 포도당을 분해하는 해당과정 요리 게임.", by: "student", author: "20118", tags: ["세포호흡"], emoji: "🍳" },
   { file: "20501.html", title: "Cell Energy Adventure", desc: "햇빛, 물, 이산화 탄소를 모아 광합성을 일으키는 모험 게임.", by: "student", author: "20501", tags: ["광합성"], emoji: "🌱" },
   { file: "20505.html", title: "SoliTCA", desc: "카드를 옮겨 TCA 회로의 순서를 완성하는 카드 게임.", by: "student", author: "20505", tags: ["세포호흡"], emoji: "🃏" },
+  { file: "20317.html", title: "막사이공간", desc: "마이토콘드리아 내막의 숨은 방해자(짝풀림제, 억제제)를 찾아내는 추리 게임. 가로 화면.", by: "student", author: "20317", tags: ["세포호흡"], emoji: "🕵️" },
+  { file: "20421.html", title: "세포호흡의 계단", desc: "해당과정부터 전자 전달까지, 계단을 오르며 포도당을 분해하고 돌발 퀴즈를 푸는 게임.", by: "student", author: "20421", tags: ["세포호흡"], emoji: "🪜" },
+  { file: "20515.html", title: "광합성 로얄", desc: "명반응과 캘빈 회로로 포도당을 모아 카드를 내는 1:1 카드 대전.", by: "student", author: "20515", tags: ["광합성"], emoji: "👑" },
 ];

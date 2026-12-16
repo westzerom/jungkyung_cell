@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a2140">
+<title>막사이공간</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2140;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#4a3a5c;touch-action:none}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer;color:inherit}
+#app{position:fixed;inset:0}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:flex}
+.btn{border:none;border-radius:14px;padding:10px 18px;font-weight:800;font-size:15px;background:#fff;box-shadow:0 4px 0 #e2c9d8;color:#6b5480}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e2c9d8}
+.btn.pink{background:#f7a8c4;color:#fff;box-shadow:0 4px 0 #d67a9c}
+.btn.pink:active{box-shadow:0 1px 0 #d67a9c}
+.btn:disabled{opacity:.45}
+
+/* 타이틀 */
+#title{background:radial-gradient(circle at 20% 20%,#fff3f8 0,#ffe3ee 30%,#e9e0ff 65%,#dff6ee 100%);align-items:center;justify-content:center;gap:4vw;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 20px) 10px calc(env(safe-area-inset-left) + 20px)}
+.tLeft{display:flex;flex-direction:column;align-items:center;max-width:48vw}
+.tLeft h1{margin:0;font-size:clamp(36px,11vh,68px);color:#e07fa3;letter-spacing:2px;text-shadow:0 4px 0 #fff,0 6px 0 #f2c6d8;font-weight:900}
+.tLeft .sub{margin:2px 0 6px;font-size:clamp(12px,3.4vh,16px);color:#8a6fa3;font-weight:700}
+.mito{width:min(40vw,330px);height:auto;filter:drop-shadow(0 6px 0 rgba(160,120,180,.25))}
+.crewRow{display:flex;gap:4px;margin-top:-4px}
+.crewRow img{width:clamp(28px,8vh,44px);animation:bob 1.2s ease-in-out infinite}
+.crewRow img:nth-child(2n){animation-delay:.3s}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.tRight{background:rgba(255,255,255,.78);border:3px solid #f2c6d8;border-radius:22px;padding:12px 16px;width:min(330px,42vw);box-shadow:0 6px 0 rgba(200,160,190,.35)}
+.tRight h3{margin:0 0 6px;font-size:14px;color:#9a83d1}
+.lv{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:6px;border:2.5px solid #eadcf5;background:#fff;border-radius:14px;padding:6px 10px;text-align:left}
+.lv b{display:inline-block;min-width:34px;font-size:15px;color:#e07fa3}
+.lv span{font-size:12px;line-height:1.3;color:#6b5480}
+.lv.on{border-color:#f7a8c4;background:#fff0f6}
+.tBtns{display:flex;gap:8px;margin-top:8px}
+.tBtns .btn{flex:1}
+.best{font-size:12px;color:#8a6fa3;margin-top:6px;text-align:center}
+
+/* HUD */
+#hud{pointer-events:none}
+.pe{pointer-events:auto}
+.box{background:rgba(255,248,251,.93);border:2px solid #f2c6d8;border-radius:12px;padding:5px 8px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+#hudTL{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 10px);width:min(220px,31vw);display:flex;flex-direction:column;gap:5px}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#7a5f95}
+.row b{font-size:13px;color:#e07fa3}
+.bar{height:11px;background:#f1e4ee;border-radius:8px;overflow:hidden;border:1.5px solid #e9c9d9;margin-top:2px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f7a8c4,#e07fa3);transition:width .3s}
+.bar.h i{background:linear-gradient(90deg,#ffd3a8,#ff9eb8)}
+.ms{font-size:11px;font-weight:700;display:flex;gap:5px;align-items:center;line-height:1.55;color:#6b5480}
+.ms .ck{width:12px;height:12px;border:2px solid #c9b6f2;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex:none}
+.ms.done{color:#a99bb5;text-decoration:line-through}
+.ms.done .ck{background:#9be3c9;border-color:#5fb79a}
+.ms.star .ck{border-color:#f7a8c4}
+#hudTC{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
+#timer{font-size:18px;font-weight:900;color:#6b5480;padding:3px 14px}
+#timer.low{color:#e0566f;animation:pulse .6s infinite}
+#lvTag{font-size:10px;font-weight:800;color:#9a83d1;margin-left:6px}
+#alert{display:none;background:#ff8fa3;color:#fff;font-weight:900;font-size:12px;padding:5px 12px;border-radius:12px;border:2px solid #fff;animation:pulse .8s infinite;white-space:nowrap}
+@keyframes pulse{50%{opacity:.6}}
+#hudTR{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);display:flex;gap:6px;align-items:flex-start}
+#mini{width:128px;height:84px;border-radius:12px;border:2px solid #f2c6d8;background:rgba(42,33,64,.85);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.miniLab{position:absolute;top:2px;left:8px;font-size:9px;font-weight:900;color:#ffd6e2;pointer-events:none}
+#gear{width:38px;height:38px;border-radius:12px;border:2px solid #f2c6d8;background:#fff8fb;padding:5px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+#joyZone{position:absolute;left:0;bottom:0;width:42%;height:62%;pointer-events:auto;touch-action:none}
+#joyBase{position:absolute;left:calc(env(safe-area-inset-left) + 78px);top:calc(100% - 78px);width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,214,226,.6);opacity:.55}
+#joyBase.act{opacity:1}
+#joyKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#f7a8c4;border:3px solid #fff;box-shadow:0 3px 0 #d67a9c}
+#hudBR{position:absolute;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:flex-end;gap:10px}
+.rbtn{border-radius:50%;border:3px solid #fff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+#meetBtn{width:58px;height:58px;background:#ff8fa3;box-shadow:0 4px 0 #d9667c;font-size:12px}
+#meetBtn svg{width:24px;height:24px}
+#useBtn{width:86px;height:86px;background:#9be3c9;box-shadow:0 5px 0 #5fb79a;font-size:15px}
+#useBtn svg{width:30px;height:30px}
+#useBtn.off{background:#cfc6d8;box-shadow:0 5px 0 #a99bb5}
+#useBtn.hot{animation:glow 1s infinite}
+@keyframes glow{50%{transform:scale(1.07)}}
+.rbtn:active{transform:translateY(3px)}
+#toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);max-width:46vw;background:rgba(74,58,92,.92);color:#fff;font-size:12px;font-weight:700;padding:7px 12px;border-radius:12px;opacity:0;transition:opacity .25s;text-align:center;pointer-events:none}
+#toast.on{opacity:1}
+
+/* 모달 공통 */
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,25,60,.55);z-index:30;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 6px calc(env(safe-area-inset-left) + 8px)}
+.ov.on{display:flex}
+.card{background:#fff8fb;border-radius:18px;border:3px solid #f2c6d8;width:min(620px,94vw);max-height:96vh;overflow:auto;padding:8px 12px 10px;box-shadow:0 6px 0 rgba(0,0,0,.25);touch-action:pan-y}
+.card.wide{width:min(860px,96vw)}
+.mhead{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.mhead b{font-size:15px;color:#e07fa3}
+.mhead .sub{font-size:11px;color:#8a6fa3;font-weight:700}
+.xbtn{margin-left:auto;border:none;background:#f2e3ec;border-radius:10px;padding:5px 12px;font-weight:800;font-size:12px}
+.mdesc{margin:0 0 5px;font-size:12px;line-height:1.45;color:#6b5480}
+.mdesc b{color:#e07fa3}
+.mfoot{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#7a5f95;margin-top:5px}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.pumpArea,.synArea{position:relative;height:min(52vh,250px);aspect-ratio:2/1;max-width:100%;margin:0 auto;border-radius:12px;overflow:hidden;border:2px solid #f2c6d8;touch-action:none}
+.hp{position:absolute;width:8.5%;aspect-ratio:1;transform:translate(-50%,-50%);transition:left .25s,top .25s,transform .2s;touch-action:none;z-index:2}
+.hp svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.hp.drag{transition:none;transform:translate(-50%,-50%) scale(1.25);z-index:5}
+.hp.used{pointer-events:none}
+.hp.fall{width:6%;animation:fall .7s ease-in forwards;pointer-events:none}
+@keyframes fall{from{top:22%;opacity:1}to{top:72%;opacity:0}}
+.pop{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);font-weight:900;color:#e07fa3;font-size:18px;animation:pop .9s forwards;pointer-events:none;text-shadow:0 2px 0 #fff}
+@keyframes pop{to{top:58%;opacity:0}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* 계기판 */
+.dash{display:flex;gap:10px}
+.dl{flex:1.05;min-width:0}
+.dr{flex:1;min-width:0}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.g{background:#fff;border:2px solid #eadcf5;border-radius:10px;padding:4px 7px;display:flex;flex-direction:column}
+.g span{font-size:10px;font-weight:800;color:#8a6fa3}
+.g .v{display:flex;align-items:baseline;gap:6px}
+.g b{font-size:19px;color:#4a3a5c}
+.g small{font-size:9px;color:#a99bb5}
+.st{font-style:normal;font-size:10px;font-weight:900;padding:1px 6px;border-radius:8px}
+.st.ok{background:#dff6ee;color:#3f9a7c}
+.st.hi{background:#ffe0e6;color:#e0566f}
+.st.lo{background:#e3eeff;color:#4f7fc2}
+#dchart{width:100%;height:84px;background:#fff;border:2px solid #eadcf5;border-radius:10px;margin-top:5px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:10px;font-weight:800;margin-top:2px}
+.legend i{display:inline-block;width:10px;height:4px;border-radius:2px;margin-right:3px;vertical-align:middle}
+.tabs{display:flex;gap:4px;margin-bottom:4px}
+.tabs button{flex:1;border:2px solid #eadcf5;background:#fff;border-radius:10px;padding:4px;font-size:11px;font-weight:800;color:#8a6fa3}
+.tabs button.on{background:#f7a8c4;border-color:#f7a8c4;color:#fff}
+.tbl{max-height:min(54vh,220px);overflow:auto;border:2px solid #eadcf5;border-radius:10px;background:#fff;touch-action:pan-y}
+table{border-collapse:collapse;width:100%;font-size:11px}
+th{position:sticky;top:0;background:#f6eefb;font-size:10px;color:#7a5f95;padding:4px 3px;white-space:nowrap}
+td{text-align:center;padding:3px 2px;border-top:1px solid #f3eaf7;white-space:nowrap}
+td.hi{color:#e0566f;font-weight:900}
+td.lo{color:#4f7fc2;font-weight:900}
+td.down{color:#a99bb5}
+.ev{font-size:11px;padding:5px 8px;border-top:1px solid #f3eaf7}
+.ev b{color:#e07fa3;margin-right:6px}
+.empty{font-size:11px;color:#a99bb5;padding:10px;text-align:center}
+
+/* 회의 */
+.mtop{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.mtop b{font-size:16px;color:#e0566f}
+.mtop span{font-size:11px;color:#7a5f95;font-weight:700}
+.mgrid{display:flex;gap:10px}
+.mleft{flex:1.1;min-width:0}
+.mright{flex:1;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.ccard{border:2.5px solid #eadcf5;background:#fff;border-radius:12px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:800}
+.ccard img{width:34px;height:37px}
+.ccard em{font-style:normal;font-size:9px;color:#a99bb5;height:12px}
+.ccard.sel{border-color:#e0566f;background:#fff0f3;transform:translateY(-2px)}
+.ccard.dis{opacity:.45}
+.qt{font-size:11px;font-weight:800;color:#8a6fa3;margin:6px 0 3px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:2px solid #eadcf5;background:#fff;border-radius:12px;padding:4px 9px;font-size:11px;font-weight:800;color:#6b5480}
+.chip.sel{border-color:#9a83d1;background:#efe7ff}
+.mbtns{display:flex;gap:6px;margin-top:7px}
+.mbtns .btn{flex:1;padding:8px;font-size:13px}
+#vMsg{font-size:12px;font-weight:800;color:#e0566f;margin-top:5px;min-height:16px;line-height:1.4}
+
+/* 결과 */
+#result{background:radial-gradient(circle at 80% 10%,#fff3f8 0,#ffe3ee 30%,#e9e0ff 70%,#dff6ee 100%);align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 16px) 8px calc(env(safe-area-inset-left) + 16px)}
+.rwrap{display:flex;gap:14px;width:min(880px,100%);max-height:100%;overflow:auto}
+.rleft{flex:.85;background:rgba(255,255,255,.85);border:3px solid #f2c6d8;border-radius:20px;padding:10px 14px;display:flex;flex-direction:column}
+.rleft h2{margin:0;font-size:clamp(24px,8vh,36px);font-weight:900}
+.win{color:#3f9a7c}.lose{color:#e0566f}
+.rleft p{margin:2px 0 6px;font-size:12px;color:#6b5480;font-weight:700}
+.sc{display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0;border-bottom:1.5px dashed #eadcf5}
+.sc.tot{font-size:18px;font-weight:900;color:#e07fa3;border:none}
+.rbtns{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.rbtns .btn{flex:1}
+.rright{flex:1.15;background:rgba(255,255,255,.85);border:3px solid #eadcf5;border-radius:20px;padding:10px 14px;font-size:12px;line-height:1.5}
+.culprit{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.culprit img{width:44px}
+.culprit b{font-size:14px;color:#e07fa3}
+.ptab td,.ptab th{padding:3px 4px;font-size:11px}
+.ptab tr.me td{background:#fff0f6;font-weight:900}
+
+/* 도움말 */
+.help h4{margin:6px 0 2px;font-size:13px;color:#e07fa3}
+.help p,.help li{font-size:12px;line-height:1.5;margin:0;color:#5a4a6c}
+.help ul{margin:0;padding-left:18px}
+.pauseCard{width:min(300px,80vw);text-align:center}
+.pauseCard .btn{width:100%;margin-top:8px}
+
+#rotate{position:absolute;inset:0;z-index:99;background:#2a2140;color:#ffd6e2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:800;text-align:center;padding:20px}
+#rotate svg{width:90px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{40%,60%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <section id="title" class="screen on">
+    <div class="tLeft">
+      <div id="titleArt"></div>
+      <h1>막사이공간</h1>
+      <div class="sub">미토콘드리아 내막의 숨은 방해자를 찾아라!</div>
+      <div class="crewRow" id="crewRow"></div>
+    </div>
+    <div class="tRight">
+      <h3>레벨 선택</h3>
+      <button class="lv on" data-lv="1"><b>Lv.1</b><span>짝풀림제가 숨어 있다</span></button>
+      <button class="lv" data-lv="2"><b>Lv.2</b><span>+ ATP 합성효소 억제제<br>범인과 정체까지 맞혀라</span></button>
+      <button class="lv" data-lv="3"><b>Lv.3</b><span>+ 전자전달 억제제<br>세 가지 패턴을 구별하라</span></button>
+      <div class="tBtns"><button class="btn" id="howBtn">게임 방법</button><button class="btn pink" id="startBtn">게임 시작</button></div>
+      <div class="best" id="bestTxt"></div>
+    </div>
+  </section>
+
+  <section id="hud" class="screen">
+    <div id="hudTL">
+      <div class="box">
+        <div class="row"><span>ATP 생산 진행도</span><b id="atpTxt">0 / 32</b></div>
+        <div class="bar"><i id="atpBar"></i></div>
+        <div class="row" style="margin-top:4px"><span>막사이공간 H<sup>+</sup> 농도</span><span id="hTxt">56</span></div>
+        <div class="bar h"><i id="hBar"></i></div>
+      </div>
+      <div class="box" id="missions"></div>
+    </div>
+    <div id="hudTC">
+      <div class="box" id="timer">3:00</div>
+      <div id="alert">계기판 이상 신호! 계기판실을 확인하자</div>
+    </div>
+    <div id="hudTR">
+      <div style="position:relative"><canvas id="mini" width="256" height="168"></canvas><div class="miniLab">MAP</div></div>
+      <button id="gear" class="pe" aria-label="설정"><svg viewBox="0 0 24 24"><path fill="#9a83d1" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-1.9 1.1.1 2.1-2.1.7-.9 1.9-2.1-.4L12 20.6l-1.7-1.8-2.1.4-.9-1.9-2.1-.7.1-2.1-1.9-1.1.9-1.9-.9-1.9 1.9-1.1-.1-2.1 2.1-.7.9-1.9 2.1.4L12 3.4l1.7 1.8 2.1-.4.9 1.9 2.1.7-.1 2.1 1.9 1.1-.9 1.9.9 1.9Z"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg></button>
+    </div>
+    <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+    <div id="hudBR">
+      <button id="meetBtn" class="rbtn pe"><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 10v4h3l5 4V6L6 10H3Zm12.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-7.8v2.1a7 7 0 0 1 0 11.4v2.1a9 9 0 0 0 0-15.6Z"/></svg>회의</button>
+      <button id="useBtn" class="rbtn pe off"><svg viewBox="0 0 24 24"><path fill="#fff" d="M9 11.2V5.5a1.5 1.5 0 0 1 3 0v4.8l.5-.1a1.5 1.5 0 0 1 2.9.4l.6-.1a1.5 1.5 0 0 1 2.4 1l.5.1A1.5 1.5 0 0 1 20.5 13v3.5a5.5 5.5 0 0 1-5.5 5.5h-1.3a5.5 5.5 0 0 1-4.3-2.1l-3.6-4.6a1.5 1.5 0 0 1 2.2-2l1 .9Z"/></svg><span id="useTxt">사용</span></button>
+    </div>
+    <div id="toast"></div>
+  </section>
+
+  <div id="modal" class="ov"><div class="card" id="modalCard"></div></div>
+  <div id="meet" class="ov"><div class="card wide" id="meetCard"></div></div>
+  <div id="pause" class="ov"><div class="card pauseCard">
+    <div class="mhead" style="justify-content:center"><b>일시 정지</b></div>
+    <button class="btn pink" id="resumeBtn">계속하기</button>
+    <button class="btn" id="pHelpBtn">게임 방법 · 개념 정리</button>
+    <button class="btn" id="quitBtn">타이틀로</button>
+  </div></div>
+  <div id="help" class="ov"><div class="card wide help" id="helpCard"></div></div>
+
+  <section id="result" class="screen">
+    <div class="rwrap">
+      <div class="rleft">
+        <h2 id="rTitle"></h2>
+        <p id="rReason"></p>
+        <div id="rScore"></div>
+        <div class="best" id="rBest"></div>
+        <div class="rbtns"><button class="btn" id="toTitle">타이틀로</button><button class="btn pink" id="againBtn">다시하기</button></div>
+      </div>
+      <div class="rright">
+        <div class="culprit" id="rCulprit"></div>
+        <div id="rExplain"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="rotate">
+    <svg viewBox="0 0 60 90"><rect x="8" y="4" width="44" height="82" rx="9" fill="none" stroke="#f7a8c4" stroke-width="5"/><circle cx="30" cy="76" r="3.5" fill="#f7a8c4"/></svg>
+    <div>휴대폰을 <b style="color:#f7a8c4">가로</b>로 돌려 주세요</div>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const TAU=Math.PI*2;
+
+/* ───────── 미토콘드리아 지형 ───────── */
+const CX=800,CY=520,A=720,B=440,WW=1600,WH=1040,NF=7;
+const R=t=>0.84-0.40*Math.pow(Math.max(0,Math.cos(NF*t)),10);   // 내막 (크리스타 주름)
+const P=(t,r)=>({x:CX+A*r*Math.cos(t),y:CY+B*r*Math.sin(t)});
+const polar=(x,y)=>{const nx=(x-CX)/A,ny=(y-CY)/B;return{t:Math.atan2(ny,nx),r:Math.hypot(nx,ny)};};
+const inside=(x,y)=>{const p=polar(x,y);return p.r<R(p.t)-0.035;};
+const walkable=(x,y)=>{const d=15;return inside(x,y)&&inside(x+d,y)&&inside(x-d,y)&&inside(x,y+d)&&inside(x,y-d);};
+const GAP=k=>Math.PI/NF+TAU*k/NF;
+
+const ZONES=[
+ {id:'pumpA',name:'펌프실 A',short:'펌프A',k:0,type:'pump'},
+ {id:'pumpB',name:'펌프실 B',short:'펌프B',k:1,type:'pump'},
+ {id:'syn',name:'ATP 합성효소실',short:'합성',k:2,type:'syn'},
+ {id:'memA',name:'내막 구역 가',short:'막-가',k:3,type:'mem'},
+ {id:'pumpC',name:'펌프실 C',short:'펌프C',k:4,type:'pump'},
+ {id:'dash',name:'계기판실',short:'계기판',k:5,type:'dash'},
+ {id:'memB',name:'내막 구역 나',short:'막-나',k:6,type:'mem'},
+ {id:'center',name:'중앙 기질',short:'중앙',type:'center'}
+].map(z=>{
+ if(z.type==='center'){z.pos={x:CX,y:CY};return z;}
+ const t=GAP(z.k);z.t=t;z.pos=P(t,0.70);z.mem=P(t,0.84);
+ z.rot=Math.atan2(z.mem.y-CY,z.mem.x-CX)+Math.PI/2;
+ z.leakT=t-0.2;z.leakPos=P(z.leakT,0.70);z.leakMem=P(z.leakT,0.85);
+ z.leakRot=Math.atan2(z.leakMem.y-CY,z.leakMem.x-CX)+Math.PI/2;
+ z.dashPos=P(t,0.77);
+ return z;
+});
+const ZID=Object.fromEntries(ZONES.map(z=>[z.id,z]));
+function zoneOf(x,y){const p=polar(x,y);if(p.r<0.42)return ZID.center;let k=Math.round((p.t-Math.PI/NF)/(TAU/NF));k=((k%NF)+NF)%NF;return ZONES.find(z=>z.k===k);}
+
+/* ───────── 방해자 종류 ───────── */
+const TYPES={
+ unc:{name:'짝풀림제',pat:['↑ 증가','↑ 증가','↓ 거의 0','사라짐'],
+  desc:'내막에 H<sup>+</sup>가 새는 길을 만들어, H<sup>+</sup>가 ATP 합성효소를 거치지 않고 기질로 돌아가게 한다. 농도 기울기가 사라지니 ATP는 거의 만들어지지 않지만, 전자전달과 O<sub>2</sub> 소모는 멈추지 않고 오히려 빨라진다. 이때 에너지는 ATP 대신 열로 방출된다.'},
+ syn:{name:'ATP 합성효소 억제제',pat:['↓ 감소','↓ 감소','↓ 거의 0','매우 커짐'],
+  desc:'ATP 합성효소를 막아 H<sup>+</sup>가 기질로 돌아오지 못한다. 막사이공간에 H<sup>+</sup>가 계속 쌓여 기울기가 너무 커지면 H<sup>+</sup>를 더 퍼내기 어려워져 전자전달과 O<sub>2</sub> 소모도 느려진다.'},
+ etc:{name:'전자전달 억제제',pat:['0 멈춤','0 멈춤','↓ 점점 0','점점 사라짐'],
+  desc:'전자전달계를 멈춰 H<sup>+</sup> 펌프가 작동하지 않고 O<sub>2</sub>도 소모되지 않는다. 새로 생기는 H<sup>+</sup> 기울기가 없으니 남아 있던 기울기가 줄어들면서 ATP 생산도 멈춘다.'}
+};
+const LV={1:{types:['unc'],cd:[24,32],first:16,dur:38},2:{types:['unc','syn'],cd:[22,30],first:15,dur:40},3:{types:['unc','syn','etc'],cd:[20,28],first:14,dur:42}};
+const NORMAL={et:69,o2:55,atp:5.0,h:56};
+
+/* ───────── SVG 그림 ───────── */
+const PLAYER={name:'나',c:'#f7a8c4',d:'#d67a9c'};
+const CREW=[{name:'민트',c:'#9be3c9',d:'#5fb79a'},{name:'피치',c:'#ffc4a3',d:'#e0906a'},{name:'라벤더',c:'#c9b6f2',d:'#9a83d1'},{name:'레몬',c:'#ffe89a',d:'#d4b247'},{name:'하늘',c:'#a9d6ff',d:'#6fa5d8'}];
+function charSVG(c,d,down){
+ const eyes=down
+  ?`<path d="M18 32l8 8M26 32l-8 8M34 32l8 8M42 32l-8 8" stroke="#4a3a5c" stroke-width="2.6" stroke-linecap="round"/>`
+  :`<circle cx="23" cy="37" r="2.8" fill="#4a3a5c"/><circle cx="39" cy="37" r="2.8" fill="#4a3a5c"/><circle cx="20" cy="34" r="2" fill="#fff"/><circle cx="36" cy="34" r="2" fill="#fff"/>`;
+ const mouth=down?`<path d="M24 51q3-3 6 0t6 0" stroke="#4a3a5c" stroke-width="2" fill="none" stroke-linecap="round"/>`
+  :`<path d="M26 49Q30 53.5 34 49" stroke="#4a3a5c" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+ const stars=down?`<path d="M8 6l1.6 3.4 3.4 1.6-3.4 1.6L8 16l-1.6-3.4L3 11l3.4-1.6Z M50 2l1.3 2.7 2.7 1.3-2.7 1.3L50 10l-1.3-2.7L46 6l2.7-1.3Z" fill="#ffd84d"/>`:'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="66" viewBox="0 0 60 66">
+<ellipse cx="30" cy="62" rx="17" ry="3.5" fill="#000" opacity=".15"/>
+<ellipse cx="20" cy="58.5" rx="6.5" ry="4.2" fill="${d}"/><ellipse cx="40" cy="58.5" rx="6.5" ry="4.2" fill="${d}"/>
+<path d="M30 3C26 10 8 28 8 41C8 53 18 60 30 60C42 60 52 53 52 41C52 28 34 10 30 3Z" fill="${c}" stroke="${d}" stroke-width="2.6"/>
+<ellipse cx="20" cy="24" rx="3.5" ry="7" fill="#fff" opacity=".6" transform="rotate(28 20 24)"/>
+<rect x="7" y="33" width="46" height="6" rx="3" fill="#6b5480"/>
+<circle cx="22" cy="36" r="8.3" fill="#d6f0ff" stroke="#6b5480" stroke-width="3"/>
+<circle cx="38" cy="36" r="8.3" fill="#d6f0ff" stroke="#6b5480" stroke-width="3"/>
+${eyes}
+<ellipse cx="14.5" cy="47" rx="3.6" ry="2.1" fill="#ff8fb1" opacity=".6"/><ellipse cx="45.5" cy="47" rx="3.6" ry="2.1" fill="#ff8fb1" opacity=".6"/>
+${mouth}${stars}</svg>`;
+}
+const H_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6" fill="#ff9eb8" stroke="#e06b8f" stroke-width="2"/><circle cx="9" cy="8.5" r="2.4" fill="#fff" opacity=".55"/><path d="M8 12h8M12 8v8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const PUMP_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="84" viewBox="0 0 96 84">
+<rect x="12" y="20" width="24" height="46" rx="11" fill="#a9d6ff" stroke="#6fa5d8" stroke-width="3"/>
+<rect x="60" y="20" width="24" height="46" rx="11" fill="#a9d6ff" stroke="#6fa5d8" stroke-width="3"/>
+<rect x="33" y="12" width="30" height="62" rx="13" fill="#cfe7ff" stroke="#6fa5d8" stroke-width="3"/>
+<rect x="44" y="18" width="8" height="50" rx="4" fill="#fff" opacity=".85"/>
+<path d="M48 60V24M41 31l7-8 7 8" stroke="#e07fa3" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="20" cy="30" r="3" fill="#fff" opacity=".7"/><circle cx="68" cy="30" r="3" fill="#fff" opacity=".7"/>
+<circle cx="48" cy="7" r="6.5" fill="#ff9eb8" stroke="#e06b8f" stroke-width="1.8"/><path d="M45 7h6M48 4v6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+const SYNBASE_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="120" viewBox="0 0 90 120">
+<rect x="64" y="10" width="9" height="74" rx="4.5" fill="#ffd6a8" stroke="#e0a86a" stroke-width="2.5"/>
+<rect x="40" y="26" width="10" height="50" rx="5" fill="#d9c8f5" stroke="#9a83d1" stroke-width="2.5"/>
+<g stroke="#9a83d1" stroke-width="2.5">
+<circle cx="45" cy="76" r="11" fill="#c9b6f2"/><circle cx="58" cy="84" r="11" fill="#efe7ff"/><circle cx="58" cy="99" r="11" fill="#c9b6f2"/>
+<circle cx="45" cy="106" r="11" fill="#efe7ff"/><circle cx="32" cy="99" r="11" fill="#c9b6f2"/><circle cx="32" cy="84" r="11" fill="#efe7ff"/></g>
+<circle cx="45" cy="91" r="6" fill="#fff8fb" stroke="#9a83d1" stroke-width="2"/></svg>`;
+const ROTOR_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<circle cx="32" cy="32" r="27" fill="#ffe89a" stroke="#d4b247" stroke-width="3"/>
+<g fill="#fff5c9" stroke="#d4b247" stroke-width="2">${[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a} 32 32)" d="M32 32 C36 22 42 14 47 10 C44 18 40 26 32 32Z"/>`).join('')}</g>
+<circle cx="32" cy="32" r="8" fill="#ffb3c8" stroke="#e07fa3" stroke-width="2.5"/><circle cx="29.5" cy="29.5" r="2.2" fill="#fff"/></svg>`;
+const DASH_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="74" viewBox="0 0 96 74">
+<rect x="6" y="40" width="84" height="30" rx="8" fill="#c9b6f2" stroke="#9a83d1" stroke-width="3"/>
+<rect x="14" y="4" width="68" height="40" rx="8" fill="#4a3a5c" stroke="#9a83d1" stroke-width="3"/>
+<path d="M20 34l10-10 8 6 10-14 10 12 8-6 10 4" stroke="#9be3c9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 20h14" stroke="#ff9eb8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="24" cy="56" r="6" fill="#ff9eb8" stroke="#e06b8f" stroke-width="2"/><circle cx="44" cy="56" r="6" fill="#9be3c9" stroke="#5fb79a" stroke-width="2"/>
+<rect x="58" y="51" width="24" height="10" rx="5" fill="#ffe89a" stroke="#d4b247" stroke-width="2"/></svg>`;
+const GOO_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="56" viewBox="0 0 80 56">
+<path d="M8 40C4 26 16 14 30 16C34 6 52 6 56 16C70 14 78 28 72 40C70 50 60 50 56 46C54 54 44 54 42 46C36 52 26 52 24 46C18 50 10 48 8 40Z" fill="#b38be8" stroke="#7d5bb8" stroke-width="3"/>
+<circle cx="28" cy="28" r="4" fill="#fff" opacity=".6"/><circle cx="50" cy="24" r="6" fill="#d6bdfa" stroke="#7d5bb8" stroke-width="2"/><circle cx="60" cy="34" r="3" fill="#d6bdfa"/>
+<path d="M30 36q4 3 8 0M44 36q4 3 8 0" stroke="#5c3f8f" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
+const url=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+function loadImg(s){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(i);i.src=url(s);});}
+const IMG={};
+
+/* ───────── 캔버스 ───────── */
+const cv=$('game'),ctx=cv.getContext('2d');
+let VW=0,VH=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;}
+addEventListener('resize',resize);resize();
+
+let WORLD=null,MINI=null;
+const SC=1.5;
+function srand(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};}
+function innerPath(){const p=new Path2D();for(let i=0;i<=900;i++){const t=i/900*TAU,q=P(t,R(t));i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y);}p.closePath();return p;}
+function buildWorld(){
+ const c=document.createElement('canvas');c.width=WW*SC;c.height=WH*SC;const g=c.getContext('2d');g.scale(SC,SC);
+ g.fillStyle='#3b2e55';g.fillRect(0,0,WW,WH);
+ const r=srand(7);
+ for(let i=0;i<160;i++){g.fillStyle=`rgba(255,214,226,${0.05+r()*0.1})`;g.beginPath();g.arc(r()*WW,r()*WH,2+r()*6,0,TAU);g.fill();}
+ // 외막 + 막사이공간
+ g.beginPath();g.ellipse(CX,CY,A,B,0,0,TAU);g.fillStyle='#ffe2d4';g.fill();
+ g.lineWidth=24;g.strokeStyle='#f4a98f';g.stroke();g.lineWidth=10;g.strokeStyle='#ffd3c2';g.stroke();
+ g.setLineDash([2,10]);g.lineCap='round';g.lineWidth=5;g.strokeStyle='#f4a98f';g.beginPath();g.ellipse(CX,CY,A,B,0,0,TAU);g.stroke();g.setLineDash([]);
+ // 기질
+ const ip=innerPath();
+ g.fillStyle='#efe7ff';g.fill(ip);
+ g.save();g.clip(ip);
+ for(let i=0;i<260;i++){g.fillStyle=`rgba(201,182,242,${0.25+r()*0.3})`;g.beginPath();g.arc(CX+(r()-0.5)*A*1.7,CY+(r()-0.5)*B*1.7,1.5+r()*3.5,0,TAU);g.fill();}
+ // 리보솜, 원형 DNA 장식
+ for(let i=0;i<14;i++){const t=r()*TAU,q=P(t,0.15+r()*0.2);g.fillStyle='#ffc4d6';g.beginPath();g.arc(q.x,q.y,7,0,TAU);g.fill();g.fillStyle='#ffd9e5';g.beginPath();g.arc(q.x+6,q.y-5,5,0,TAU);g.fill();}
+ [[-130,-60],[150,70]].forEach(([dx,dy])=>{g.strokeStyle='#b9a2ea';g.lineWidth=4;g.beginPath();for(let i=0;i<=60;i++){const a=i/60*TAU,rr=34+5*Math.sin(a*6);const x=CX+dx+rr*Math.cos(a),y=CY+dy+rr*0.7*Math.sin(a);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();});
+ g.restore();
+ // 내막 (인지질 2중층 느낌)
+ g.lineJoin='round';g.lineWidth=22;g.strokeStyle='#f2a6bd';g.stroke(ip);g.lineWidth=9;g.strokeStyle='#ffe0ea';g.stroke(ip);
+ g.setLineDash([1,9]);g.lineWidth=5;g.strokeStyle='#e88aa8';g.stroke(ip);g.setLineDash([]);
+ // 방 바닥 + 이름
+ g.textAlign='center';
+ ZONES.forEach(z=>{
+  g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(z.pos.x,z.pos.y+12,54,26,0,0,TAU);g.fill();
+  g.strokeStyle='rgba(201,182,242,.8)';g.lineWidth=3;g.setLineDash([6,6]);g.stroke();g.setLineDash([]);
+ });
+ // 장치
+ ZONES.forEach(z=>{
+  if(z.type==='pump'){drawRot(g,IMG.pump,z.mem.x,z.mem.y,z.rot,96,84);}
+  if(z.type==='syn'){g.save();g.translate(z.mem.x,z.mem.y);g.rotate(z.rot);g.drawImage(IMG.synBase,-45,-14,90,120);g.restore();}
+  if(z.type==='dash'){g.drawImage(IMG.dash,z.dashPos.x-48,z.dashPos.y-60,96,74);}
+ });
+ ZONES.forEach(z=>{
+  g.font='900 17px sans-serif';g.lineWidth=5;g.strokeStyle='#fff';
+  const ly=z.type==='center'?z.pos.y+56:z.pos.y+54;
+  g.strokeText(z.name,z.pos.x,ly);g.fillStyle='#8a6fa3';g.fillText(z.name,z.pos.x,ly);
+ });
+ // 영역 이름
+ g.font='900 22px sans-serif';
+ const lab=(txt,x,y,col)=>{g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.85)';g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y);};
+ lab('외막',CX,CY-B-22,'#ffd3c2');
+ const q1=P(-Math.PI/2,0.93);lab('막사이공간',q1.x,q1.y+8,'#e0906a');
+ const q2=P(Math.PI/2,0.93);lab('막사이공간',q2.x,q2.y+8,'#e0906a');
+ lab('기질',CX,CY-60,'#9a83d1');
+ const q3=P(Math.PI,0.84);g.font='900 16px sans-serif';lab('내막',q3.x+46,q3.y-22,'#e07fa3');
+ WORLD=c;
+ // 미니맵
+ const m=document.createElement('canvas');m.width=256;m.height=168;const mg=m.getContext('2d');
+ const s=240/WW;mg.translate(8,2);mg.scale(s,s);
+ mg.beginPath();mg.ellipse(CX,CY,A,B,0,0,TAU);mg.fillStyle='#ffd3c2';mg.fill();
+ mg.fillStyle='#efe7ff';mg.fill(ip);mg.lineWidth=14;mg.strokeStyle='#f2a6bd';mg.stroke(ip);
+ ZONES.forEach(z=>{mg.fillStyle={pump:'#6fa5d8',syn:'#d4b247',dash:'#9a83d1',mem:'#e0906a',center:'#c9b6f2'}[z.type];mg.beginPath();mg.arc(z.pos.x,z.pos.y,34,0,TAU);mg.fill();});
+ MINI=m;
+}
+function drawRot(g,img,x,y,rot,w,h){g.save();g.translate(x,y);g.rotate(rot);g.drawImage(img,-w/2,-h/2,w,h);g.restore();}
+
+// 막사이공간 H+ 위치
+const HPOS=[],MPOS=[];
+(()=>{const r=srand(42);while(HPOS.length<90){const t=r()*TAU,lo=R(t)+0.035,hi=0.955;if(hi-lo<0.02)continue;HPOS.push({...P(t,lo+r()*(hi-lo)),ph:r()*TAU});}
+ while(MPOS.length<26){const t=r()*TAU,q=P(t,0.1+r()*(R(t)-0.18));MPOS.push({...q,ph:r()*TAU});}})();
+
+/* ───────── 게임 상태 ───────── */
+let S=null,state='title',level=1;
+let best={};try{best=JSON.parse(localStorage.getItem('maksai_best')||'{}')||{};}catch(e){best={};}
+function saveBest(){try{localStorage.setItem('maksai_best',JSON.stringify(best));}catch(e){}}
+
+function newGame(){
+ const cfg=LV[level];
+ const npcs=CREW.map((c,i)=>{const z=ZONES[[0,2,4,6,1][i]];return{...c,x:z.pos.x+rand(-15,15),y:z.pos.y+rand(-10,10),path:[],wait:rand(0.5,2),dir:1,walk:0,speed:rand(64,78),down:false,reported:false,cleared:false,isImp:false,img:IMG.crew[i],dimg:IMG.crewDown[i]};});
+ const impIdx=Math.floor(Math.random()*5);npcs[impIdx].isImp=true;
+ S={cfg,time:180,elapsed:0,atp:0,H:56,e:0.69,f:0.84,spin:0,
+  p:{x:CX,y:CY+40,dir:1,walk:0},npcs,impIdx,impType:pick(cfg.types),
+  sab:null,sabCd:cfg.first,plan:null,roundAttack:false,roundStart:0,
+  missions:{pump:0,syn:0,dash:false},pumpCd:{pumpA:0,pumpB:0,pumpC:0},
+  recs:[],locs:[],events:[],hist:[],recT:0,histT:0,meetingCd:0,
+  modal:null,meeting:false,paused:false,over:false,target:null,hudT:0,dashT:0,alertT:0,
+  idCorrect:false,typeCorrect:false,wrongVotes:0};
+ recordNow();
+}
+const clock=()=>fmt(S.elapsed);
+function readings(){return{et:S.e*100,o2:S.e*80,atp:S.f*0.1*60,h:S.H};}
+function recordNow(){const r=readings();S.recs.push({t:clock(),...r});if(S.recs.length>40)S.recs.shift();
+ S.locs.push({t:clock(),z:S.npcs.map(n=>n.down?'쓰러짐':zoneOf(n.x,n.y).short)});if(S.locs.length>40)S.locs.shift();}
+
+/* ───────── 입력 ───────── */
+const joy={id:null,ox:0,oy:0,dx:0,dy:0};
+const jz=$('joyZone'),jb=$('joyBase'),jk=$('joyKnob');
+function resetJoy(){joy.id=null;joy.dx=joy.dy=0;jb.classList.remove('act');jb.style.left='';jb.style.top='';jk.style.transform='';}
+jz.addEventListener('pointerdown',e=>{if(joy.id!==null)return;joy.id=e.pointerId;try{jz.setPointerCapture(e.pointerId);}catch(_){}
+ const r=jz.getBoundingClientRect();joy.ox=e.clientX;joy.oy=e.clientY;jb.style.left=(e.clientX-r.left)+'px';jb.style.top=(e.clientY-r.top)+'px';jb.classList.add('act');e.preventDefault();});
+jz.addEventListener('pointermove',e=>{if(e.pointerId!==joy.id)return;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const m=Math.hypot(dx,dy),L=44;if(m>L){dx=dx/m*L;dy=dy/m*L;}
+ jk.style.transform=`translate(${dx}px,${dy}px)`;joy.dx=dx/L;joy.dy=dy/L;});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>jz.addEventListener(ev,e=>{if(e.pointerId===joy.id)resetJoy();}));
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(state!=='play'||!S)return;
+ if((e.key===' '||e.key.toLowerCase()==='e')&&!S.modal&&!S.meeting)doUse();
+ if(e.key.toLowerCase()==='q'&&!S.meeting)openMeeting(null);
+ if(e.key==='Escape'){if(S.modal)closeModal();}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+/* ───────── 화면 전환 ───────── */
+function show(id){['title','hud','result'].forEach(s=>$(s).classList.toggle('on',s===id));}
+function toast(msg,ms=2400){const t=$('toast');t.innerHTML=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms);}
+
+function startGame(){newGame();state='play';show('hud');resetJoy();updateHUD();
+ try{const de=document.documentElement;if(de.requestFullscreen&&!document.fullscreenElement)de.requestFullscreen().catch(()=>{});}catch(e){}
+ toast(S.cfg.types.length===1?'펌프로 H<sup>+</sup>를 퍼 올려 ATP를 만들고, 숨은 <b>짝풀림제</b>를 찾아라!':'ATP를 만들면서, 숨은 방해자가 <b>누구</b>이고 <b>무엇</b>인지 밝혀라!',3600);}
+
+/* ───────── 업데이트 ───────── */
+function update(dt){
+ if(S.meeting||S.paused||S.over)return;
+ S.elapsed+=dt;S.time-=dt;
+ if(S.time<=0){S.time=0;return endGame(false,'시간 초과! 3분 안에 ATP 32개를 만들지도, 범인을 찾지도 못했어.');}
+ // 플레이어
+ let vx=joy.dx,vy=joy.dy;
+ if(keys['arrowleft']||keys['a'])vx-=1;if(keys['arrowright']||keys['d'])vx+=1;if(keys['arrowup']||keys['w'])vy-=1;if(keys['arrowdown']||keys['s'])vy+=1;
+ const m=Math.hypot(vx,vy);if(m>1){vx/=m;vy/=m;}
+ if(!S.modal&&m>0.08){const sp=175*dt,p=S.p,nx=p.x+vx*sp,ny=p.y+vy*sp;
+  if(walkable(nx,ny)){p.x=nx;p.y=ny;}else if(walkable(nx,p.y))p.x=nx;else if(walkable(p.x,ny))p.y=ny;
+  if(Math.abs(vx)>0.15)p.dir=vx<0?-1:1;p.walk+=dt;}else S.p.walk=0;
+ // NPC
+ S.npcs.forEach(n=>npcUpdate(n,dt));
+ impostorAI(dt);
+ // 화학 (전자전달 → H+ 펌프 → 기울기 → ATP 합성효소)
+ const sab=S.sab,etcB=sab&&sab.type==='etc',synB=sab&&sab.type==='syn',leakOn=sab&&sab.type==='unc';
+ const e=etcB?0:0.25+1.0*(1-S.H/100);
+ const f=synB?0:0.015*S.H;
+ const leak=leakOn?0.25*S.H:0;
+ S.H=clamp(S.H+(e*1.2-f-leak)*dt,0,100);
+ S.atp+=f*0.1*dt;
+ S.e+= (e-S.e)*Math.min(1,dt*3);S.f+=(f-S.f)*Math.min(1,dt*3);
+ S.spin+=S.f*dt*2.2;
+ // 방해 진행
+ if(sab){sab.t+=dt;
+  if(!sab.alarmed&&sab.t>4){sab.alarmed=true;S.alertT=7;S.events.push({t:sab.start,txt:'계기판 이상 신호 감지'});}
+  if(sab.t>=sab.dur)endSab(false);}
+ if(S.alertT>0){S.alertT-=dt;}
+ for(const k in S.pumpCd)S.pumpCd[k]=Math.max(0,S.pumpCd[k]-dt);
+ S.meetingCd=Math.max(0,S.meetingCd-dt);
+ // 기록
+ S.recT+=dt;if(S.recT>=5){S.recT=0;recordNow();}
+ S.histT+=dt;if(S.histT>=1){S.histT=0;S.hist.push(readings());if(S.hist.length>60)S.hist.shift();}
+ if(S.atp>=32){S.atp=32;return endGame(true,'ATP 32개 생산 성공! 화학삼투로 미토콘드리아를 지켜냈어.');}
+ findTarget();
+ S.hudT-=dt;if(S.hudT<=0){S.hudT=0.12;updateHUD();}
+ if(S.modal==='dash'){S.dashT-=dt;if(S.dashT<=0){S.dashT=0.5;refreshDash();}}
+ if(S.modal==='syn'&&S.synRefresh)S.synRefresh();
+}
+function goTo(n,dest,viaCenter){n.path=[];if(viaCenter)n.path.push({x:CX+rand(-50,50),y:CY+rand(-35,35)});n.path.push(dest);}
+function npcUpdate(n,dt){
+ if(n.down)return;
+ if(n.path.length){const w=n.path[0],dx=w.x-n.x,dy=w.y-n.y,d=Math.hypot(dx,dy),sp=n.speed*dt;
+  if(d<=sp){n.x=w.x;n.y=w.y;n.path.shift();if(!n.path.length)n.wait=rand(2.5,6);}
+  else{n.x+=dx/d*sp;n.y+=dy/d*sp;if(Math.abs(dx)>2)n.dir=dx<0?-1:1;n.walk+=dt;}return;}
+ n.walk=0;
+ if(n.isImp&&S.plan)return;
+ if(n.wait>0){n.wait-=dt;return;}
+ let z=pick(ZONES);
+ if(n.isImp&&Math.random()<0.5){const o=pick(S.npcs.filter(x=>!x.isImp&&!x.down));if(o)z=zoneOf((o.path[o.path.length-1]||o).x,(o.path[o.path.length-1]||o).y);}
+ const cur=zoneOf(n.x,n.y);
+ goTo(n,{x:z.pos.x+rand(-24,24),y:z.pos.y+rand(-14,14)},cur!==z&&cur.type!=='center'&&z.type!=='center'||(cur!==z&&z.type==='center'&&false));
+}
+function impostorAI(dt){
+ const imp=S.npcs[S.impIdx];
+ if(!S.sab&&!S.plan){S.sabCd-=dt;
+  if(S.sabCd<=0){let z;
+   if(S.impType==='unc')z=pick(ZONES.filter(z=>z.type!=='center'));
+   else if(S.impType==='syn')z=ZID.syn;else z=pick(ZONES.filter(z=>z.type==='pump'));
+   S.plan={z,w:0};const dest=S.impType==='unc'?z.leakPos:z.pos;const cur=zoneOf(imp.x,imp.y);
+   goTo(imp,{x:dest.x,y:dest.y},cur!==z&&cur.type!=='center');}}
+ if(S.plan&&!imp.path.length){S.plan.w+=dt;
+  if(dist(S.p,imp)>290){startSab(S.plan.z);S.plan=null;imp.wait=rand(1.5,3);}
+  else if(S.plan.w>6){S.plan=null;S.sabCd=3;imp.wait=0;}}
+ // 습격 (라운드당 1회)
+ if(!S.roundAttack&&!S.plan&&S.elapsed-S.roundStart>22){
+  const alive=S.npcs.filter(n=>!n.down&&!n.isImp);
+  if(alive.length>2&&dist(S.p,imp)>340){const v=alive.find(n=>dist(n,imp)<75&&dist(n,S.p)>300);
+   if(v){v.down=true;v.path=[];v.zoneName=zoneOf(v.x,v.y).name;S.roundAttack=true;}}}
+}
+function startSab(z){S.sab={type:S.impType,z,t:0,dur:S.cfg.dur,alarmed:false,start:clock()};}
+function endSab(fixed){if(!S.sab)return;const z=S.sab.z;
+ if(fixed){S.events.push({t:clock(),txt:`${z.name}에서 방해 흔적 제거`});
+  toast(S.sab.type==='unc'?'H<sup>+</sup>가 새던 길을 막았다! 계기판 수치가 돌아오는지 확인해 봐.':'끈적한 방해 물질을 걷어냈다! 계기판 수치가 돌아오는지 확인해 봐.');}
+ S.sab=null;const c=S.cfg.cd;S.sabCd=rand(c[0],c[1]);}
+function sabSpot(){const s=S.sab;if(!s)return null;return s.type==='unc'?s.z.leakPos:s.z.pos;}
+
+/* ───────── 상호작용 ───────── */
+function findTarget(){
+ const p=S.p;let best=null,bd=82;
+ const test=(o,d0=0)=>{const d=dist(p,o.pos)-d0;if(d<bd){bd=d;best=o;}};
+ S.npcs.forEach(n=>{if(n.down&&!n.reported)test({kind:'body',pos:n,n,label:'신고'},20);});
+ if(S.sab)test({kind:'fix',pos:sabSpot(),label:'제거'},25);
+ ZONES.forEach(z=>{if(z.type==='pump')test({kind:'pump',z,pos:z.pos,label:'펌프'});
+  if(z.type==='syn')test({kind:'syn',z,pos:z.pos,label:'터빈'});
+  if(z.type==='dash')test({kind:'dash',z,pos:z.pos,label:'계기판'});});
+ S.target=best;
+}
+function doUse(){
+ if(!S||S.over||S.modal||S.meeting)return;const t=S.target;if(!t)return;
+ if(t.kind==='body'){t.n.reported=true;S.events.push({t:clock(),txt:`${t.n.name} 쓰러진 채 발견 (${t.n.zoneName})`});openMeeting(t.n);}
+ else if(t.kind==='fix')endSab(true);
+ else if(t.kind==='pump'){if(S.pumpCd[t.z.id]>0)toast(`펌프 재가동 준비 중… ${Math.ceil(S.pumpCd[t.z.id])}초`);else openPump(t.z);}
+ else if(t.kind==='syn')openSyn();
+ else if(t.kind==='dash')openDash();
+}
+$('useBtn').addEventListener('click',doUse);
+$('meetBtn').addEventListener('click',()=>{if(state==='play'&&S&&!S.meeting)openMeeting(null);});
+$('gear').addEventListener('click',()=>{if(state!=='play'||S.meeting)return;S.paused=true;$('pause').classList.add('on');});
+$('resumeBtn').addEventListener('click',()=>{$('pause').classList.remove('on');S.paused=false;});
+$('quitBtn').addEventListener('click',()=>{$('pause').classList.remove('on');closeModal();state='title';S=null;show('title');renderBest();});
+$('pHelpBtn').addEventListener('click',()=>openHelp());
+
+/* ───────── HUD ───────── */
+function updateHUD(){
+ const a=Math.floor(S.atp);$('atpTxt').textContent=a+' / 32';$('atpBar').style.width=(S.atp/32*100)+'%';
+ $('hTxt').textContent=Math.round(S.H);$('hBar').style.width=S.H+'%';
+ const tm=$('timer');tm.innerHTML=`남은 시간 ${fmt(S.time)}<span id="lvTag">Lv.${level}</span>`;tm.classList.toggle('low',S.time<30);
+ const M=S.missions;
+ $('missions').innerHTML=
+  `<div class="ms ${M.pump>=3?'done':''}"><span class="ck">${M.pump>=3?'✓':''}</span>H⁺ 펌프 가동 (${Math.min(3,M.pump)}/3)</div>`+
+  `<div class="ms ${M.syn>=3?'done':''}"><span class="ck">${M.syn>=3?'✓':''}</span>ATP 합성효소 돌리기 (${Math.min(3,M.syn)}/3)</div>`+
+  `<div class="ms ${M.dash?'done':''}"><span class="ck">${M.dash?'✓':''}</span>계기판 점검</div>`+
+  `<div class="ms star"><span class="ck"></span>숨은 방해자 찾기</div>`;
+ $('alert').style.display=S.alertT>0?'block':'none';
+ const ub=$('useBtn'),t=S.target;
+ ub.classList.toggle('off',!t);ub.classList.toggle('hot',!!t&&(t.kind==='body'||t.kind==='fix'));
+ $('useTxt').textContent=t?t.label:'사용';
+ $('meetBtn').style.opacity=S.meetingCd>0?0.5:1;
+}
+
+/* ───────── 렌더 ───────── */
+function render(now){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#2a2140';ctx.fillRect(0,0,cv.width,cv.height);
+ if(state!=='play'||!S||!WORLD)return;
+ const z=clamp(VH/430,0.72,1.5);
+ const camX=clamp(S.p.x,VW/2/z,WW-VW/2/z),camY=clamp(S.p.y,VH/2/z,WH-VH/2/z);
+ ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-camX*z),DPR*(VH/2-camY*z));
+ const x0=camX-VW/2/z,y0=camY-VH/2/z,w=VW/z,h=VH/z;
+ const sx=clamp(x0,0,WW),sy=clamp(y0,0,WH),sw=Math.min(w,WW-sx),sh=Math.min(h,WH-sy);
+ ctx.drawImage(WORLD,sx*SC,sy*SC,sw*SC,sh*SC,sx,sy,sw,sh);
+ const T=now/1000;
+ // H+ (막사이공간)
+ const nH=Math.round(S.H/100*HPOS.length);
+ for(let i=0;i<nH;i++){const q=HPOS[i];ctx.drawImage(IMG.h,q.x-9+Math.sin(T*2+q.ph)*3,q.y-9+Math.cos(T*1.7+q.ph)*3,18,18);}
+ ctx.globalAlpha=0.55;const nM=Math.round(6+(100-S.H)/100*20);
+ for(let i=0;i<nM;i++){const q=MPOS[i];ctx.drawImage(IMG.h,q.x-7+Math.sin(T*2+q.ph)*3,q.y-7,14,14);}ctx.globalAlpha=1;
+ // ATP 합성효소 터빈
+ const sz=ZID.syn;ctx.save();ctx.translate(sz.mem.x,sz.mem.y);ctx.rotate(S.spin);ctx.drawImage(IMG.rotor,-30,-30,60,60);ctx.restore();
+ // 방해 흔적
+ if(S.sab){const s=S.sab,zz=s.z;
+  if(s.type==='unc'){ctx.save();ctx.translate(zz.leakMem.x,zz.leakMem.y);ctx.rotate(zz.leakRot);
+   ctx.fillStyle='#fff0f3';ctx.strokeStyle='#ff8fa3';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,13,24,0,0,TAU);ctx.fill();ctx.stroke();
+   for(let i=0;i<5;i++){const ph=((T*0.9+i/5)%1);ctx.globalAlpha=1-ph*0.6;ctx.drawImage(IMG.h,-9+Math.sin(i*2)*5,-48+ph*100-9,18,18);}ctx.globalAlpha=1;
+   ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(255,111,140,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,46+Math.sin(T*5)*4,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+  else{const pt=zz.mem;const b=Math.sin(T*3)*3;ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(zz.rot);ctx.drawImage(IMG.goo,-40,-28+b,80,56);ctx.restore();}}
+ // 상호작용 표시
+ if(S.target){const p=S.target.pos;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.lineDashOffset=-T*20;ctx.beginPath();ctx.ellipse(p.x,p.y+12,46+Math.sin(T*6)*3,22,0,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+ // 캐릭터
+ const ents=S.npcs.map(n=>({n,y:n.y})).concat([{p:S.p,y:S.p.y}]).sort((a,b)=>a.y-b.y);
+ ctx.textAlign='center';ctx.font='900 13px sans-serif';
+ ents.forEach(o=>{
+  if(o.p){drawChar(IMG.player,o.p.x,o.p.y,o.p.dir,o.p.walk,T);nameTag('나',o.p.x,o.p.y-56,'#e07fa3');return;}
+  const n=o.n;
+  if(n.down){if(n.reported)return;ctx.save();ctx.translate(n.x,n.y-8);ctx.rotate(-Math.PI/2*0.92);ctx.drawImage(n.dimg,-24,-27,48,53);ctx.restore();nameTag(n.name,n.x,n.y-38,'#a99bb5');return;}
+  drawChar(n.img,n.x,n.y,n.dir,n.walk,T);nameTag(n.name+(n.cleared?' ✓':''),n.x,n.y-56,n.d);
+ });
+ // 제한 시야
+ ctx.setTransform(1,0,0,1,0,0);
+ const px=(S.p.x-camX)*z*DPR+VW/2*DPR,py=(S.p.y-30-camY)*z*DPR+VH/2*DPR;
+ const g=ctx.createRadialGradient(px,py,150*z*DPR,px,py,225*z*DPR);
+ g.addColorStop(0,'rgba(34,24,52,0)');g.addColorStop(1,'rgba(34,24,52,.94)');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+ drawMini(T);
+}
+function drawChar(img,x,y,dir,walk,T){const bob=walk>0?Math.abs(Math.sin(walk*11))*4:Math.sin(T*2.5)*1;ctx.save();ctx.translate(x,y-bob);ctx.scale(dir,1);ctx.drawImage(img,-24,-50,48,53);ctx.restore();}
+function nameTag(t,x,y,c){ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText(t,x,y);ctx.fillStyle=c;ctx.fillText(t,x,y);}
+const mctx=$('mini').getContext('2d');
+function drawMini(T){mctx.clearRect(0,0,256,168);mctx.drawImage(MINI,0,0);const s=240/WW;
+ mctx.fillStyle='#e0566f';mctx.strokeStyle='#fff';mctx.lineWidth=3;mctx.beginPath();mctx.arc(8+S.p.x*s,2+S.p.y*s,5+Math.sin(T*6),0,TAU);mctx.fill();mctx.stroke();}
+
+/* ───────── 미션: H+ 펌프 ───────── */
+const modal=$('modal'),mc=$('modalCard');
+function showModal(kind,html){S.modal=kind;mc.innerHTML=html;modal.classList.add('on');resetJoy();
+ mc.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeModal));}
+function closeModal(){modal.classList.remove('on');mc.innerHTML='';if(S){S.modal=null;S.synRefresh=null;}}
+modal.addEventListener('pointerdown',e=>{if(e.target===modal)closeModal();});
+function hDot(x,y,r){return `<g transform="translate(${x} ${y}) scale(${r/10})"><circle r="9.6" fill="#ff9eb8" stroke="#e06b8f" stroke-width="2"/><path d="M-4 0h8M0 -4v8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g>`;}
+function membrane(y1,y2){let s=`<rect x="0" y="${y1}" width="400" height="${y2-y1}" fill="#ffe0ea"/>`;for(let x=6;x<400;x+=12)s+=`<circle cx="${x}" cy="${y1+4}" r="4.5" fill="#f2a6bd"/><circle cx="${x}" cy="${y2-4}" r="4.5" fill="#f2a6bd"/>`;return s;}
+function imsDots(n,yMax){let s='';for(let i=0;i<n;i++){const x=18+((i*67)%364),y=24+((i*23)%(yMax-34));s+=hDot(x,y,7);}return s;}
+function openPump(z){
+ const blocked=!!(S.sab&&S.sab.type==='etc');
+ showModal('pump',`<div class="mhead"><b>H<sup>+</sup> 펌프 가동 · ${z.name}</b><button class="xbtn" data-close>닫기</button></div>
+ <p class="mdesc" id="pMsg">전자전달계에서 나온 에너지로 H<sup>+</sup>를 <b>기질 → 막사이공간</b>으로 퍼 올리자 (<b>능동수송</b>). 아래 H<sup>+</sup>를 펌프 <b>입구</b>로 끌어다 놓아!</p>
+ <div class="pumpArea" id="pa"><svg class="scene" viewBox="0 0 400 200" preserveAspectRatio="none">
+  <rect width="400" height="84" fill="#ffe2d4"/><rect y="116" width="400" height="84" fill="#efe7ff"/>${membrane(84,116)}
+  <g id="pIms">${imsDots(Math.round(S.H/100*12),84)}</g>
+  <text x="8" y="16" font-size="12" font-weight="900" fill="#e0906a">막사이공간</text><text x="8" y="194" font-size="12" font-weight="900" fill="#9a83d1">기질</text>
+  <g transform="translate(166 56)"><rect x="0" y="12" width="20" height="70" rx="9" fill="${blocked?'#d8d2e2':'#a9d6ff'}" stroke="#6fa5d8" stroke-width="3"/><rect x="48" y="12" width="20" height="70" rx="9" fill="${blocked?'#d8d2e2':'#a9d6ff'}" stroke="#6fa5d8" stroke-width="3"/>
+  <rect x="17" y="2" width="34" height="90" rx="14" fill="${blocked?'#e6e1ee':'#cfe7ff'}" stroke="#6fa5d8" stroke-width="3"/><rect x="29" y="10" width="10" height="74" rx="5" fill="#fff"/>
+  <path d="M34 78V18M27 26l7-8 7 8" stroke="${blocked?'#a99bb5':'#e07fa3'}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="200" cy="160" r="17" fill="rgba(255,255,255,.6)" stroke="#e07fa3" stroke-width="2.5" stroke-dasharray="4 4"/><text x="200" y="190" text-anchor="middle" font-size="11" font-weight="900" fill="#e07fa3">입구</text>
+ </svg></div>
+ <div class="mfoot"><span>퍼 올린 H<sup>+</sup> <b id="pCount">0</b> / 5</span><span>막사이공간 H<sup>+</sup> 농도 <b id="pH">${Math.round(S.H)}</b></span></div>`);
+ if(blocked)$('pMsg').innerHTML='펌프가 꿈쩍도 하지 않는다… <b>전자전달</b>에 무슨 일이 생긴 걸까? 계기판 수치를 확인해 보자.';
+ const area=$('pa');let done=0,drag=null;
+ const spots=[[12,86],[26,92],[38,84],[64,90],[78,84],[90,92]].sort(()=>Math.random()-0.5).slice(0,5);
+ spots.forEach(([x,y])=>{const t=document.createElement('div');t.className='hp';t.innerHTML=H_SVG;t.style.left=x+'%';t.style.top=y+'%';t.dataset.x=x;t.dataset.y=y;area.appendChild(t);});
+ area.addEventListener('pointerdown',e=>{const t=e.target.closest('.hp');if(!t||t.classList.contains('used'))return;e.preventDefault();drag={t,id:e.pointerId};try{t.setPointerCapture(e.pointerId);}catch(_){}t.classList.add('drag');});
+ area.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const r=area.getBoundingClientRect();drag.t.style.left=clamp((e.clientX-r.left)/r.width*100,3,97)+'%';drag.t.style.top=clamp((e.clientY-r.top)/r.height*100,3,97)+'%';});
+ const up=e=>{if(!drag||e.pointerId!==drag.id)return;const t=drag.t;drag=null;t.classList.remove('drag');
+  const r=area.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  const near=Math.hypot((x-0.5)*r.width,(y-0.8)*r.height)<r.width*0.085;
+  if(near&&!blocked&&S&&!S.over){t.classList.add('used');t.style.left='50%';t.style.top='80%';
+   setTimeout(()=>{t.style.top='40%';},200);setTimeout(()=>{t.style.left=rand(12,88)+'%';t.style.top=rand(10,32)+'%';},450);
+   done++;$('pCount').textContent=done;
+   if(done>=5){S.H=Math.min(100,S.H+25);S.pumpCd[z.id]=12;S.missions.pump++;$('pH').textContent=Math.round(S.H);
+    toast('막사이공간 H<sup>+</sup> +25! 농도 기울기가 커졌어. 이제 ATP 합성효소로!');setTimeout(()=>{if(S&&S.modal==='pump')closeModal();},900);}}
+  else{t.style.left=t.dataset.x+'%';t.style.top=t.dataset.y+'%';if(near&&blocked){area.classList.remove('shake');void area.offsetWidth;area.classList.add('shake');}}};
+ area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);
+}
+
+/* ───────── 미션: ATP 합성효소 ───────── */
+function openSyn(){
+ showModal('syn',`<div class="mhead"><b>ATP 합성효소 돌리기</b><button class="xbtn" data-close>닫기</button></div>
+ <p class="mdesc" id="sMsg">막사이공간의 H<sup>+</sup>가 ATP 합성효소를 지나 <b>기질로 확산</b>될 때 터빈이 돌며 ADP + 인산 → <b>ATP</b>가 만들어져. 손가락으로 터빈을 빙글빙글 돌려!</p>
+ <div class="synArea" id="sa"><svg class="scene" viewBox="0 0 400 200" preserveAspectRatio="none">
+  <rect width="400" height="70" fill="#ffe2d4"/><rect y="104" width="400" height="96" fill="#efe7ff"/>${membrane(70,104)}
+  <g id="sIms"></g>
+  <text x="8" y="16" font-size="12" font-weight="900" fill="#e0906a">막사이공간</text><text x="8" y="194" font-size="12" font-weight="900" fill="#9a83d1">기질</text>
+  <rect x="236" y="62" width="12" height="96" rx="6" fill="#ffd6a8" stroke="#e0a86a" stroke-width="2.5"/>
+  <rect x="194" y="100" width="12" height="50" rx="6" fill="#d9c8f5" stroke="#9a83d1" stroke-width="2.5"/>
+  <g stroke="#9a83d1" stroke-width="2.5"><circle cx="200" cy="152" r="13" fill="#c9b6f2"/><circle cx="215" cy="161" r="13" fill="#efe7ff"/><circle cx="215" cy="178" r="13" fill="#c9b6f2"/><circle cx="200" cy="187" r="13" fill="#efe7ff"/><circle cx="185" cy="178" r="13" fill="#c9b6f2"/><circle cx="185" cy="161" r="13" fill="#efe7ff"/></g>
+  <g id="rotG"><ellipse cx="200" cy="87" rx="44" ry="22" fill="#ffe89a" stroke="#d4b247" stroke-width="3"/>
+   <g id="blades"></g>
+   <circle cx="200" cy="87" r="8" fill="#ffb3c8" stroke="#e07fa3" stroke-width="2.5"/></g>
+  <g id="gooS"></g>
+ </svg></div>
+ <div class="mfoot"><span>막사이공간 H<sup>+</sup> 농도 <b id="sH"></b></span><span>이번에 만든 ATP <b id="sN">0</b> / 3</span></div>`);
+ const sa=$('sa'),rotG=$('rotG');let acc=0,prog=0,made=0,last=0,pid=null,lastIms=-1,warnT=0;
+ const refresh=()=>{const n=Math.round(S.H/100*12);if(n!==lastIms){lastIms=n;$('sIms').innerHTML=imsDots(n,70);}$('sH').textContent=Math.round(S.H);
+  $('gooS').innerHTML=(S.sab&&S.sab.type==='syn')?`<g transform="translate(160 64)"><path d="M8 40C4 26 16 14 30 16C34 6 52 6 56 16C70 14 78 28 72 40C70 50 60 50 56 46C54 54 44 54 42 46C36 52 26 52 24 46C18 50 10 48 8 40Z" fill="#b38be8" stroke="#7d5bb8" stroke-width="3" opacity=".9"/></g>`:'';};
+ const drawBlades=a=>{$('blades').innerHTML=[0,1,2,3,4,5,6,7].map(i=>{const t=i/8*TAU+a;const front=Math.sin(t)>0;return `<ellipse cx="${(200+31*Math.cos(t)).toFixed(1)}" cy="${(87+14*Math.sin(t)).toFixed(1)}" rx="7" ry="5" fill="${front?'#fff5c9':'#f3dc7c'}" stroke="#d4b247" stroke-width="2"/>`;}).join('');};
+ S.synRefresh=refresh;refresh();drawBlades(0);
+ const ang=e=>{const r=sa.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height*0.435),e.clientX-(r.left+r.width*0.5));};
+ const warn=(m)=>{const now=performance.now();if(now-warnT>900){warnT=now;$('sMsg').innerHTML=m;sa.classList.remove('shake');void sa.offsetWidth;sa.classList.add('shake');}};
+ sa.addEventListener('pointerdown',e=>{pid=e.pointerId;try{sa.setPointerCapture(pid);}catch(_){}last=ang(e);e.preventDefault();});
+ sa.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!S||S.over)return;const a=ang(e);let d=a-last;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;last=a;
+  if(made>=3)return;
+  if(S.sab&&S.sab.type==='syn'){warn('터빈이 끈적한 물질에 막혀 <b>꿈쩍도 하지 않아!</b> H<sup>+</sup>가 지나갈 길이 막혔어. 계기판을 확인해 보자.');return;}
+  if(S.H<10){warn('막사이공간에 H<sup>+</sup>가 부족해서 터빈이 돌지 않아. <b>농도 기울기</b>가 있어야 해! 펌프를 먼저 가동하거나… 혹시 H<sup>+</sup>가 <b>새고</b> 있나?');return;}
+  acc+=d;prog+=Math.abs(d);drawBlades(acc);
+  if(Math.random()<Math.abs(d)*1.2){const f=document.createElement('div');f.className='hp fall';f.innerHTML=H_SVG;f.style.left=rand(44,56)+'%';sa.appendChild(f);setTimeout(()=>f.remove(),750);}
+  if(prog>=TAU){prog-=TAU;S.H-=10;S.atp+=1;made++;$('sN').textContent=made;refresh();
+   const p=document.createElement('div');p.className='pop';p.textContent='ATP +1';sa.appendChild(p);setTimeout(()=>p.remove(),950);
+   if(made>=3){S.missions.syn++;toast('ATP 3개 생산! H<sup>+</sup>가 확산되며 기울기는 줄었어.');setTimeout(()=>{if(S&&S.modal==='syn')closeModal();},900);}}});
+ const end=e=>{if(e.pointerId===pid)pid=null;};sa.addEventListener('pointerup',end);sa.addEventListener('pointercancel',end);
+}
+
+/* ───────── 계기판 ───────── */
+let dashTab='rec';
+function st(v,n){const r=v/n;return r>1.3?'hi':r<0.6?'lo':'ok';}
+const stTxt={hi:'높음 ↑',lo:'낮음 ↓',ok:'정상'};
+function recTable(n){const rows=S.recs.slice(-n).reverse();if(!rows.length)return '<div class="empty">아직 기록이 없어</div>';
+ return `<table><tr><th>경과</th><th>전자전달</th><th>O<sub>2</sub> 소모</th><th>ATP/분</th><th>H<sup>+</sup> 농도</th></tr>`+
+ rows.map(r=>`<tr><td>${r.t}</td><td class="${st(r.et,NORMAL.et)}">${Math.round(r.et)}</td><td class="${st(r.o2,NORMAL.o2)}">${Math.round(r.o2)}</td><td class="${st(r.atp,NORMAL.atp)}">${r.atp.toFixed(1)}</td><td class="${st(r.h,NORMAL.h)}">${Math.round(r.h)}</td></tr>`).join('')+'</table>';}
+function locTable(n){const rows=S.locs.slice(-n).reverse();
+ return `<table><tr><th>경과</th>${S.npcs.map(c=>`<th style="color:${c.d}">${c.name}</th>`).join('')}</tr>`+
+ rows.map(r=>`<tr><td>${r.t}</td>${r.z.map(z=>`<td class="${z==='쓰러짐'?'down':''}">${z}</td>`).join('')}</tr>`).join('')+'</table>';}
+function evList(){if(!S.events.length)return '<div class="empty">아직 사건이 없어</div>';return S.events.slice().reverse().map(e=>`<div class="ev"><b>${e.t}</b>${e.txt}</div>`).join('');}
+function tabHTML(t,n){return t==='rec'?recTable(n):t==='loc'?locTable(n):evList();}
+function openDash(){
+ S.missions.dash=true;dashTab='rec';
+ showModal('dash',`<div class="mhead"><b>계기판실</b><span class="sub">평소 값과 비교해 이상한 수치를 찾아봐</span><button class="xbtn" data-close>닫기</button></div>
+ <div class="dash"><div class="dl"><div class="gauges" id="gauges"></div><canvas id="dchart"></canvas>
+  <div class="legend"><span><i style="background:#6fa5d8"></i>전자전달</span><span><i style="background:#5fb79a"></i>O<sub>2</sub> 소모</span><span><i style="background:#e07fa3"></i>ATP 생산</span><span><i style="background:#e0a86a"></i>H<sup>+</sup> 농도</span><span style="color:#a99bb5">최근 60초</span></div></div>
+ <div class="dr"><div class="tabs" id="dtabs"><button data-t="rec" class="on">수치 기록</button><button data-t="loc">위치 기록</button><button data-t="ev">사건</button></div><div class="tbl" id="dtbl"></div></div></div>`);
+ $('dtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dashTab=b.dataset.t;$('dtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('dtbl').innerHTML=tabHTML(dashTab,40);});
+ refreshDash();
+}
+function refreshDash(){
+ const r=readings();const G=[['전자전달 속도',r.et,NORMAL.et,0],['O<sub>2</sub> 소모량',r.o2,NORMAL.o2,0],['ATP 생산 (개/분)',r.atp,NORMAL.atp,1],['막사이공간 H<sup>+</sup>',r.h,NORMAL.h,0]];
+ $('gauges').innerHTML=G.map(([l,v,n,d])=>{const s=st(v,n);return `<div class="g"><span>${l}</span><div class="v"><b>${v.toFixed(d)}</b><em class="st ${s}">${stTxt[s]}</em></div><small>평소 약 ${n.toFixed(d)}</small></div>`;}).join('');
+ const c=$('dchart');if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(c.width!==w*DPR){c.width=w*DPR;c.height=h*DPR;}
+ const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,w,h);
+ g.strokeStyle='#f3eaf7';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,h*i/4);g.lineTo(w,h*i/4);g.stroke();}
+ const H=S.hist;const ser=[['et',130,'#6fa5d8'],['o2',150,'#5fb79a'],['atp',10,'#e07fa3'],['h',100,'#e0a86a']];
+ ser.forEach(([k,mx,col])=>{g.strokeStyle=col;g.lineWidth=2.2;g.beginPath();H.forEach((p,i)=>{const x=w-(H.length-1-i)*(w/59),y=h-4-clamp(p[k]/mx,0,1)*(h-8);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();});
+ $('dtbl').innerHTML=tabHTML(dashTab,40);
+}
+
+/* ───────── 회의 ───────── */
+const meet=$('meet'),meetCard=$('meetCard');
+function openMeeting(body){
+ if(S.over)return;
+ if(!body&&S.meetingCd>0){toast(`회의는 ${Math.ceil(S.meetingCd)}초 뒤에 다시 열 수 있어`);return;}
+ closeModal();S.meeting=true;resetJoy();
+ let sel=-1,typ=S.cfg.types.length===1?S.cfg.types[0]:null,tab='rec';
+ const sub=body?`<b style="color:#e0566f">${body.name}</b>(이)가 ${body.zoneName}에서 쓰러진 채 발견됐다!`:'누가 숨은 방해자일까? 계기판 기록과 위치 기록을 근거로 지목하자.';
+ const cards=S.npcs.map((n,i)=>`<button class="ccard ${n.down||n.cleared?'dis':''}" data-i="${i}"><img src="${url(charSVG(n.c,n.d,n.down))}"><span style="color:${n.d}">${n.name}</span><em>${n.down?'쓰러짐':n.cleared?'결백':''}</em></button>`).join('');
+ const chips=S.cfg.types.length>1?`<div class="qt">정체는 무엇일까? (맞히면 +10)</div><div class="chips" id="chips">${S.cfg.types.map(t=>`<button class="chip" data-t="${t}">${TYPES[t].name}</button>`).join('')}</div>`:'';
+ meetCard.innerHTML=`<div class="mtop"><b>긴급 회의</b><span>${sub}</span></div>
+ <div class="mgrid"><div class="mleft"><div class="cards" id="cards">${cards}</div>${chips}
+  <div class="mbtns"><button class="btn" id="vSkip">건너뛰기</button><button class="btn pink" id="vGo" disabled>지목하기</button></div><div id="vMsg"></div></div>
+ <div class="mright"><div class="tabs" id="mtabs"><button data-t="rec" class="on">수치 기록</button><button data-t="loc">위치 기록</button><button data-t="ev">사건</button></div><div class="tbl" id="mtbl">${tabHTML('rec',40)}</div></div></div>`;
+ meet.classList.add('on');
+ const canGo=()=>{$('vGo').disabled=!(sel>=0&&typ);};
+ $('cards').addEventListener('click',e=>{const b=e.target.closest('.ccard');if(!b||b.classList.contains('dis'))return;sel=+b.dataset.i;$('cards').querySelectorAll('.ccard').forEach(x=>x.classList.toggle('sel',x===b));canGo();});
+ if($('chips'))$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;typ=b.dataset.t;$('chips').querySelectorAll('.chip').forEach(x=>x.classList.toggle('sel',x===b));canGo();});
+ $('mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$('mtabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('mtbl').innerHTML=tabHTML(tab,40);});
+ const finish=(msg)=>{['vGo','vSkip'].forEach(id=>$(id).disabled=true);$('vMsg').innerHTML=msg;
+  setTimeout(()=>{meet.classList.remove('on');S.meeting=false;S.roundAttack=false;S.roundStart=S.elapsed;S.meetingCd=15;if(S.time<=0)endGame(false,'시간 초과! 잘못된 지목으로 시간이 부족해졌어.');},2300);};
+ $('vSkip').addEventListener('click',()=>{S.events.push({t:clock(),txt:'회의: 지목 없이 넘어감'});finish('아무도 지목하지 않았다. 다시 단서를 모아 보자!');});
+ $('vGo').addEventListener('click',()=>{const n=S.npcs[sel];
+  if(n.isImp){S.idCorrect=true;S.typeCorrect=S.cfg.types.length>1&&typ===S.impType;
+   const tmsg=S.cfg.types.length>1?(S.typeCorrect?` 정체도 <b>${TYPES[S.impType].name}</b> 정답!`:` 하지만 정체는 <b>${TYPES[S.impType].name}</b>였어.`):'';
+   ['vGo','vSkip'].forEach(id=>$(id).disabled=true);$('vMsg').innerHTML=`<span style="color:#3f9a7c">정답! ${n.name}(이)가 숨은 방해자였다!</span>${tmsg}`;
+   setTimeout(()=>{meet.classList.remove('on');S.meeting=false;endGame(true,`${n.name}(이)가 범인이라는 걸 밝혀냈어!`);},2300);}
+  else{n.cleared=true;S.time-=30;S.wrongVotes++;S.events.push({t:clock(),txt:`회의: ${n.name} 지목 → 결백`});finish(`${n.name}(은)는 결백한 크루원이었다! <b>시간 -30초</b>`);}});
+}
+
+/* ───────── 결과 ───────── */
+function endGame(win,reason){
+ if(S.over)return;S.over=true;closeModal();meet.classList.remove('on');$('pause').classList.remove('on');state='result';
+ const atp=Math.floor(S.atp),bonus=(S.idCorrect?20:0),tb=(S.typeCorrect?10:0),total=atp+bonus+tb;
+ const prev=best[level]||0,isBest=total>prev;if(isBest){best[level]=total;saveBest();}
+ $('rTitle').innerHTML=win?'<span class="win">크루원 승리!</span>':'<span class="lose">방해자 승리…</span>';
+ $('rReason').textContent=reason;
+ $('rScore').innerHTML=`<div class="sc"><span>생산한 ATP</span><b>${atp}</b></div><div class="sc"><span>범인 지목 보너스</span><b>${bonus?'+20':'0'}</b></div>`+
+  (S.cfg.types.length>1?`<div class="sc"><span>정체 맞히기 보너스</span><b>${tb?'+10':'0'}</b></div>`:'')+`<div class="sc tot"><span>총점</span><span>${total}</span></div>`;
+ $('rBest').textContent=isBest?`Lv.${level} 최고 기록 갱신!`:`Lv.${level} 최고 기록 ${prev}점`;
+ const imp=S.npcs[S.impIdx],T=TYPES[S.impType];
+ $('rCulprit').innerHTML=`<img src="${url(charSVG(imp.c,imp.d,false))}"><div>숨은 방해자는 <b>${imp.name}</b><br>정체: <b>${T.name}</b></div>`;
+ $('rExplain').innerHTML=`<p style="margin:0 0 6px">${T.desc}</p>
+ <table class="ptab"><tr><th>방해자</th><th>전자전달</th><th>O<sub>2</sub> 소모</th><th>ATP 생산</th><th>H<sup>+</sup> 기울기</th></tr>
+ ${S.cfg.types.map(k=>`<tr class="${k===S.impType?'me':''}"><td>${TYPES[k].name}</td>${TYPES[k].pat.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>
+ <p style="margin:6px 0 0;color:#8a6fa3">핵심: ATP는 전자전달 자체가 아니라, H<sup>+</sup> 농도 기울기를 따라 H<sup>+</sup>가 ATP 합성효소로 확산될 때 만들어진다 (화학삼투).</p>`;
+ show('result');
+}
+$('againBtn').addEventListener('click',startGame);
+$('toTitle').addEventListener('click',()=>{state='title';S=null;show('title');renderBest();});
+
+/* ───────── 타이틀 ───────── */
+document.querySelectorAll('.lv').forEach(b=>b.addEventListener('click',()=>{level=+b.dataset.lv;document.querySelectorAll('.lv').forEach(x=>x.classList.toggle('on',x===b));renderBest();}));
+$('startBtn').addEventListener('click',startGame);
+$('howBtn').addEventListener('click',()=>openHelp());
+function renderBest(){$('bestTxt').textContent=best[level]?`Lv.${level} 최고 기록 ${best[level]}점`:'';}
+function openHelp(){
+ const types=['unc','syn','etc'];
+ $('helpCard').innerHTML=`<div class="mhead"><b>게임 방법 · 개념 정리</b><button class="xbtn" id="helpX">닫기</button></div>
+ <div class="dash"><div class="dl">
+  <h4>목표 (3분)</h4><p><b>ATP 32개</b>를 만들거나, 크루원 5명 사이에 숨은 <b>방해자</b>를 회의에서 지목하면 승리!</p>
+  <h4>ATP 만드는 법 = 화학삼투</h4><ul><li><b>펌프실</b>: 전자전달의 에너지로 H<sup>+</sup>를 기질 → 막사이공간으로 <b>능동수송</b></li><li>막사이공간에 H<sup>+</sup>가 쌓여 <b>농도 기울기</b>가 생긴다</li><li><b>ATP 합성효소실</b>: H<sup>+</sup>가 기질로 <b>확산</b>되며 터빈이 돌고 ATP 합성</li></ul>
+  <h4>조작</h4><ul><li>왼쪽 아래를 끌어 이동 (PC: 방향키/WASD)</li><li><b>사용</b>: 장치 사용 · 방해 흔적 제거 · 쓰러진 크루원 신고 (PC: 스페이스)</li><li><b>회의</b>: 언제든 투표 시작 (틀리면 시간 -30초)</li></ul>
+ </div><div class="dr">
+  <h4>범인 찾는 법</h4><ul><li>계기판실에서 <b>수치 기록</b>을 보고 이상이 생긴 시간과 패턴을 찾는다</li><li><b>위치 기록</b>으로 그 시간에 누가 어디 있었는지 확인</li><li>방해 현장을 직접 찾아 제거하면 위치 단서가 남는다</li><li>시야가 좁아 범인은 눈에 띄지 않을 때만 움직인다</li></ul>
+  <h4>방해자별 계기판 패턴</h4>
+  <table class="ptab"><tr><th>방해자</th><th>전자전달</th><th>O<sub>2</sub></th><th>ATP</th><th>H<sup>+</sup> 기울기</th></tr>
+  ${types.map(k=>`<tr><td>${TYPES[k].name}${k==='unc'?'':' <small style="color:#a99bb5">(Lv.'+(k==='syn'?2:3)+'~)</small>'}</td>${TYPES[k].pat.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>
+ </div></div>`;
+ $('help').classList.add('on');$('helpX').addEventListener('click',()=>$('help').classList.remove('on'));
+}
+
+/* ───────── 시작 ───────── */
+function titleArt(){
+ let d='';for(let i=0;i<=240;i++){const t=i/240*TAU,r=R(t);d+=(i?'L':'M')+(150+130*r*Math.cos(t)).toFixed(1)+' '+(85+72*r*Math.sin(t)).toFixed(1);}
+ let hs='';const rr=srand(3);for(let i=0;i<22;i++){const t=rr()*TAU,lo=R(t)+0.05;if(lo>0.93)continue;const r=lo+rr()*(0.95-lo);hs+=`<circle cx="${150+130*r*Math.cos(t)}" cy="${85+72*r*Math.sin(t)}" r="3.6" fill="#ff9eb8" stroke="#e06b8f" stroke-width="1"/>`;}
+ $('titleArt').innerHTML=`<svg class="mito" viewBox="0 0 300 170"><ellipse cx="150" cy="85" rx="134" ry="76" fill="#ffe2d4" stroke="#f4a98f" stroke-width="7"/>${hs}<path d="${d}Z" fill="#efe7ff" stroke="#f2a6bd" stroke-width="6" stroke-linejoin="round"/><circle cx="150" cy="85" r="15" fill="#ffe89a" stroke="#d4b247" stroke-width="3"/><circle cx="150" cy="85" r="5" fill="#ffb3c8"/></svg>`;
+ $('crewRow').innerHTML=[PLAYER,...CREW].map(c=>`<img src="${url(charSVG(c.c,c.d,false))}" alt="">`).join('');
+}
+async function init(){
+ titleArt();renderBest();
+ const [player,h,pump,synBase,rotor,dash,goo,...crew]=await Promise.all([loadImg(charSVG(PLAYER.c,PLAYER.d,false)),loadImg(H_SVG),loadImg(PUMP_SVG),loadImg(SYNBASE_SVG),loadImg(ROTOR_SVG),loadImg(DASH_SVG),loadImg(GOO_SVG),...CREW.map(c=>loadImg(charSVG(c.c,c.d,false))),...CREW.map(c=>loadImg(charSVG(c.c,c.d,true)))]);
+ Object.assign(IMG,{player,h,pump,synBase,rotor,dash,goo,crew:crew.slice(0,5),crewDown:crew.slice(5)});
+ buildWorld();
+ let lt=performance.now();
+ const loop=now=>{const dt=Math.min(0.05,(now-lt)/1000);lt=now;if(state==='play'&&S)update(dt);render(now);requestAnimationFrame(loop);};
+ requestAnimationFrame(loop);
+}
+init();
+})();
+</script>
+</body>
+</html>

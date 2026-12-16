@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>광합성 로얄</title>
+<style>
+:root{--p1:#4a86e8;--p2:#e85a5a;--ink:#23402a;--dk:#2c5531;--dk2:#1f3f24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#16301b;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);overflow:hidden;overscroll-behavior:none}
+#app{position:relative;width:100%;max-width:460px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:#e4f2c9}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+button{font-family:inherit;cursor:pointer;border:0}
+/* 타이틀 */
+#title{background:radial-gradient(circle at 50% 30%,#a5d67a 0,#5fa04a 45%,#2c5531 100%);align-items:center;justify-content:center;padding:20px;text-align:center;color:#fff}
+#title h1{margin:2px 0 2px;font-size:46px;font-weight:900;letter-spacing:-1px;color:#ffe066;-webkit-text-stroke:1.5px #6b4500;text-shadow:0 3px 0 #8a5a00,0 6px 14px rgba(0,0,0,.35)}
+#title .sub{font-size:14px;font-weight:700;opacity:.95;margin-bottom:20px}
+.logo{width:240px;height:198px}
+.bigbtn{display:block;width:250px;margin:9px auto;padding:14px 10px;border-radius:16px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(#5b9bff,#3a6fd8);box-shadow:0 5px 0 #24489a}
+.bigbtn.red{background:linear-gradient(#ff7b7b,#d94848);box-shadow:0 5px 0 #8f2626}
+.bigbtn.ghost{background:rgba(255,255,255,.22);box-shadow:0 5px 0 rgba(0,0,0,.25);font-size:15px}
+.bigbtn.light{background:#e6efd9;color:#2c5531;box-shadow:0 5px 0 #b9c9a4}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.foot{margin-top:16px;font-size:11px;opacity:.8}
+/* 게임 */
+#game{background:var(--dk)}
+#topWrap,#botWrap{flex:none}
+.hud{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;padding-top:max(8px,env(safe-area-inset-top));background:var(--dk);color:#fff}
+.hud .lbl{font-size:11px;font-weight:800;white-space:nowrap;color:#ffe066}
+.hud .gauge{flex:1}
+.panel{background:var(--dk);color:#fff;padding:6px 7px 8px;display:flex;flex-direction:column;gap:5px}
+#botWrap .panel{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.panel.flip{transform:rotate(180deg)}
+.gauge{display:flex;align-items:center;gap:6px}
+.gauge .gi{width:22px;height:22px;flex:none}
+.gauge .bar{flex:1;display:flex;gap:2px;height:16px;background:var(--dk2);border-radius:8px;padding:2px}
+.seg{flex:1;border-radius:4px;background:#3c6a40;position:relative;overflow:hidden}
+.seg i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#ffe082,#ffb300)}
+.gauge b{min-width:20px;text-align:center;font-size:17px;color:#ffe066}
+.res{display:flex;gap:4px}
+.ri{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;background:var(--dk2);border-radius:8px;padding:3px 5px 5px;transition:background .2s}
+.ri .top{display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:11.5px;white-space:nowrap}
+.ri svg{width:17px;height:17px;flex:none}
+.ri.wide svg{width:30px}
+.ri b{font-weight:900}
+.ri small{opacity:.65;font-size:9px}
+.ri.o2{flex:.7;align-items:center}
+.ri .trk{position:relative;height:9px;border-radius:5px;background:#0e2412;overflow:hidden}
+.ri .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .2s}
+.ri .need{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;opacity:.85}
+.ri.block{background:#7a2b2b}
+.ri.lack{animation:blink .7s ease-in-out infinite}
+.ri.lack .fill{background:#ff5252!important}
+@keyframes blink{0%,100%{background:var(--dk2)}50%{background:#e04848}}
+.cards{display:flex;gap:4px}
+.card{flex:1;min-width:0;position:relative;height:78px;border-radius:11px;border:2px solid #9ccc65;background:linear-gradient(#fffdf3,#e3efcd);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 2px 4px;color:var(--ink);touch-action:none;transition:transform .12s,filter .2s}
+.card.spell{border-color:#b0bec5;background:linear-gradient(#f7f9fb,#d9e2e8)}
+.card .art{width:42px;height:42px;pointer-events:none}
+.card .nm{font-size:9.5px;font-weight:800;line-height:1.15;text-align:center;letter-spacing:-.4px;pointer-events:none;word-break:keep-all}
+.card .cost{position:absolute;top:-5px;left:-5px;width:24px;height:24px;pointer-events:none}
+.card .tag{position:absolute;top:2px;right:4px;font-size:8.5px;font-weight:800;color:#558b2f;pointer-events:none}
+.card.spell .tag{color:#546e7a}
+.card.no{filter:grayscale(.9) brightness(.8)}
+.card.sel{transform:translateY(-7px);box-shadow:0 0 0 3px #ffe066,0 6px 12px rgba(0,0,0,.35)}
+.card.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#arenaWrap{flex:1;min-height:0;position:relative;background:#cfe6ae}
+#arena{width:100%;height:100%;display:block;touch-action:none}
+#pauseBtn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;padding:0;z-index:5}
+#toasts{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);margin-top:-26px;width:92%;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:4}
+.toast{background:rgba(24,48,28,.93);color:#fff;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:12px;text-align:center;line-height:1.35;animation:tin .25s ease-out;max-width:100%;word-break:keep-all}
+.toast.warn{background:rgba(170,40,40,.94)}
+.toast.good{background:rgba(30,100,180,.94)}
+.toast.out{opacity:0;transition:opacity .4s}
+@keyframes tin{from{transform:scale(.8);opacity:0}}
+#cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;font-size:52px;font-weight:900;color:#ffe066;-webkit-text-stroke:2px #5b3b00;text-shadow:0 4px 10px rgba(0,0,0,.4);text-align:center;z-index:6}
+.ghost{position:fixed;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none;z-index:50;opacity:.92;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+/* 모달 */
+.modal{position:absolute;inset:0;background:rgba(10,25,12,.72);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal.on{display:flex}
+.box{background:#fffdf5;border-radius:18px;padding:18px 16px;width:100%;max-height:100%;overflow:auto;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.4);-webkit-user-select:text;user-select:text}
+.box h2{margin:0 0 10px;font-size:20px;text-align:center}
+.box h3{font-size:14px;margin:14px 0 6px;color:#2e7d32}
+.box p,.box li{font-size:13px;line-height:1.55;margin:4px 0}
+.box ul{padding-left:18px;margin:4px 0}
+.flowchart{display:flex;flex-direction:column;gap:3px;background:#eef7e0;border-radius:12px;padding:10px;font-size:12.5px;font-weight:700;text-align:center}
+.flowchart .ar{color:#558b2f;font-size:12px}
+.note{background:#fff3e0;border-left:4px solid #ffb74d;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.55;margin-top:10px}
+.box .bigbtn{width:100%}
+/* 결과 */
+#result{background:radial-gradient(circle at 50% 20%,#a5d67a,#2c5531 90%);align-items:center;justify-content:center;padding:14px}
+#result .box{max-width:400px}
+.rhead{text-align:center;font-size:34px;font-weight:900;margin:0}
+.rsub{text-align:center;font-size:13px;opacity:.8;margin:2px 0 8px}
+.scores{display:flex;gap:8px;justify-content:center}
+.score{flex:1;text-align:center;font-size:13px;font-weight:700;margin:4px 0 8px}
+.score b{display:block;font-size:38px;color:#e6a100;line-height:1.1}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+td,th{padding:5px 4px;border-bottom:1px solid #e6eed8;text-align:center}
+td:first-child,th:first-child{text-align:left}
+.recap{list-style:none;padding:0;margin:6px 0}
+.recap li{background:#eef7e0;border-radius:9px;padding:6px 9px;margin:5px 0;font-size:12.5px;line-height:1.45}
+.small{font-size:11px;opacity:.7;line-height:1.5}
+.row2{display:flex;gap:8px;margin-top:12px}
+.row2 .bigbtn{margin:0;flex:1;width:auto;font-size:15px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ===== SVG 그림 모음 ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-glu" viewBox="0 0 20 20"><polygon points="10,1 18.5,5.5 18.5,14.5 10,19 1.5,14.5 1.5,5.5" fill="#ffd54f" stroke="#f9a825" stroke-width="1.6"/><circle cx="7.3" cy="9" r="1.3" fill="#4e3b00"/><circle cx="12.7" cy="9" r="1.3" fill="#4e3b00"/><path d="M7.5 12.2 Q10 14.6 12.5 12.2" stroke="#4e3b00" stroke-width="1.2" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-h2o" viewBox="0 0 20 20"><path d="M10 1.5 C10 1.5 3.5 9 3.5 12.6 A6.5 6.5 0 0 0 16.5 12.6 C16.5 9 10 1.5 10 1.5Z" fill="#4fc3f7" stroke="#0277bd" stroke-width="1.4"/><ellipse cx="7.6" cy="11.5" rx="1.4" ry="2.4" fill="#fff" opacity=".7"/></symbol>
+<symbol id="i-co2" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#cfd8dc" stroke="#607d8b" stroke-width="1.4"/><text x="10" y="12.6" text-anchor="middle" font-size="6.6" font-weight="800" fill="#37474f">CO₂</text></symbol>
+<symbol id="i-o2" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#e1f5fe" stroke="#29b6f6" stroke-width="1.4"/><text x="10" y="12.8" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0277bd">O₂</text></symbol>
+<symbol id="i-atp" viewBox="0 0 30 16"><rect x="1" y="1" width="28" height="14" rx="7" fill="#ffb74d" stroke="#e65100" stroke-width="1.4"/><text x="15" y="11.3" text-anchor="middle" font-size="8.5" font-weight="900" fill="#6d2c00">ATP</text></symbol>
+<symbol id="i-nadph" viewBox="0 0 30 16"><rect x="1" y="1" width="28" height="14" rx="7" fill="#ce93d8" stroke="#6a1b9a" stroke-width="1.4"/><text x="15" y="10.8" text-anchor="middle" font-size="6.8" font-weight="900" fill="#3c0d57">NADPH</text></symbol>
+<symbol id="i-starch" viewBox="0 0 20 16"><ellipse cx="10" cy="8" rx="9" ry="7" fill="#fffdf0" stroke="#bfae78" stroke-width="1.3"/><ellipse cx="10" cy="8" rx="6" ry="4.6" fill="none" stroke="#e0d4a8"/><ellipse cx="10" cy="8" rx="3" ry="2.2" fill="none" stroke="#e0d4a8"/><circle cx="10" cy="8" r=".9" fill="#b8a670"/></symbol>
+<symbol id="i-sun" viewBox="-20 -20 40 40"><g stroke="#fbc02d" stroke-width="3" stroke-linecap="round"><line x1="0" y1="-13" x2="0" y2="-18"/><line x1="0" y1="13" x2="0" y2="18"/><line x1="-13" y1="0" x2="-18" y2="0"/><line x1="13" y1="0" x2="18" y2="0"/><line x1="9" y1="9" x2="12.7" y2="12.7"/><line x1="-9" y1="9" x2="-12.7" y2="12.7"/><line x1="9" y1="-9" x2="12.7" y2="-12.7"/><line x1="-9" y1="-9" x2="-12.7" y2="-12.7"/></g><circle r="10" fill="#ffeb3b" stroke="#f9a825" stroke-width="2"/><circle cx="-3.5" cy="-1.5" r="1.4" fill="#5d4300"/><circle cx="3.5" cy="-1.5" r="1.4" fill="#5d4300"/><path d="M-3.5 3 Q0 6 3.5 3" stroke="#5d4300" stroke-width="1.3" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 16"><polygon points="2,15 3,4 8,9 12,2 16,9 21,4 22,15" fill="#ffca28" stroke="#e65100" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="11" r="1.8" fill="#e53935"/><circle cx="6.5" cy="12" r="1.2" fill="#42a5f5"/><circle cx="17.5" cy="12" r="1.2" fill="#42a5f5"/></symbol>
+<symbol id="s-cloud" viewBox="0 0 60 40"><g fill="#90a4ae" stroke="#546e7a" stroke-width="3"><circle cx="18" cy="22" r="11"/><circle cx="31" cy="15" r="13"/><circle cx="44" cy="22" r="11"/><rect x="16" y="20" width="30" height="13" rx="6.5"/></g><g fill="#90a4ae"><circle cx="18" cy="22" r="11"/><circle cx="31" cy="15" r="13"/><circle cx="44" cy="22" r="11"/><rect x="16" y="20" width="30" height="13" rx="6.5"/></g><ellipse cx="26" cy="10" rx="5" ry="2.5" fill="#cfd8dc" opacity=".8"/><circle cx="25" cy="22" r="2" fill="#263238"/><circle cx="37" cy="22" r="2" fill="#263238"/><path d="M27 29 Q31 26 35 29" stroke="#263238" stroke-width="1.6" fill="none" stroke-linecap="round"/><g stroke="#4fc3f7" stroke-width="2" stroke-linecap="round"><line x1="20" y1="36" x2="18" y2="39"/><line x1="42" y1="36" x2="40" y2="39"/></g></symbol>
+<symbol id="s-stoma" viewBox="0 0 40 40"><ellipse cx="14" cy="20" rx="9" ry="16" fill="#81c784" stroke="#2e7d32" stroke-width="2"/><ellipse cx="26" cy="20" rx="9" ry="16" fill="#81c784" stroke="#2e7d32" stroke-width="2"/><path d="M20 6 L20 34" stroke="#1b5e20" stroke-width="2.2"/><path d="M9.5 17 Q12 15 14.5 17" stroke="#1f2d1f" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M25.5 17 Q28 15 30.5 17" stroke="#1f2d1f" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M10.5 23 Q12 24.5 13.5 23" stroke="#1f2d1f" stroke-width="1.2" fill="none"/><path d="M26.5 23 Q28 24.5 29.5 23" stroke="#1f2d1f" stroke-width="1.2" fill="none"/><ellipse cx="9" cy="21" rx="1.6" ry="1" fill="#f48fb1"/><ellipse cx="31" cy="21" rx="1.6" ry="1" fill="#f48fb1"/></symbol>
+<symbol id="s-drought" viewBox="0 0 30 34"><path d="M15 2 C15 2 4 15 4 21 A11 11 0 0 0 26 21 C26 15 15 2 15 2Z" fill="#ffcc80" stroke="#e65100" stroke-width="1.8"/><path d="M15 6 L12.5 12 L16.5 15" stroke="#8d4a00" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.6" fill="#4e2600"/><circle cx="20" cy="20" r="1.6" fill="#4e2600"/><path d="M11 27 Q15 24 19 27" stroke="#4e2600" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="u-golem" viewBox="-24 -30 48 56"><rect x="-13" y="12" width="10" height="12" rx="4" fill="#3f7d3a"/><rect x="3" y="12" width="10" height="12" rx="4" fill="#3f7d3a"/><rect x="-23" y="-8" width="9" height="20" rx="4.5" fill="#5fa554" stroke="#2f6b2a" stroke-width="2"/><rect x="14" y="-8" width="9" height="20" rx="4.5" fill="#5fa554" stroke="#2f6b2a" stroke-width="2"/><rect x="-16" y="-12" width="32" height="28" rx="9" fill="#7cc46a" stroke="#2f6b2a" stroke-width="2.2"/><path d="M-12 -6 L12 -6 M-13 9 L13 9" stroke="#a9e08f" stroke-width="2.4" stroke-linecap="round"/><use href="#i-glu" x="-6" y="-4" width="12" height="12"/><rect x="-12" y="-29" width="24" height="19" rx="8" fill="#8fd47a" stroke="#2f6b2a" stroke-width="2.2"/><circle cx="-5" cy="-20" r="2.6" fill="#1f2d1f"/><circle cx="5" cy="-20" r="2.6" fill="#1f2d1f"/><circle cx="-4.2" cy="-21" r=".9" fill="#fff"/><circle cx="5.8" cy="-21" r=".9" fill="#fff"/><ellipse cx="-8.5" cy="-15.5" rx="2.4" ry="1.4" fill="#f48fb1" opacity=".85"/><ellipse cx="8.5" cy="-15.5" rx="2.4" ry="1.4" fill="#f48fb1" opacity=".85"/><path d="M-3 -15 Q0 -12.5 3 -15" stroke="#1f2d1f" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="u-cat" viewBox="-24 -32 48 54"><path d="M-6 -2 L9 -22" stroke="#7a4b22" stroke-width="4.5" stroke-linecap="round"/><path d="M3 -24 Q10 -31 18 -24 Q11 -18 3 -24Z" fill="#c58a4e" stroke="#7a4b22" stroke-width="1.6"/><use href="#i-starch" x="4" y="-33" width="13" height="10"/><rect x="-19" y="-4" width="38" height="17" rx="7" fill="#e0ad73" stroke="#7a4b22" stroke-width="2.2"/><circle cx="-12" cy="15" r="6" fill="#8a5a2e" stroke="#5d3a1a" stroke-width="2"/><circle cx="-12" cy="15" r="1.8" fill="#5d3a1a"/><circle cx="12" cy="15" r="6" fill="#8a5a2e" stroke="#5d3a1a" stroke-width="2"/><circle cx="12" cy="15" r="1.8" fill="#5d3a1a"/><circle cx="-5" cy="3" r="2.3" fill="#2b1a0b"/><circle cx="5" cy="3" r="2.3" fill="#2b1a0b"/><circle cx="-4.3" cy="2.2" r=".8" fill="#fff"/><circle cx="5.7" cy="2.2" r=".8" fill="#fff"/><ellipse cx="-10" cy="7" rx="2.3" ry="1.3" fill="#f48fb1" opacity=".85"/><ellipse cx="10" cy="7" rx="2.3" ry="1.3" fill="#f48fb1" opacity=".85"/><path d="M-2.5 7.5 Q0 10 2.5 7.5" stroke="#2b1a0b" stroke-width="1.4" fill="none" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<!-- ===== 타이틀 ===== -->
+<section id="title" class="screen on">
+  <svg class="logo" viewBox="0 0 230 190">
+    <use href="#i-sun" x="6" y="4" width="54" height="54"/>
+    <g transform="translate(115,112)">
+      <ellipse rx="72" ry="48" fill="#81c784" stroke="#1b5e20" stroke-width="4"/>
+      <ellipse rx="61" ry="38" fill="none" stroke="#a5d6a7" stroke-width="2" stroke-dasharray="4 6"/>
+      <g fill="#2e7d32">
+        <rect x="-53" y="-12" width="18" height="5" rx="2.5"/><rect x="-53" y="-5.5" width="18" height="5" rx="2.5"/><rect x="-53" y="1" width="18" height="5" rx="2.5"/>
+        <rect x="35" y="-12" width="18" height="5" rx="2.5"/><rect x="35" y="-5.5" width="18" height="5" rx="2.5"/><rect x="35" y="1" width="18" height="5" rx="2.5"/>
+        <rect x="-27" y="20" width="18" height="5" rx="2.5"/><rect x="-27" y="26.5" width="18" height="5" rx="2.5"/>
+        <rect x="9" y="20" width="18" height="5" rx="2.5"/><rect x="9" y="26.5" width="18" height="5" rx="2.5"/>
+      </g>
+      <circle cx="-12" cy="-8" r="5" fill="#1f2d1f"/><circle cx="12" cy="-8" r="5" fill="#1f2d1f"/>
+      <circle cx="-10.5" cy="-10" r="1.7" fill="#fff"/><circle cx="13.5" cy="-10" r="1.7" fill="#fff"/>
+      <ellipse cx="-22" cy="2" rx="5" ry="2.8" fill="#f48fb1" opacity=".85"/><ellipse cx="22" cy="2" rx="5" ry="2.8" fill="#f48fb1" opacity=".85"/>
+      <path d="M-8 3 Q0 11 8 3" stroke="#1f2d1f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <use href="#i-crown" x="-30" y="-88" width="60" height="40"/>
+    </g>
+    <use href="#i-glu" x="176" y="18" width="28" height="28"/>
+    <use href="#i-glu" x="200" y="52" width="18" height="18"/>
+    <use href="#u-golem" x="0" y="118" width="54" height="63"/>
+    <use href="#u-cat" x="176" y="128" width="52" height="58"/>
+  </svg>
+  <h1>광합성 로얄</h1>
+  <div class="sub">명반응 × 캘빈 회로 1:1 카드 대전</div>
+  <button class="bigbtn" data-mode="ai">컴퓨터와 대전</button>
+  <button class="bigbtn red" data-mode="pvp">2인 대전 (휴대폰 한 대)</button>
+  <button class="bigbtn ghost" id="rulesBtn">규칙·개념 보기</button>
+  <div class="foot">2026 세포와 물질대사 · 세포호흡 및 광합성 학습 도구</div>
+</section>
+
+<!-- ===== 게임 ===== -->
+<section id="game" class="screen">
+  <div id="topWrap"></div>
+  <div id="arenaWrap">
+    <svg id="arena" viewBox="0 0 360 600" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="toasts"></div>
+    <div id="cd"></div>
+    <button id="pauseBtn" aria-label="일시정지"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="#2c5531"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="#2c5531"/></svg></button>
+  </div>
+  <div id="botWrap"></div>
+</section>
+
+<!-- ===== 결과 ===== -->
+<section id="result" class="screen"><div class="box" id="resBox"></div></section>
+
+<!-- ===== 규칙 ===== -->
+<div class="modal" id="rules"><div class="box">
+  <h2>광합성 로얄 규칙</h2>
+  <div class="flowchart">
+    <div>빛 + H₂O 2개</div>
+    <div class="ar">▼ 틸라코이드 타워 (명반응)</div>
+    <div>O₂ 1개 + ATP 3개* + NADPH 2개</div>
+    <div class="ar">▼ ATP·NADPH가 스트로마 타워로 이동</div>
+    <div>CO₂ 6개 + ATP 18개 + NADPH 12개</div>
+    <div class="ar">▼ 스트로마 타워 (캘빈 회로)</div>
+    <div>포도당 1개 → 포도당 게이지 → 카드 사용</div>
+  </div>
+  <p class="small" style="margin-top:6px">H₂O와 CO₂는 일정 시간마다 자동으로 충전돼요.</p>
+  <h3>카드</h3>
+  <ul>
+    <li><b>셀룰로스 골렘</b> (포도당 5): 포도당이 연결된 셀룰로스로 만든 튼튼한 유닛. 타워만 공격해요.</li>
+    <li><b>녹말 투석기</b> (포도당 3): 저장 물질인 녹말 알갱이를 던져요. 유닛과 타워를 공격해요.</li>
+    <li><b>먹구름</b> (포도당 4): 상대 틸라코이드 타워의 빛을 5초 동안 차단해요.</li>
+    <li><b>기공 닫기</b> (포도당 2): 상대의 CO₂ 공급을 7초 동안 차단해요.</li>
+    <li><b>가뭄</b> (포도당 3): 상대의 H₂O 공급을 7초 동안 차단해요.</li>
+  </ul>
+  <h3>조작과 승리</h3>
+  <ul>
+    <li>카드를 끌어서 유닛은 <b>내 진영</b>에, 주문은 <b>상대 진영</b>에 놓아요. 카드를 톡 누른 뒤 전장을 눌러도 돼요.</li>
+    <li>유닛은 다리를 건너 상대 타워 쪽으로 알아서 이동해요.</li>
+    <li>타워를 누르면 지금 상태와 멈춘 원인을 말풍선으로 볼 수 있어요. 멈춘 타워에는 빨간 <b>?</b> 표시가 떠요.</li>
+    <li>아래 막대의 흰 선은 반응에 필요한 양이에요. 부족해서 반응을 멈추게 한 물질은 빨갛게 깜빡여요.</li>
+    <li>상대 틸라코이드 타워를 부수면 상대는 ATP·NADPH를 만들 수 없어요. 남은 ATP·NADPH가 떨어지면 스트로마 타워(캘빈 회로)도 멈춰요.</li>
+    <li>부서진 틸라코이드·스트로마 타워는 15초 뒤에 체력 60%로 다시 지어져요. 그러면 명반응과 캘빈 회로가 다시 작동해요.</li>
+    <li>3분 안에 상대 <b>엽록체 코어 타워</b>를 부수면 바로 승리! 시간이 끝나면 타워를 더 많이 부순 쪽이 이겨요.</li>
+  </ul>
+  <div class="note"><b>게임의 단순화</b><br>* ATP 3개는 게임을 위해 단순화한 수치예요.<br>· 실제 캘빈 회로의 산물은 PGAL이고, 포도당은 이후 과정을 거쳐 합성돼요.<br>· 실제 명반응은 광계와 전자 전달계, ATP 합성 효소를 거치는 복잡한 과정이에요.<br>· 게임이 빨리 진행되도록 반응 속도만 빠르게 했어요. 물질의 개수는 그대로예요.<br>· 타워가 15초 만에 다시 지어지는 것은 게임을 위한 설정이에요.</div>
+  <button class="bigbtn" style="margin-top:14px" onclick="closeM('rules')">알겠어요!</button>
+</div></div>
+
+<!-- ===== 일시정지 ===== -->
+<div class="modal" id="pause"><div class="box" style="max-width:300px">
+  <h2>일시정지</h2>
+  <button class="bigbtn" id="resumeBtn">계속하기</button>
+  <button class="bigbtn red" id="restartBtn">처음부터</button>
+  <button class="bigbtn light" id="toTitleBtn">타이틀로</button>
+</div></div>
+
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const W=360,H=600,RIVER=300,BR=[78,282];
+const CAP={H2O:6,CO2:6,ATP:24,NADPH:16,GLU:10};
+const TICK=.5,CALVIN_TIME=2.5,GAME_TIME=180;
+const TEAM={p:'#4a86e8',e:'#e85a5a'};
+const CARDS=[
+ {id:'golem',name:'셀룰로스 골렘',cost:5,type:'unit',sym:'u-golem'},
+ {id:'cat',name:'녹말 투석기',cost:3,type:'unit',sym:'u-cat'},
+ {id:'cloud',name:'먹구름',cost:4,type:'spell',sym:'s-cloud',dur:5},
+ {id:'stoma',name:'기공 닫기',cost:2,type:'spell',sym:'s-stoma',dur:7},
+ {id:'drought',name:'가뭄',cost:3,type:'spell',sym:'s-drought',dur:7}];
+const CARD={};CARDS.forEach(c=>CARD[c.id]=c);
+const UNIT={
+ golem:{hp:1100,spd:20,rng:6,dmg:90,cd:1.4,r:14,bOnly:true,sym:'u-golem',w:40,h:46},
+ cat:{hp:340,spd:26,rng:80,dmg:60,cd:1.8,r:12,bOnly:false,sym:'u-cat',w:38,h:42}};
+const TWR={thy:{x:72,hp:1100,r:28,dmg:32},core:{x:180,hp:1700,r:34,dmg:45},str:{x:288,hp:1100,r:28,dmg:32}};
+const TY={p:{thy:470,core:535,str:470},e:{thy:130,core:65,str:130}};
+const T_RNG=125,T_CD=.8,REBUILD=15;
+let G=null;const L={};
+const drags=new Map();const selected={p:null,e:null};
+const other=s=>s==='p'?'e':'p';
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const nm=s=>G.mode==='ai'?(s==='p'?'내':'상대'):(s==='p'?'P1':'P2');
+const nmShort=s=>G.mode==='ai'?(s==='p'?'나':'상대'):(s==='p'?'P1':'P2');
+const kindFor=victim=>G.mode==='ai'?(victim==='p'?'warn':'good'):'';
+
+function sv(tag,a,parent){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(parent)parent.appendChild(e);return e;}
+function useSym(id,x,y,w,h,parent){return sv('use',{href:'#'+id,x,y,width:w,height:h},parent);}
+function label(g,x,y,t,size,fill){const e=sv('text',{x,y,'text-anchor':'middle','font-size':size||9,'font-weight':800,fill:fill||'#2c4a2e','paint-order':'stroke',stroke:'#fff','stroke-width':3,'stroke-linejoin':'round'},g);e.textContent=t;return e;}
+function face(g,cx,cy,s){
+ sv('circle',{cx:cx-6*s,cy,r:2.2*s,fill:'#1f2d1f'},g);sv('circle',{cx:cx+6*s,cy,r:2.2*s,fill:'#1f2d1f'},g);
+ sv('circle',{cx:cx-5.3*s,cy:cy-.8*s,r:.8*s,fill:'#fff'},g);sv('circle',{cx:cx+6.7*s,cy:cy-.8*s,r:.8*s,fill:'#fff'},g);
+ sv('ellipse',{cx:cx-10*s,cy:cy+3*s,rx:2.4*s,ry:1.4*s,fill:'#f48fb1',opacity:.85},g);sv('ellipse',{cx:cx+10*s,cy:cy+3*s,rx:2.4*s,ry:1.4*s,fill:'#f48fb1',opacity:.85},g);
+ sv('path',{d:`M${cx-3*s} ${cy+3.5*s} Q${cx} ${cy+6.5*s} ${cx+3*s} ${cy+3.5*s}`,stroke:'#1f2d1f','stroke-width':1.4*s,fill:'none','stroke-linecap':'round'},g);}
+function grana(g,x,y){for(let j=0;j<3;j++)sv('rect',{x:x-7,y:y+j*4.2,width:14,height:3.3,rx:1.6,fill:'#2e7d32'},g);}
+
+/* ---------- 상태 ---------- */
+function newSide(id){
+ const S={id,H2O:6,CO2:6,ATP:18,NADPH:12,O2:0,glu:5,gluMade:0,crowns:0,cards:0,acc:0,calvinOn:false,calvinT:0,lightOn:true,lightWhy:'',calvinWhy:'',cloudT:0,stomaT:0,droughtT:0,flip:false,rot:0,starveTold:false,co2Told:false,towers:{}};
+ for(const k in TWR){const d=TWR[k];S.towers[k]={key:k,side:id,isTower:true,x:d.x,y:TY[id][k],r:d.r,hp:d.hp,max:d.hp,dmg:d.dmg,atkT:Math.random()*.5,alive:true,hit:0};}
+ return S;}
+
+function newGame(mode){
+ cancelDrags();selected.p=selected.e=null;
+ G={mode,t:GAME_TIME,cd:3.4,running:true,paused:false,over:false,units:[],projs:[],fx:[],aiT:2.5,events:new Set(),sides:{p:newSide('p'),e:newSide('e')}};
+ $('#toasts').innerHTML='';
+ buildArena();buildPanels();show('game');closeM('pause');
+}
+
+/* ---------- 전장 그리기 ---------- */
+function flowPts(s){const y=TY[s].thy;return{a:{x:100,y},b:{x:260,y},c:{x:180,y:y+(s==='p'?-64:64)}};}
+function bez(P,k){const m=1-k;return{x:m*m*P.a.x+2*m*k*P.c.x+k*k*P.b.x,y:m*m*P.a.y+2*m*k*P.c.y+k*k*P.b.y};}
+function wave(){let d=`M0 ${RIVER-18}`;for(let x=0;x<=360;x+=12)d+=` L${x} ${(RIVER-18+Math.sin(x/18)*3).toFixed(1)}`;for(let x=360;x>=0;x-=12)d+=` L${x} ${(RIVER+18+Math.sin(x/18+1)*3).toFixed(1)}`;return d+'Z';}
+
+function buildArena(){
+ const A=$('#arena');A.innerHTML='';L.bub=null;
+ const bg=sv('g',{},A);
+ sv('rect',{x:0,y:0,width:W,height:H,fill:'#e4f2c9'},bg);
+ sv('rect',{x:0,y:0,width:W,height:RIVER,fill:TEAM.e,opacity:.07},bg);
+ sv('rect',{x:0,y:RIVER,width:W,height:H-RIVER,fill:TEAM.p,opacity:.07},bg);
+ let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ for(let i=0;i<46;i++){const x=rnd()*W,y=rnd()*H,r=2+rnd()*4;if(Math.abs(y-RIVER)<30)continue;sv('circle',{cx:x,cy:y,r,fill:'#cfe6a8',opacity:.85},bg);}
+ sv('path',{d:wave(),fill:'#a6ddd3',stroke:'#73c2b5','stroke-width':2},bg);
+ for(const x of [110,150,215,250,330])sv('path',{d:`M${x} ${RIVER-3} q6 -4 12 0`,stroke:'#fff',opacity:.75,'stroke-width':1.5,fill:'none'},bg);
+ label(bg,28,RIVER+3,'스트로마 강',8,'#2f7f74');
+ for(const bx of BR){const g=sv('g',{},bg);
+  sv('rect',{x:bx-23,y:RIVER-28,width:46,height:56,rx:6,fill:'#d7a46c',stroke:'#8a5a2e','stroke-width':2},g);
+  for(let j=1;j<6;j++)sv('line',{x1:bx-22,x2:bx+22,y1:RIVER-28+j*9.3,y2:RIVER-28+j*9.3,stroke:'#a8743f','stroke-width':1.2},g);
+  sv('rect',{x:bx-27,y:RIVER-31,width:5,height:62,rx:2.5,fill:'#8a5a2e'},g);sv('rect',{x:bx+22,y:RIVER-31,width:5,height:62,rx:2.5,fill:'#8a5a2e'},g);
+  label(g,bx,RIVER+3,'다리',8,'#6b3f17');}
+ for(const s of ['p','e']){
+  const P=flowPts(s),g=sv('g',{},bg);
+  L['fp'+s]=sv('path',{d:`M${P.a.x} ${P.a.y} Q${P.c.x} ${P.c.y} ${P.b.x} ${P.b.y}`,fill:'none',stroke:'#ff9800','stroke-width':3,'stroke-dasharray':'6 6','stroke-linecap':'round'},g);
+  const dx=P.b.x-P.c.x,dy=P.b.y-P.c.y,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
+  sv('polygon',{points:`${P.b.x+ux*7},${P.b.y+uy*7} ${P.b.x-uy*5},${P.b.y+ux*5} ${P.b.x+uy*5},${P.b.y-ux*5}`,fill:'#ff9800'},g);
+  const m=bez(P,.5);label(g,m.x,m.y+(s==='p'?-7:12),'ATP·NADPH 이동',8,'#e65100');
+  L['fg'+s]=g;}
+ L.towers=sv('g',{},A);L.units=sv('g',{},A);L.proj=sv('g',{},A);L.fx=sv('g',{},A);L.eff=sv('g',{},A);L.prev=sv('g',{},A);L.ui=sv('g',{},A);
+ for(const s of ['p','e'])for(const k of ['thy','core','str'])buildTower(s,k);
+ for(const s of ['p','e'])buildEff(s);
+ const tg=sv('g',{transform:`translate(180,${RIVER})`},L.ui);
+ sv('rect',{x:-64,y:-14,width:128,height:28,rx:14,fill:'#fff',opacity:.94,stroke:'#73c2b5','stroke-width':2},tg);
+ L.tm=sv('text',{x:0,y:5.5,'text-anchor':'middle','font-size':15,'font-weight':900,fill:'#23402a'},tg);
+ L.cp=sv('text',{x:-56,y:5,'font-size':11,'font-weight':900,fill:TEAM.p},tg);
+ L.ce=sv('text',{x:56,y:5,'text-anchor':'end','font-size':11,'font-weight':900,fill:TEAM.e},tg);
+}
+
+function buildTower(s,k){
+ const t=G.sides[s].towers[k];
+ const g=sv('g',{transform:`translate(${t.x},${t.y})`},L.towers);t.g=g;
+ const inner=sv('g',{},g);t.inner=inner;
+ sv('ellipse',{cx:0,cy:k==='core'?24:22,rx:k==='core'?44:34,ry:9,fill:TEAM[s],opacity:.85},inner);
+ if(k==='thy'){
+  t.light=sv('g',{},inner);
+  sv('polygon',{points:'-42,-50 -31,-57 8,-27 -22,-24',fill:'#fff59d',opacity:.6},t.light);
+  useSym('i-sun',-52,-74,28,28,t.light);
+  sv('rect',{x:-3,y:-26,width:6,height:46,fill:'#2e7d32'},inner);
+  for(let i=0;i<4;i++)sv('rect',{x:-24,y:-26+i*11.5,width:48,height:10,rx:5,fill:i%2?'#66bb6a':'#43a047',stroke:'#1b5e20','stroke-width':1.8},inner);
+  face(inner,0,0,.8);
+ }else if(k==='str'){
+  sv('circle',{cx:0,cy:0,r:25,fill:'#eef7d6',stroke:'#7cb342','stroke-width':2.6},inner);
+  t.cyc=sv('g',{transform:'translate(0,-9)'},inner);
+  sv('circle',{cx:0,cy:0,r:8.5,fill:'none',stroke:'#558b2f','stroke-width':3,'stroke-dasharray':'42 12'},t.cyc);
+  sv('polygon',{points:'4,-11 10,-7 3,-4',fill:'#558b2f'},t.cyc);
+  face(inner,0,9,.85);
+ }else{
+  sv('ellipse',{cx:0,cy:0,rx:34,ry:24,fill:'#81c784',stroke:'#2e7d32','stroke-width':3},inner);
+  grana(inner,-21,-7);grana(inner,21,-7);grana(inner,0,10);
+  face(inner,0,-3,1.05);
+  useSym('i-crown',-14,-42,28,19,inner);
+ }
+ const ly=k==='core'?40:36;
+ label(inner,0,ly,{thy:'틸라코이드',core:'엽록체 코어',str:'스트로마'}[k]);
+ if(k!=='core'){t.st=label(inner,0,ly+11,'',8.5);
+  t.q=sv('g',{style:'display:none'},g);
+  sv('circle',{r:8,fill:'#c62828',stroke:'#fff','stroke-width':2},t.q);
+  sv('text',{x:0,y:4,'text-anchor':'middle','font-size':11,'font-weight':900,fill:'#fff'},t.q).textContent='?';}
+ const hy=k==='core'?-50:-40;
+ sv('rect',{x:-24,y:hy,width:48,height:6,rx:3,fill:'rgba(0,0,0,.3)'},g);
+ t.hpEl=sv('rect',{x:-24,y:hy,width:48,height:6,rx:3,fill:TEAM[s]},g);
+}
+
+function buildEff(s){
+ const S=G.sides[s],T=S.towers;S.eff={};
+ const mk=(sym,x,y,w,h)=>{const g=sv('g',{style:'display:none'},L.eff);useSym(sym,x-w/2,y-h/2,w,h,g);const tx=label(g,x,y+h/2+9,'',10,'#b71c1c');return{g,tx};};
+ S.eff.cloudT=mk('s-cloud',T.thy.x-14,T.thy.y-54,62,40);
+ S.eff.droughtT=mk('s-drought',T.thy.x+36,T.thy.y-12,22,26);
+ S.eff.stomaT=mk('s-stoma',T.str.x+38,T.str.y-14,28,28);
+}
+
+/* ---------- 하단/상단 패널 ---------- */
+function div(c){const d=document.createElement('div');d.className=c;return d;}
+function makeGauge(side){
+ const g=div('gauge');g.innerHTML='<svg class="gi" viewBox="0 0 20 20"><use href="#i-glu" width="20" height="20"/></svg>';
+ const bar=div('bar'),segs=[];for(let i=0;i<CAP.GLU;i++){const s=div('seg');const f=document.createElement('i');s.appendChild(f);bar.appendChild(s);segs.push(f);}
+ const num=document.createElement('b');g.append(bar,num);
+ G.ui[side].segs=segs;G.ui[side].num=num;return g;}
+function makeRes(side){
+ const r=div('res'),U=G.ui[side];U.res={};
+ const items=[['H2O','i-h2o',CAP.H2O,2,'#4fc3f7'],['CO2','i-co2',CAP.CO2,6,'#b0bec5'],['ATP','i-atp',CAP.ATP,18,'#ffb74d'],['NADPH','i-nadph',CAP.NADPH,12,'#ce93d8'],['O2','i-o2',null,0,'']];
+ for(const [k,sym,cap,need,col] of items){
+  const wide=k==='ATP'||k==='NADPH',it=div('ri'+(wide?' wide':'')+(cap?'':' o2'));
+  const vb=wide?'0 0 30 16':'0 0 20 20',w=wide?30:20,h=wide?16:20;
+  it.innerHTML=`<div class="top"><svg viewBox="${vb}"><use href="#${sym}" width="${w}" height="${h}"/></svg><span><b>0</b>${cap?`<small>/${cap}</small>`:''}</span></div>`+
+   (cap?`<div class="trk"><div class="fill" style="background:${col}"></div><div class="need" style="left:${need/cap*100}%"></div></div>`:'<small>누적</small>');
+  U.res[k]={el:it,v:it.querySelector('b'),f:it.querySelector('.fill'),cap};r.appendChild(it);}
+ return r;}
+function makeCards(side){
+ const wrap=div('cards'),U=G.ui[side];U.cards=[];
+ for(const c of CARDS){const el=div('card'+(c.type==='spell'?' spell':''));
+  el.innerHTML=`<svg class="cost" viewBox="0 0 22 22"><polygon points="11,1 20,6 20,16 11,21 2,16 2,6" fill="#ffd54f" stroke="#e0a800" stroke-width="1.6"/><text x="11" y="15" text-anchor="middle" font-size="11" font-weight="900" fill="#5d4300">${c.cost}</text></svg><span class="tag">${c.type==='unit'?'유닛':'주문'}</span><svg class="art" viewBox="0 0 40 40"><use href="#${c.sym}" width="40" height="40"/></svg><div class="nm">${c.name}</div>`;
+  el.addEventListener('pointerdown',ev=>{if(!canAct())return;ev.preventDefault();try{el.setPointerCapture(ev.pointerId)}catch(e){}drags.set(ev.pointerId,{side,id:c.id,el,sx:ev.clientX,sy:ev.clientY,moved:false});});
+  el.addEventListener('pointermove',dragMove);
+  el.addEventListener('pointerup',ev=>dragEnd(ev,false));
+  el.addEventListener('pointercancel',ev=>dragEnd(ev,true));
+  wrap.appendChild(el);U.cards.push({c,el});}
+ return wrap;}
+function makePanel(side,withGauge,flip){
+ const p=div('panel'+(flip?' flip':''));
+ if(withGauge)p.appendChild(makeGauge(side));
+ p.appendChild(makeRes(side));p.appendChild(makeCards(side));return p;}
+function buildPanels(){
+ const top=$('#topWrap'),bot=$('#botWrap');top.innerHTML='';bot.innerHTML='';G.ui={p:{},e:{}};
+ if(G.mode==='ai'){
+  const hud=div('hud');const lb=document.createElement('span');lb.className='lbl';lb.textContent='포도당 게이지';
+  hud.append(lb,makeGauge('p'));top.appendChild(hud);
+  bot.appendChild(makePanel('p',false,false));G.ui.e=null;
+ }else{
+  top.appendChild(makePanel('e',true,true));
+  bot.appendChild(makePanel('p',true,false));
+ }}
+
+/* ---------- 드래그 & 탭 ---------- */
+function canAct(){return G&&G.running&&!G.paused&&!G.over&&G.cd<=0;}
+function toSvg(cx,cy){const A=$('#arena'),pt=A.createSVGPoint();pt.x=cx;pt.y=cy;return pt.matrixTransform(A.getScreenCTM().inverse());}
+function inArena(cx,cy){const r=$('#arenaWrap').getBoundingClientRect();return cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom;}
+function ghostOff(side){return(G.mode==='pvp'&&side==='e')?44:-44;}
+function dragMove(ev){
+ const d=drags.get(ev.pointerId);if(!d)return;
+ if(!canAct()){cleanDrag(d);drags.delete(ev.pointerId);return;}
+ if(!d.moved){if(Math.hypot(ev.clientX-d.sx,ev.clientY-d.sy)<9)return;
+  d.moved=true;selected[d.side]=null;refreshSel();
+  d.ghost=document.createElement('div');d.ghost.className='ghost';
+  d.ghost.innerHTML=`<svg viewBox="0 0 40 40" width="56" height="56"><use href="#${CARD[d.id].sym}" width="40" height="40"/></svg>`;
+  document.body.appendChild(d.ghost);
+  d.prev=sv('g',{},L.prev);d.pc=sv('circle',{r:CARD[d.id].type==='unit'?18:30,fill:'rgba(255,255,255,.25)','stroke-width':2.5,'stroke-dasharray':'5 4'},d.prev);
+  d.pt=label(d.prev,0,-24,'',9);}
+ const off=ghostOff(d.side),x=ev.clientX,y=ev.clientY+off;
+ d.ghost.style.transform=`translate(${x}px,${y}px)${off>0?' rotate(180deg)':''}`;
+ if(inArena(x,y)){const p=toSvg(x,y),c=CARD[d.id],ok=validDrop(d.side,c,p.x,p.y);
+  d.prev.style.display='';d.prev.setAttribute('transform',`translate(${p.x},${p.y})`);
+  d.pc.setAttribute('stroke',ok?'#ffffff':'#ff5252');
+  d.pt.textContent=ok?'':(c.type==='unit'?'내 진영에!':'상대 진영에!');d.pt.setAttribute('fill','#c62828');
+ }else d.prev.style.display='none';
+}
+function cleanDrag(d){if(d.ghost)d.ghost.remove();if(d.prev)d.prev.remove();}
+function dragEnd(ev,cancel){
+ const d=drags.get(ev.pointerId);if(!d)return;drags.delete(ev.pointerId);cleanDrag(d);
+ if(cancel||!canAct())return;
+ if(!d.moved){selected[d.side]=selected[d.side]===d.id?null:d.id;refreshSel();return;}
+ const x=ev.clientX,y=ev.clientY+ghostOff(d.side);
+ if(inArena(x,y)){const p=toSvg(x,y);playCard(d.side,d.id,p.x,p.y);}
+}
+function cancelDrags(){for(const d of drags.values())cleanDrag(d);drags.clear();}
+function refreshSel(){if(!G||!G.ui)return;for(const s of ['p','e']){const U=G.ui[s];if(!U||!U.cards)continue;for(const {c,el} of U.cards)el.classList.toggle('sel',selected[s]===c.id);}}
+function shakeCard(side,id){const U=G.ui[side];if(!U||!U.cards)return;const o=U.cards.find(x=>x.c.id===id);if(!o)return;o.el.classList.remove('shake');void o.el.offsetWidth;o.el.classList.add('shake');}
+$('#arena').addEventListener('pointerdown',ev=>{
+ if(!canAct())return;const p=toSvg(ev.clientX,ev.clientY);
+ const sides=['p','e'].filter(s=>selected[s]);
+ if(!sides.length){const t=hitTower(p);if(t&&!(G.bub&&G.bub.t===t))openBubble(t);else closeBubble();return;}
+ closeBubble();
+ for(const s of sides){if(validDrop(s,CARD[selected[s]],p.x,p.y)){playCard(s,selected[s],p.x,p.y);selected[s]=null;refreshSel();return;}}
+ if(sides.length===1)playCard(sides[0],selected[sides[0]],p.x,p.y);
+});
+
+/* ---------- 타워 말풍선 ---------- */
+function hitTower(p){for(const s of ['p','e'])for(const k in G.sides[s].towers){const t=G.sides[s].towers[k];if(dist(p,t)<=t.r+16)return t;}return null;}
+function openBubble(t){G.bub={t,left:7,acc:0};drawBubble();}
+function closeBubble(){if(G)G.bub=null;if(L.bub){L.bub.remove();L.bub=null;}}
+function explain(t){
+ const S=G.sides[t.side],who=nm(t.side),R='#c62828',GR='#2e7d32',sec=v=>Math.ceil(v)+'초',o=[];
+ const add=(x,c)=>o.push({t:x,c});
+ if(t.key==='core'){
+  add(`${who} 엽록체 코어 타워`);add('엽록체 = 틸라코이드(명반응) + 스트로마(캘빈 회로)');
+  add('부서지면 바로 패배! 다시 지어지지 않아요',R);return o;}
+ if(t.key==='thy'){
+  if(!t.alive){add(`${who} 틸라코이드: 명반응 정지`,R);add(`원인: 타워 파괴 (재건까지 ${sec(t.rebuild)})`,R);
+   add('명반응 정지 → ATP·NADPH 생성 X');add('남은 ATP·NADPH가 바닥나면 캘빈 회로도 정지');}
+  else if(S.lightWhy==='빛 차단'){add(`${who} 틸라코이드: 명반응 정지`,R);add(`원인: 먹구름 → 빛 차단 (${sec(S.cloudT)} 남음)`,R);
+   add('빛 차단 → 물의 광분해 X → 명반응 정지');add('ATP·NADPH 부족 → 캘빈 회로 정지');}
+  else if(S.lightWhy==='H₂O 부족'){add(`${who} 틸라코이드: 명반응 정지`,R);
+   add(S.droughtT>0?`원인: 가뭄 → H₂O 공급 차단 (${sec(S.droughtT)} 남음)`:'원인: H₂O 부족',R);
+   add('H₂O 부족 → 물의 광분해 X → 명반응 정지');add('O₂·ATP·NADPH 생성 X → 캘빈 회로 정지');}
+  else{add(`${who} 틸라코이드: 명반응 작동 중`,GR);add('빛 + H₂O 2개 → O₂ 1개 + ATP 3개 + NADPH 2개');
+   add('ATP·NADPH → 스트로마(캘빈 회로)로 이동');
+   if(S.droughtT>0)add(`주의: 가뭄으로 H₂O 공급 차단 중 (${sec(S.droughtT)})`,R);
+   if(S.cloudT>0)add(`주의: 먹구름 (${sec(S.cloudT)})`,R);}
+  return o;}
+ if(!t.alive){add(`${who} 스트로마: 캘빈 회로 정지`,R);add(`원인: 타워 파괴 (재건까지 ${sec(t.rebuild)})`,R);
+  add('CO₂ 고정 X → 포도당 합성 X');add('포도당이 없으면 카드를 낼 수 없어요');}
+ else if(S.calvinOn||!S.calvinWhy){add(`${who} 스트로마: 캘빈 회로 작동 중`,GR);
+  add('CO₂ 6개 + ATP 18개 + NADPH 12개');add('→ CO₂ 고정 → 포도당 1개 → 포도당 게이지');
+  if(S.stomaT>0)add(`주의: 기공 닫힘으로 CO₂ 공급 차단 중 (${sec(S.stomaT)})`,R);}
+ else if(S.calvinWhy==='CO₂ 부족'){add(`${who} 스트로마: 캘빈 회로 정지`,R);
+  add(S.stomaT>0?`원인: 기공 닫힘 → CO₂ 공급 차단 (${sec(S.stomaT)} 남음)`:'원인: CO₂ 부족',R);
+  add('CO₂ 부족 → CO₂ 고정 X → 캘빈 회로 정지');add('포도당 합성 X → 카드를 낼 수 없어요');}
+ else if(S.calvinWhy==='ATP·NADPH 부족'){add(`${who} 스트로마: 캘빈 회로 정지`,R);
+  const lw=S.lightWhy;
+  if(lw==='빛 차단')add('원인: 먹구름 → 빛 차단 → 명반응 정지',R);
+  else if(lw==='H₂O 부족')add('원인: H₂O 부족 → 물의 광분해 X → 명반응 정지',R);
+  else if(lw==='재건 중')add('원인: 틸라코이드 타워 파괴 → 명반응 정지',R);
+  else add('원인: 명반응에서 ATP·NADPH가 모이는 중',GR);
+  add('ATP·NADPH 부족 → 캘빈 회로 정지');add(`지금 ATP ${S.ATP}/18 · NADPH ${S.NADPH}/12`);}
+ else{add(`${who} 스트로마: 캘빈 회로 쉬는 중`);add('포도당 게이지가 가득 찼어요 (10개)');add('카드를 내서 포도당을 쓰면 다시 합성해요');}
+ return o;}
+function drawBubble(){
+ if(L.bub){L.bub.remove();L.bub=null;}
+ if(!G||!G.bub)return;
+ const t=G.bub.t,lines=explain(t),g=sv('g',{},L.ui);L.bub=g;
+ const bg=sv('rect',{rx:10,fill:'#fffdf5',stroke:'#2c5531','stroke-width':2},g);
+ const tail=sv('polygon',{fill:'#2c5531'},g);
+ const tg=sv('g',{},g);
+ lines.forEach((l,i)=>{const e=sv('text',{x:0,y:i*15,'font-size':i===0?11.5:10.5,'font-weight':i===0?900:700,fill:l.c||'#23402a'},tg);e.textContent=l.t;});
+ let wmax=0;for(const e of tg.children)wmax=Math.max(wmax,e.getComputedTextLength());
+ const pad=9,bw=Math.min(W-12,wmax+pad*2),bh=lines.length*15+pad*2-3;
+ const up=t.side==='p',bx=clamp(t.x-bw/2,6,W-6-bw),by=up?t.y-56-bh:t.y+56;
+ bg.setAttribute('x',bx);bg.setAttribute('y',by);bg.setAttribute('width',bw);bg.setAttribute('height',bh);
+ tail.setAttribute('points',up?`${t.x-7},${by+bh} ${t.x+7},${by+bh} ${t.x},${by+bh+10}`:`${t.x-7},${by} ${t.x+7},${by} ${t.x},${by-10}`);
+ tg.setAttribute('transform',`translate(${bx+pad},${by+pad+9})`);
+ if(G.mode==='pvp'&&t.side==='e')g.setAttribute('transform',`rotate(180 ${bx+bw/2} ${by+bh/2})`);
+}
+function updBubble(dt){if(!G.bub)return;G.bub.left-=dt;G.bub.acc-=dt;
+ if(G.bub.left<=0){closeBubble();return;}if(G.bub.acc<=0){G.bub.acc=.25;drawBubble();}}
+
+/* ---------- 카드 사용 ---------- */
+function validDrop(side,c,x,y){
+ if(x<6||x>W-6||y<4||y>H-4)return false;
+ if(c.type==='unit')return side==='p'?y>=RIVER+28:y<=RIVER-28;
+ return side==='p'?y<RIVER:y>RIVER;}
+function playCard(side,id,x,y,silent){
+ const c=CARD[id],S=G.sides[side];
+ if(S.glu<c.cost){if(!silent){toast('포도당이 부족해요! 광합성으로 더 모아요','warn');shakeCard(side,id);}return false;}
+ if(!validDrop(side,c,x,y)){if(!silent)toast(c.type==='unit'?'유닛은 내 진영(강 이쪽)에 놓아요':'주문 카드는 상대 진영에 놓아요','warn');return false;}
+ S.glu-=c.cost;S.cards++;
+ if(c.type==='unit')spawnUnit(side,id,clamp(x,14,W-14),y);else castSpell(side,id);
+ return true;}
+function castSpell(side,id){
+ const f=other(side),F=G.sides[f],T=F.towers,c=CARD[id];
+ F[id+'T']=c.dur;G.events.add(id);
+ const tg=id==='stoma'?T.str:T.thy;ring(tg.x,tg.y);
+ const k=kindFor(f);
+ if(id==='cloud')toast(`먹구름! ${nm(f)} 틸라코이드 타워 빛 차단 → 명반응 정지`,k);
+ else if(id==='stoma')toast(`기공 닫기! ${nm(f)} CO₂ 공급 차단 → 캘빈 회로 원료 부족`,k);
+ else toast(`가뭄! ${nm(f)} H₂O 공급 차단 → 물의 광분해 불가`,k);
+}
+function spawnUnit(side,kind,x,y){
+ const d=UNIT[kind];
+ const u={side,kind,x,y,hp:d.hp,max:d.hp,spd:d.spd,rng:d.rng,dmg:d.dmg,cd:d.cd,r:d.r,bOnly:d.bOnly,atkT:.4,alive:true,pop:.2,hit:0,moving:false,ph:Math.random()*6};
+ u.g=sv('g',{},L.units);
+ sv('ellipse',{cx:0,cy:d.h*.42,rx:d.r+3,ry:5,fill:TEAM[side],opacity:.8},u.g);
+ u.body=useSym(d.sym,-d.w/2,-d.h/2,d.w,d.h,u.g);
+ sv('rect',{x:-12,y:-d.h/2-6,width:24,height:4,rx:2,fill:'rgba(0,0,0,.3)'},u.g);
+ u.hpEl=sv('rect',{x:-12,y:-d.h/2-6,width:24,height:4,rx:2,fill:TEAM[side]},u.g);
+ G.units.push(u);puff(x,y+10,'#ffffff');
+}
+
+/* ---------- 광합성 계산 ---------- */
+function chem(side,dt){
+ const S=G.sides[side],T=S.towers;
+ S.cloudT=Math.max(0,S.cloudT-dt);S.stomaT=Math.max(0,S.stomaT-dt);S.droughtT=Math.max(0,S.droughtT-dt);
+ S.acc+=dt;
+ while(S.acc>=TICK){S.acc-=TICK;
+  if(S.droughtT<=0)S.H2O=Math.min(CAP.H2O,S.H2O+2);
+  if(S.stomaT<=0)S.CO2=Math.min(CAP.CO2,S.CO2+1);
+  const why=!T.thy.alive?'재건 중':S.cloudT>0?'빛 차단':S.H2O<2?'H₂O 부족':'';
+  S.lightWhy=why;S.lightOn=!why;
+  if(S.lightOn){S.H2O-=2;S.O2++;S.ATP=Math.min(CAP.ATP,S.ATP+3);S.NADPH=Math.min(CAP.NADPH,S.NADPH+2);
+   S.flip=!S.flip;spawnFlow(side,S.flip?'i-atp':'i-nadph');if(S.flip)spawnO2(side);}
+  else if(why==='H₂O 부족'&&!S.h2oTold){S.h2oTold=true;toast(`${nm(side)} 틸라코이드: H₂O 부족 → 물의 광분해 불가 → 명반응 정지`,kindFor(side));}
+ }
+ if(S.droughtT<=0)S.h2oTold=false;
+ if(S.calvinOn){
+  if(!T.str.alive)S.calvinOn=false;
+  else{S.calvinT+=dt;S.rot+=dt*220;
+   if(S.calvinT>=CALVIN_TIME){S.calvinOn=false;S.glu=Math.min(CAP.GLU,S.glu+1);S.gluMade++;gluPop(side);}}
+ }
+ if(!S.calvinOn){
+  let why='';
+  if(!T.str.alive)why='재건 중';else if(S.glu>=CAP.GLU)why='포도당 가득';else if(S.CO2<6)why='CO₂ 부족';else if(S.ATP<18||S.NADPH<12)why='ATP·NADPH 부족';
+  S.calvinWhy=why;
+  if(!why){S.CO2-=6;S.ATP-=18;S.NADPH-=12;S.calvinOn=true;S.calvinT=0;spawnCO2(side);}
+  else if(why==='ATP·NADPH 부족'&&!S.lightOn&&!S.starveTold){S.starveTold=true;G.events.add('starve');
+   toast(`${nm(side)} 캘빈 회로 정지! 명반응이 멈춰 ATP·NADPH가 바닥났어요`,kindFor(side));}
+  else if(why==='CO₂ 부족'&&S.stomaT>0&&!S.co2Told){S.co2Told=true;
+   toast(`${nm(side)} 캘빈 회로 정지! 기공이 닫혀 CO₂를 고정할 수 없어요`,kindFor(side));}
+ }
+ if(S.lightOn)S.starveTold=false;if(S.stomaT<=0)S.co2Told=false;
+}
+
+/* ---------- 유닛·타워 전투 ---------- */
+function nearestTower(u,foe){let b=null,bd=1e9;for(const k in G.sides[foe].towers){const t=G.sides[foe].towers[k];if(!t.alive)continue;const d=dist(u,t);if(d<bd){bd=d;b=t;}}return b;}
+function step(u,dest,dt){const dx=dest.x-u.x,dy=dest.y-u.y,d=Math.hypot(dx,dy);if(d<1){u.moving=false;return;}const m=Math.min(u.spd*dt,d);u.x+=dx/d*m;u.y+=dy/d*m;u.moving=true;}
+function updUnit(u,dt){
+ const foe=other(u.side),s=u.side==='p'?-1:1;
+ u.atkT-=dt;u.hit=Math.max(0,u.hit-dt);u.pop=Math.min(1,u.pop+dt*5);
+ let tgt=null;
+ if(!u.bOnly){let bd=1e9;for(const v of G.units)if(v.side===foe&&v.alive){const d=dist(u,v);if(d<=u.rng+v.r&&d<bd){bd=d;tgt=v;}}}
+ const tw=nearestTower(u,foe);
+ if(!tgt&&tw&&dist(u,tw)<=u.rng+tw.r)tgt=tw;
+ if(tgt){u.moving=false;if(u.atkT<=0){u.atkT=u.cd;
+   if(u.kind==='cat')fire(u.side,u.x,u.y-14,tgt,u.dmg,'starch');else{hurt(tgt,u.dmg);spark(tgt.x+(Math.random()*10-5),tgt.y-6,'#c5e1a5');}}
+  return;}
+ let dest;
+ const crossed=s*(u.y-RIVER)>22;
+ if(!crossed){const bx=Math.abs(u.x-BR[0])<Math.abs(u.x-BR[1])?BR[0]:BR[1];
+  const onLand=-s*(u.y-RIVER)>=26;
+  dest=(onLand&&Math.abs(u.x-bx)>3)?{x:bx,y:RIVER-s*27}:{x:bx,y:RIVER+s*30};}
+ else dest=tw;
+ if(dest)step(u,dest,dt);
+}
+function separate(){
+ const us=G.units;
+ for(let i=0;i<us.length;i++)for(let j=i+1;j<us.length;j++){const a=us[i],b=us[j];if(!a.alive||!b.alive)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,m=a.r+b.r-8;
+  if(d<m){const p=(m-d)/4;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;}}
+ for(const u of us){u.x=clamp(u.x,10,W-10);
+  if(Math.abs(u.y-RIVER)<24){const bx=Math.abs(u.x-BR[0])<Math.abs(u.x-BR[1])?BR[0]:BR[1];u.x=clamp(u.x,bx-16,bx+16);}}
+}
+function towersFire(s,dt){
+ const foe=other(s),T=G.sides[s].towers;
+ for(const k in T){const t=T[k];if(!t.alive)continue;t.atkT-=dt;if(t.atkT>0)continue;
+  let best=null,bd=1e9;for(const u of G.units)if(u.alive&&u.side===foe){const d=dist(t,u);if(d<=T_RNG&&d<bd){bd=d;best=u;}}
+  if(best){t.atkT=T_CD;fire(s,t.x,t.y-18,best,t.dmg,'bolt');}}
+}
+function fire(side,x,y,tgt,dmg,kind){
+ const p={side,x0:x,y0:y,x,y,tgt,dmg,kind,t:0};
+ p.dur=Math.max(.15,dist({x,y},tgt)/(kind==='starch'?170:330));p.arc=kind==='starch'?34:0;
+ p.el=kind==='starch'?useSym('i-starch',-6,-5,12,10,L.proj):sv('circle',{r:4,fill:TEAM[side],stroke:'#fff','stroke-width':1.5},L.proj);
+ p.el.setAttribute('transform',`translate(${x},${y})`);G.projs.push(p);}
+function updProj(dt){
+ G.projs=G.projs.filter(p=>{p.t+=dt;const k=Math.min(1,p.t/p.dur);
+  const tx=p.tgt.x,ty=p.tgt.y-(p.tgt.isTower?8:4);
+  p.x=p.x0+(tx-p.x0)*k;p.y=p.y0+(ty-p.y0)*k-Math.sin(Math.PI*k)*p.arc;
+  p.el.setAttribute('transform',`translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
+  if(k>=1){if(p.tgt.alive&&!G.over)hurt(p.tgt,p.dmg);spark(p.x,p.y,p.kind==='starch'?'#fff3c4':TEAM[p.side]);p.el.remove();return false;}
+  return true;});}
+function hurt(t,d){
+ if(!t.alive)return;t.hp-=d;t.hit=.12;
+ if(t.hp<=0){t.hp=0;t.alive=false;if(t.isTower)destroyTower(t);else puff(t.x,t.y,'#bdbdbd');}}
+function destroyTower(t){
+ const s=t.side,f=other(s);G.sides[f].crowns++;
+ t.inner.style.filter='grayscale(1)';t.inner.setAttribute('opacity',.5);
+ t.deadLbl=label(t.g,0,4,'파괴',13,'#b71c1c');boom(t.x,t.y);
+ if(t.key==='core'){toast(`${nm(s)} 엽록체 코어 타워 파괴!`,kindFor(s));endGame(f,'core');return;}
+ t.rebuild=REBUILD;
+ if(t.key==='thy'){G.events.add('thyDown');toast(`${nm(s)} 틸라코이드 타워 파괴! 명반응 정지 → ATP·NADPH 공급 끊김 (${REBUILD}초 뒤 재건)`,kindFor(s));}
+ else{G.events.add('strDown');toast(`${nm(s)} 스트로마 타워 파괴! 캘빈 회로 정지 → 포도당 합성 불가 (${REBUILD}초 뒤 재건)`,kindFor(s));}
+}
+function rebuildTowers(dt){
+ for(const s of ['p','e'])for(const k of ['thy','str']){const t=G.sides[s].towers[k];
+  if(t.alive||!(t.rebuild>0))continue;
+  t.rebuild-=dt;t.deadLbl.textContent='재건 '+Math.ceil(Math.max(0,t.rebuild))+'초';
+  if(t.rebuild<=0){t.alive=true;t.hp=t.max*.6;t.inner.style.filter='';t.inner.setAttribute('opacity',1);t.deadLbl.remove();ring(t.x,t.y);
+   if(k==='thy')toast(`${nm(s)} 틸라코이드 타워 재건! 명반응 재개 → ATP·NADPH 공급 → 캘빈 회로도 다시 작동`,kindFor(other(s)));
+   else toast(`${nm(s)} 스트로마 타워 재건! 캘빈 회로 다시 작동 → 포도당 합성`,kindFor(other(s)));}}
+}
+
+/* ---------- 컴퓨터 AI ---------- */
+function aiThink(){
+ const S=G.sides.e,P=G.sides.p;
+ const threats=G.units.filter(u=>u.side==='p'&&u.alive&&u.y<RIVER+40);
+ const myCats=G.units.filter(u=>u.side==='e'&&u.kind==='cat'&&u.y<RIVER);
+ if(threats.length&&S.glu>=3&&myCats.length<2&&Math.random()<.7){const t=threats[0];
+  playCard('e','cat',clamp(t.x+(Math.random()*40-20),20,340),clamp(t.y-95,30,RIVER-30),true);return;}
+ const r=Math.random();
+ if(S.glu>=4&&P.lightOn&&P.cloudT<=0&&r<.07){playCard('e','cloud',180,450,true);return;}
+ if(S.glu>=2&&P.stomaT<=0&&r>=.07&&r<.11){playCard('e','stoma',180,450,true);return;}
+ if(S.glu>=3&&P.droughtT<=0&&r>=.11&&r<.14){playCard('e','drought',180,450,true);return;}
+ if(S.glu>=9||(S.glu>=6&&Math.random()<.2)){
+  const pT=P.towers;let lx;
+  if(!pT.thy.alive)lx=BR[0];else if(!pT.str.alive)lx=BR[1];else lx=pT.thy.hp<=pT.str.hp?BR[0]:BR[1];
+  if(Math.random()<.3)lx=BR[Math.random()<.5?0:1];
+  const kind=S.glu>=5&&Math.random()<.55?'golem':'cat';
+  playCard('e',kind,lx+(Math.random()*20-10),200+Math.random()*60,true);}
+}
+
+/* ---------- 효과 ---------- */
+function addFx(el,dur,fn){fn(el,0);G.fx.push({el,t:0,dur,fn});}
+function updFx(dt){G.fx=G.fx.filter(f=>{f.t+=dt;const k=f.t/f.dur;if(k>=1){f.el.remove();return false;}f.fn(f.el,k);return true;});}
+const fade=k=>k<.1?k*10:k>.8?(1-k)/.2:1;
+function spawnFlow(side,sym){const P=flowPts(side),el=useSym(sym,-12,-6.5,24,13,L.fx);
+ addFx(el,1.1,(e,k)=>{const q=bez(P,k);e.setAttribute('transform',`translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`);e.setAttribute('opacity',fade(k));});}
+function spawnO2(side){const t=G.sides[side].towers.thy,x0=t.x+(Math.random()*24-12),el=useSym('i-o2',-6,-6,12,12,L.fx);
+ addFx(el,1.3,(e,k)=>{e.setAttribute('transform',`translate(${x0+Math.sin(k*8)*3},${t.y-24-k*34})`);e.setAttribute('opacity',fade(k));});}
+function spawnCO2(side){const t=G.sides[side].towers.str,el=useSym('i-co2',-7,-7,14,14,L.fx);
+ addFx(el,.7,(e,k)=>{e.setAttribute('transform',`translate(${t.x+52-k*48},${t.y+18-k*20})`);e.setAttribute('opacity',fade(k));});}
+function gluPop(side){const t=G.sides[side].towers.str,g=sv('g',{},L.fx);useSym('i-glu',-9,-9,18,18,g);label(g,16,4,'+1',10,'#e65100');
+ addFx(g,1.2,(e,k)=>{e.setAttribute('transform',`translate(${t.x},${t.y-30-k*26})`);e.setAttribute('opacity',fade(k));});}
+function spark(x,y,c){const el=sv('circle',{cx:x,cy:y,r:3,fill:c,stroke:'#fff','stroke-width':1},L.fx);
+ addFx(el,.3,(e,k)=>{e.setAttribute('r',3+k*8);e.setAttribute('opacity',1-k);});}
+function puff(x,y,c){const el=sv('circle',{cx:x,cy:y,r:6,fill:c,opacity:.8},L.fx);
+ addFx(el,.4,(e,k)=>{e.setAttribute('r',6+k*16);e.setAttribute('opacity',.8*(1-k));});}
+function boom(x,y){for(let i=0;i<3;i++){const el=sv('circle',{cx:x,cy:y,r:10,fill:i?'#ffcc80':'#fff59d',opacity:.9},L.fx);
+ addFx(el,.6+i*.15,(e,k)=>{e.setAttribute('r',10+k*(36+i*12));e.setAttribute('opacity',.9*(1-k));});}}
+function ring(x,y){const el=sv('circle',{cx:x,cy:y,r:44,fill:'none',stroke:'#ffeb3b','stroke-width':4},L.fx);
+ addFx(el,.6,(e,k)=>{e.setAttribute('r',44-k*20);e.setAttribute('opacity',1-k);});}
+
+/* ---------- 알림 ---------- */
+function toast(msg,kind){
+ if(!G)return;const now=performance.now();
+ if(G.lastToast===msg&&now-G.lastToastT<1500)return;G.lastToast=msg;G.lastToastT=now;
+ const box=$('#toasts'),d=div('toast '+(kind||''));d.textContent=msg;box.appendChild(d);
+ while(box.children.length>3)box.firstChild.remove();
+ setTimeout(()=>d.classList.add('out'),3800);setTimeout(()=>d.remove(),4300);}
+
+/* ---------- 루프 ---------- */
+function update(dt){
+ G.t-=dt;if(G.t<=0){G.t=0;timeUp();return;}
+ rebuildTowers(dt);
+ chem('p',dt);chem('e',dt);
+ for(const u of G.units)if(u.alive)updUnit(u,dt);
+ separate();
+ towersFire('p',dt);towersFire('e',dt);
+ updProj(dt);
+ G.units=G.units.filter(u=>{if(!u.alive){u.g.remove();return false;}return true;});
+ if(G.mode==='ai'&&!G.over){G.aiT-=dt;if(G.aiT<=0){G.aiT=1.4+Math.random()*1;aiThink();}}
+}
+const fmt=t=>{const s=Math.ceil(t);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
+function render(){
+ const time=performance.now()/1000;
+ for(const s of ['p','e']){const S=G.sides[s],T=S.towers;
+  for(const k in T){const t=T[k];t.hpEl.setAttribute('width',Math.max(0,48*t.hp/t.max));}
+  T.thy.light.setAttribute('opacity',S.lightOn?1:.12);
+  T.thy.st.textContent=S.lightOn?'명반응 작동 중':'명반응 정지: '+S.lightWhy;
+  T.thy.st.setAttribute('fill',S.lightOn?'#2e7d32':'#c62828');
+  T.str.st.textContent=S.calvinOn?'캘빈 회로 작동 중':'캘빈 회로 정지: '+S.calvinWhy;
+  T.str.st.setAttribute('fill',S.calvinOn?'#2e7d32':'#c62828');
+  T.str.cyc.setAttribute('transform',`translate(0,-9) rotate(${S.rot.toFixed(1)})`);
+  const qs=(1+Math.sin(time*6)*.12).toFixed(2);
+  const thyStop=!S.lightOn,strStop=!S.calvinOn&&S.calvinWhy&&S.calvinWhy!=='포도당 가득';
+  T.thy.q.style.display=thyStop?'':'none';T.str.q.style.display=strStop?'':'none';
+  T.thy.q.setAttribute('transform',`translate(28,-26) scale(${qs})`);T.str.q.setAttribute('transform',`translate(28,-26) scale(${qs})`);
+  L['fp'+s].setAttribute('stroke-dashoffset',S.lightOn?(-time*30).toFixed(1):0);
+  L['fg'+s].setAttribute('opacity',S.lightOn?.85:.25);
+  for(const key of ['cloudT','droughtT','stomaT']){const e=S.eff[key],v=S[key];
+   e.g.style.display=v>0?'':'none';if(v>0)e.tx.textContent=Math.ceil(v)+'초';}
+ }
+ for(const u of G.units){const bob=u.moving?Math.sin(time*10+u.ph)*1.3:0;
+  u.g.setAttribute('transform',`translate(${u.x.toFixed(1)},${(u.y+bob).toFixed(1)}) scale(${u.pop.toFixed(2)})`);
+  u.hpEl.setAttribute('width',24*Math.max(0,u.hp/u.max));u.body.setAttribute('opacity',u.hit>0?.55:1);}
+ L.tm.textContent=fmt(G.t);
+ L.cp.textContent=`${nmShort('p')} ${G.sides.p.crowns}`;L.ce.textContent=`${G.sides.e.crowns} ${nmShort('e')}`;
+ updUI();
+}
+function updUI(){
+ for(const s of ['p','e']){const U=G.ui[s];if(!U)continue;const S=G.sides[s];
+  if(U.segs){U.segs.forEach((f,i)=>{const w=i<S.glu?100:(i===S.glu&&S.calvinOn?S.calvinT/CALVIN_TIME*100:0);f.style.width=w+'%';});U.num.textContent=S.glu;}
+  if(U.res){
+   for(const k of ['H2O','CO2','ATP','NADPH','O2']){const o=U.res[k];o.v.textContent=S[k];if(o.f)o.f.style.width=(S[k]/o.cap*100)+'%';}
+   U.res.H2O.el.classList.toggle('block',S.droughtT>0);U.res.CO2.el.classList.toggle('block',S.stomaT>0);
+   const an=S.calvinWhy==='ATP·NADPH 부족'&&!S.calvinOn;
+   U.res.H2O.el.classList.toggle('lack',S.lightWhy==='H₂O 부족');
+   U.res.CO2.el.classList.toggle('lack',S.calvinWhy==='CO₂ 부족'&&!S.calvinOn);
+   U.res.ATP.el.classList.toggle('lack',an&&S.ATP<18);
+   U.res.NADPH.el.classList.toggle('lack',an&&S.NADPH<12);}
+  if(U.cards)for(const {c,el} of U.cards)el.classList.toggle('no',S.glu<c.cost);
+ }}
+let last=0;
+function loop(ts){
+ requestAnimationFrame(loop);
+ const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(!G||!G.running||G.paused)return;
+ const cd=$('#cd');
+ if(G.cd>0){G.cd-=dt;const v=G.cd;cd.style.display='flex';cd.textContent=v>2.4?'3':v>1.4?'2':v>.4?'1':'광합성 시작!';
+  if(G.cd<=0)cd.style.display='none';render();return;}
+ if(!G.over){update(dt);updBubble(dt);}
+ if(!G.hinted){G.hinted=true;toast('타워를 누르면 지금 상태와 멈춘 원인을 볼 수 있어요');}
+ updFx(dt);render();
+}
+requestAnimationFrame(loop);
+
+/* ---------- 끝 ---------- */
+function timeUp(){const a=G.sides.p.crowns,b=G.sides.e.crowns;endGame(a>b?'p':b>a?'e':'draw','time');}
+function endGame(w,how){
+ if(G.over)return;G.over=true;G.winner=w;G.how=how;cancelDrags();closeBubble();selected.p=selected.e=null;refreshSel();
+ const cd=$('#cd');cd.style.display='flex';cd.style.fontSize='40px';
+ cd.textContent=how==='time'?'시간 종료!':'게임 끝!';
+ const g=G;setTimeout(()=>{cd.style.display='none';cd.style.fontSize='';if(G===g&&G.over)showResult();},1700);
+}
+function score(side){const S=G.sides[side];let sc=S.crowns*800+S.gluMade*40+S.O2*5;
+ if(G.winner===side)sc+=3000+(G.how==='core'?Math.round(G.t)*10:0);else if(G.winner==='draw')sc+=1000;return sc;}
+function showResult(){
+ G.running=false;
+ const w=G.winner,ai=G.mode==='ai',P=G.sides.p,E=G.sides.e;
+ let head,color;
+ if(w==='draw'){head='무승부';color='#6d6d6d';}
+ else if(ai){head=w==='p'?'승리!':'패배…';color=w==='p'?'#2e7d32':'#c62828';}
+ else{head=(w==='p'?'P1(아래)':'P2(위)')+' 승리!';color=TEAM[w];}
+ const sub=G.how==='core'?`${nm(other(w))} 엽록체 코어 타워 파괴!`:`시간 종료 · 부순 타워 ${P.crowns} : ${E.crowns}`;
+ const ev=G.events,lines=[
+  '빛 + H₂O → <b>명반응</b>(틸라코이드) → O₂ + ATP·NADPH',
+  'CO₂ + ATP·NADPH → <b>캘빈 회로</b>(스트로마) → 포도당'];
+ if(ev.has('cloud')||ev.has('starve'))lines.push('빛이 차단되면 명반응이 멈추고, 저장된 ATP·NADPH가 바닥나면 <b>캘빈 회로도 멈춤</b>');
+ if(ev.has('thyDown'))lines.push('ATP·NADPH를 만드는 틸라코이드가 멈추자 스트로마의 캘빈 회로도 멈췄고, 틸라코이드가 다시 작동하자 캘빈 회로도 다시 작동함');
+ if(ev.has('stoma'))lines.push('기공이 닫히면 CO₂가 들어오지 못해 캘빈 회로에서 CO₂를 고정할 수 없음');
+ if(ev.has('drought'))lines.push('H₂O가 부족하면 물의 광분해가 일어나지 않아 명반응이 멈춤');
+ if(!ev.has('cloud')&&!ev.has('stoma')&&!ev.has('drought'))lines.push('빛, H₂O, CO₂ 중 하나라도 부족하면 광합성이 멈춤(<b>제한 요인</b>)');
+ lines.push('포도당은 <b>셀룰로스</b>(세포벽의 주성분)와 <b>녹말</b>(저장 물질)의 재료');
+ const c1=nmShort('p'),c2=nmShort('e');
+ const scoreHtml=ai?`<div class="scores"><div class="score">내 점수<b>${score('p').toLocaleString()}</b></div></div>`
+  :`<div class="scores"><div class="score" style="color:${TEAM.p}">P1 점수<b>${score('p').toLocaleString()}</b></div><div class="score" style="color:${TEAM.e}">P2 점수<b>${score('e').toLocaleString()}</b></div></div>`;
+ $('#resBox').innerHTML=`
+  <p class="rhead" style="color:${color}">${head}</p><p class="rsub">${sub}</p>
+  ${scoreHtml}
+  <table><tr><th></th><th style="color:${TEAM.p}">${c1}</th><th style="color:${TEAM.e}">${c2}</th></tr>
+  <tr><td>부순 타워</td><td>${P.crowns}</td><td>${E.crowns}</td></tr>
+  <tr><td>합성한 포도당</td><td>${P.gluMade}</td><td>${E.gluMade}</td></tr>
+  <tr><td>발생한 O₂</td><td>${P.O2}</td><td>${E.O2}</td></tr>
+  <tr><td>사용한 카드</td><td>${P.cards}</td><td>${E.cards}</td></tr></table>
+  <h3 style="font-size:14px;margin:12px 0 4px;color:#2e7d32">이번 판에서 확인한 개념</h3>
+  <ul class="recap">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>
+  <p class="small">점수 = 승리 3000 + 부순 타워×800 + 합성한 포도당×40 + 발생한 O₂×5 (코어 파괴로 이기면 남은 시간 보너스)<br>게임의 단순화: ATP 개수는 단순화한 수치이고, 실제 캘빈 회로의 산물은 PGAL이에요.</p>
+  <div class="row2"><button class="bigbtn" id="againBtn">다시하기</button><button class="bigbtn light" id="homeBtn">타이틀로</button></div>`;
+ $('#againBtn').onclick=()=>newGame(G.mode);
+ $('#homeBtn').onclick=()=>show('title');
+ show('result');
+}
+
+/* ---------- 화면 전환 ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));}
+function openM(id){$('#'+id).classList.add('on');}
+function closeM(id){$('#'+id).classList.remove('on');}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>newGame(b.dataset.mode));
+$('#rulesBtn').onclick=()=>openM('rules');
+function pauseGame(){if(G&&G.running&&!G.over&&!G.paused){G.paused=true;cancelDrags();openM('pause');}}
+$('#pauseBtn').onclick=pauseGame;
+$('#resumeBtn').onclick=()=>{closeM('pause');if(G){G.paused=false;last=performance.now();}};
+$('#restartBtn').onclick=()=>newGame(G.mode);
+$('#toTitleBtn').onclick=()=>{closeM('pause');if(G)G.running=false;show('title');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+</script>
+</body>
+</html>
