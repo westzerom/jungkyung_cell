@@ -19,5 +19,5 @@ const GAMES = [
   { file: "cell-climb-racing.html", title: "셀 클라임 레이싱", desc: "세포의 테두리를 따라 달리는 나노카 레이스. 구조물을 지나면 도감 카드가 열려요.", by: "teacher", author: "선생님", tags: ["세포 구조"], emoji: "🏎️" },
   { file: "survive-bacteria.html", title: "살아남아라 세균", desc: "숙주 몸속에서 먹고 분열하고 진화하며 15세대까지 버텨 보는 세균 키우기.", by: "teacher", author: "선생님", tags: ["세균", "진화"], emoji: "🦠" },
   { file: "life-merge.html", title: "생명 머지 프로토타입", desc: "생물을 합치고 번식시켜 생태계를 완성하는 머지 게임.", by: "teacher", author: "선생님", tags: ["생태계"], emoji: "🌱" },
-  { file: "quark-to-universe.html", title: "쿼크에서 우주까지", desc: "같은 단계끼리 합쳐 쿼크에서 원자, 세포를 지나 우주까지 커져 가요.", by: "teacher", author: "선생님", tags: ["자연의 구성"], emoji: "🌌" },
+  { file: "quark-to-universe.html", title: "쿼크에서 우주까지", desc: "같은 단계끼리 합쳐 쿼크부터 우주까지 점점 더 큰 세계를 만들어요.", by: "teacher", author: "선생님", tags: ["자연의 구성"], emoji: "🌌" },
 ];
