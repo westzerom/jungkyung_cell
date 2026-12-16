@@ -667,7 +667,7 @@ function mascot(size=90, mood='happy'){
 }
 
 /* ===================== 화면 공통 ===================== */
-const STEP_NAMES = ['광고 읽기','근거 카드 검토','틀린 곳 짚기','근거 서술','모범답안 비교','고쳐 쓰기'];
+const STEP_NAMES = ['광고 읽기','근거 카드 검토','틀린 곳 짚기','근거 서술','모범답안 비교','알게 된 점'];
 function topbar(back){
   return `<div class="top">${back?`<button class="back" onclick="${back}" aria-label="뒤로">←</button>`:''}
     <span class="logo">팩트<b>체크</b></span>${S.user?`<span class="who">${esc(S.user.id)} ${esc(S.user.name)}</span>`:''}</div>`;
@@ -911,8 +911,7 @@ function renderWrite(){
         ${quotesHtml(fid, true)}
         <button class="btn light sm" style="margin-top:6px" onclick="openQuotePicker(${fid})">＋ 채택한 카드에서 문장 고르기</button>
         <label class="f">왜 틀렸을까?</label>
-        <textarea oninput="saveText('first',${fid},this.value)" placeholder="카드 내용을 이어서: ~이므로 ~이다. 따라서 광고의 ~는 거짓이다.">${esc(c.first[fid]||'')}</textarea>
-        <div class="count" id="n_${fid}">${(c.first[fid]||'').length}자</div></div>`;}).join('')}
+        <textarea oninput="saveText('first',${fid},this.value)" placeholder="카드 내용을 이어서: ~이므로 ~이다. 따라서 광고의 ~는 거짓이다.">${esc(c.first[fid]||'')}</textarea></div>`;}).join('')}
   </div>${bottom(`<button class="btn" onclick="submitFirst()">제출하고 모범답안 보기</button>`)}`;
 }
 function qParse(q){ const [ci,k]=q.split(':').map(Number); return {ci,k}; }
@@ -954,10 +953,9 @@ async function submitFirst(){
   const ad=adById(S.cur.ad), c=S.cur;
   for (const fid of falseIdx(ad)){
     if (!(c.cite[fid]||[]).filter(q=>q.includes(':')).length) return toast('틀린 문장마다 근거로 인용할 문장을 1개 이상 골라 주세요');
-    if ((c.first[fid]||'').trim().length < 20) return toast('서술을 20자 이상 써 주세요');
+    if (!(c.first[fid]||'').trim()) return toast('틀린 문장마다 서술을 써 주세요');
   }
   if (!await ask('제출하면 첫 서술은 고칠 수 없어요. 모범답안을 볼까요?')) return;
-  falseIdx(ad).forEach(fid=>{ if(!c.final[fid]) c.final[fid]=c.first[fid]; });
   setStep(4);
 }
 
@@ -1006,8 +1004,8 @@ function feedbackHtml(){
 }
 function saveWrong(ci,v){ S.cur.wrong=S.cur.wrong||{}; S.cur.wrong[ci]=v; save(); }
 function goRevise(){
-  const c=S.cur, w=wrongList().filter(x=>((c.wrong||{})[x.ci]||'').trim().length<10);
-  if (w.length) return toast('오답노트를 모두 10자 이상 써 주세요');
+  const c=S.cur, w=wrongList().filter(x=>!((c.wrong||{})[x.ci]||'').trim());
+  if (w.length) return toast('오답노트를 모두 써 주세요');
   setStep(5);
 }
 function renderModel(){
@@ -1031,25 +1029,25 @@ function renderModel(){
         <label class="f">${w.ask}</label>
         <textarea style="min-height:60px" oninput="saveWrong(${w.ci},this.value)">${esc(c.wrong[w.ci]||'')}</textarea></div>`}).join('')}</div>
 
-  </div>${bottom(`<button class="btn" onclick="goRevise()">내 서술 고쳐 쓰기</button>`, wl.length?'오답노트를 다 써야 넘어갈 수 있어요':'')}`;
+  </div>${bottom(`<button class="btn" onclick="goRevise()">알게 된 점 정리하기</button>`, wl.length?'오답노트를 다 써야 넘어갈 수 있어요':'')}`;
 }
 
-/* 6. 고쳐 쓰기 */
+/* 6. 알게 된 점 */
+const LEARN = [
+  ['ethics','💻 디지털 윤리','광고·SNS·AI 답변을 볼 때 무엇을 확인해야 하는지, 이번 활동에서 깨달은 점을 써요.','예: AI 답변은 그럴듯해도 출처가 없으니 ~해야겠다.'],
+  ['bio','🧬 생명과학 개념','광고가 틀린 이유를 밝히며 새로 알게 되었거나 연결된 생명과학 개념을 써요.','예: 효소도 단백질이라서 먹으면 ~된다는 걸 알게 되었다.']
+];
 function renderRevise(){
-  const ad=adById(S.cur.ad), c=S.cur;
+  const c=S.cur; c.learn=c.learn||{};
   app.innerHTML = `${topbar('setStep(4)')}${stepbar(5)}
-  <div class="wrap"><p class="small">모범답안을 참고해 내 서술을 고쳐 써요. 그대로 베끼기보다 <b>빠진 연결 고리</b>를 채워 보세요.</p>
-    ${viewerHtml()}
-    ${falseIdx(ad).map(fid=>`<div class="box"><div class="qt">${esc(ad.s[fid].text)}</div>
-        <details class="small" style="margin-top:8px"><summary>모범답안 다시 보기</summary><div class="model" style="margin-top:6px">${esc(ad.model[fid])}</div></details>
-        <label class="f">고쳐 쓴 서술</label>
-        <textarea oninput="saveText('final',${fid},this.value)">${esc(c.final[fid]||'')}</textarea>
-        <div class="count" id="n_${fid}">${(c.final[fid]||'').length}자</div></div>`).join('')}
+  <div class="wrap"><p class="small">오늘 팩트체크로 알게 된 점을 두 가지 측면에서 정리해요.</p>
+    ${LEARN.map(([k,t,d,ph])=>`<div class="box"><b>${t}</b><p class="small muted" style="margin:4px 0 0">${d}</p>
+        <textarea oninput="S.cur.learn['${k}']=this.value;save()" placeholder="${ph}">${esc(c.learn[k]||'')}</textarea></div>`).join('')}
   </div>${bottom(`<button class="btn" onclick="submitFinal()">최종 제출</button>`)}`;
 }
 function submitFinal(){
   const ad=adById(S.cur.ad), c=S.cur, fids=falseIdx(ad);
-  for (const fid of fids) if ((c.final[fid]||'').trim().length < 20) return toast('서술을 20자 이상 써 주세요');
+  c.learn=c.learn||{}; if (LEARN.some(([k])=>!(c.learn[k]||'').trim())) return toast('두 칸을 모두 써 주세요');
   const lbl = ci => cardLabel(c.order.indexOf(ci)) + ' ' + cardTitle(ad.cards[ci]);
   const per = f => fids.map(fid=>`[${ad.s[fid].text}] ${f(fid)}`).join('\n');
   const judged = c.order.filter(ci=>jStarted(ci)||c.memo[ci]).map(ci=>{
@@ -1066,7 +1064,7 @@ function submitFinal(){
     hits: c.pick.filter(p=>fids.includes(p)).length + '/' + fids.length,
     cited: per(fid=>(c.cite[fid]||[]).filter(q=>q.includes(':')).map(q=>`“${qText(q)}” (${qSrc(q)})`).join(' / ')),
     notes: wrongList().map(w=>`${lbl(w.ci)} [${w.title}] ${(c.wrong||{})[w.ci]||''}`).join('\n'),
-    first: per(fid=>c.first[fid]), final: per(fid=>c.final[fid]),
+    first: per(fid=>c.first[fid]), ethics: c.learn.ethics||'', bio: c.learn.bio||'',
     seconds: Math.round((Date.now()-c.start)/1000)
   };
   S.outbox.push(row); S.done[ad.id] = true; c.step='done'; c.hits=row.hits; save();
