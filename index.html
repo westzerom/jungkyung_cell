@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세포 게임 모음집</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#3b3340; --pink:#ff8fab; --pink2:#ffe3ea; --mint:#7ed6c0; --mint2:#e3f7f1; --yellow:#ffd23f; --bg:#fff8fa; --gray:#8a8290; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Jua', sans-serif;
+         background-image:radial-gradient(#ffd6e0 1.5px, transparent 1.5px); background-size:22px 22px; }
+  .wrap { max-width:1000px; margin:0 auto; padding:24px 16px 60px; }
+  header { text-align:center; margin-bottom:20px; }
+  header h1 { font-family:'DotGothic16', 'Jua', sans-serif; font-size:clamp(28px, 7vw, 44px); margin:8px 0 4px; letter-spacing:1px; }
+  header p { margin:0; color:var(--gray); font-size:17px; }
+  .cell { font-size:44px; display:inline-block; animation:bob 2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-6px); } }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin:18px 0 10px; }
+  .tab, .tag { font-family:inherit; border:3px solid var(--ink); background:#fff; border-radius:12px; padding:6px 14px; font-size:17px; cursor:pointer; box-shadow:0 3px 0 var(--ink); color:var(--ink); }
+  .tag { font-size:15px; padding:4px 10px; border-width:2px; box-shadow:0 2px 0 var(--ink); }
+  .tab.on { background:var(--pink); color:#fff; }
+  .tag.on { background:var(--yellow); }
+  .tab:active, .tag:active { transform:translateY(2px); box-shadow:none; }
+  input.search { font-family:inherit; font-size:16px; border:3px solid var(--ink); border-radius:12px; padding:7px 12px; width:min(100%, 320px); }
+  h2 { font-size:24px; margin:28px 0 10px; display:flex; align-items:center; gap:8px; }
+  h2 small { font-size:15px; color:var(--gray); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
+  .card { display:flex; flex-direction:column; background:#fff; border:3px solid var(--ink); border-radius:18px; overflow:hidden; text-decoration:none; color:var(--ink); box-shadow:0 6px 0 var(--ink); transition:transform .12s; }
+  .card:hover { transform:translateY(-4px) rotate(-1deg); }
+  .card:active { transform:translateY(4px); box-shadow:0 2px 0 var(--ink); }
+  .thumb { aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; font-size:64px; border-bottom:3px solid var(--ink); background-size:cover; background-position:center; }
+  .body { padding:12px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .title { font-size:20px; line-height:1.2; }
+  .desc { font-family:-apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size:14px; color:#5d5563; line-height:1.4; flex:1; }
+  .meta { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:14px; }
+  .meta .who { margin-right:auto; color:var(--gray); }
+  .meta .t { background:var(--mint2); border:2px solid var(--mint); border-radius:8px; padding:0 6px; font-size:13px; }
+  .empty { text-align:center; color:var(--gray); padding:20px; border:3px dashed #e5d5dd; border-radius:18px; }
+  footer { text-align:center; color:var(--gray); margin-top:40px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="cell">🧫</div>
+    <h1>세포 게임 모음집</h1>
+    <p>생명과학 개념으로 만든 게임들을 플레이해 보세요</p>
+  </header>
+
+  <div class="bar" id="tabs">
+    <button class="tab on" data-v="all">전체</button>
+    <button class="tab" data-v="teacher">👩‍🏫 선생님 게임</button>
+    <button class="tab" data-v="student">🧑‍🎓 학생 게임</button>
+  </div>
+  <div class="bar" id="tags"></div>
+  <div class="bar"><input class="search" id="q" placeholder="🔍 게임 이름, 학번, 설명 검색"></div>
+
+  <div id="list"></div>
+  <footer>게임은 games 폴더에, 목록은 games.js에 있어요</footer>
+</div>
+
+<script src="games.js"></script>
+<script>
+  const COLORS = ['#ffe3ea', '#e3f7f1', '#fff3c4', '#e6e4ff', '#ffe8d6', '#dff1ff'];
+  let who = 'all', tag = null;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const allTags = [...new Set(GAMES.flatMap(g => g.tags || []))];
+  $('tags').innerHTML = allTags.map(t => `<button class="tag" data-t="${esc(t)}">#${esc(t)}</button>`).join('');
+
+  function card(g, i) {
+    const bg = COLORS[i % COLORS.length];
+    const thumb = g.thumb
+      ? `<div class="thumb" style="background-image:url('${esc(g.thumb)}')"></div>`
+      : `<div class="thumb" style="background:${bg}">${esc(g.emoji || '🎮')}</div>`;
+    const tags = (g.tags || []).map(t => `<span class="t">#${esc(t)}</span>`).join('');
+    return `<a class="card" href="games/${encodeURI(g.file)}">${thumb}
+      <div class="body"><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.desc)}</div>
+      <div class="meta"><span class="who">${g.by === 'student' ? '🧑‍🎓' : '👩‍🏫'} ${esc(g.author)}</span>${tags}</div></div></a>`;
+  }
+
+  function section(title, icon, items) {
+    return `<h2>${icon} ${title} <small>${items.length}개</small></h2>` +
+      (items.length ? `<div class="grid">${items.map(card).join('')}</div>` : `<div class="empty">아직 게임이 없어요</div>`);
+  }
+
+  function render() {
+    const q = $('q').value.trim().toLowerCase();
+    const ok = g => (!tag || (g.tags || []).includes(tag)) &&
+      (!q || [g.title, g.desc, g.author, g.file, ...(g.tags || [])].join(' ').toLowerCase().includes(q));
+    const t = GAMES.filter(g => g.by !== 'student' && ok(g));
+    const s = GAMES.filter(g => g.by === 'student' && ok(g));
+    let html = '';
+    if (who !== 'student') html += section('선생님 게임', '👩‍🏫', t);
+    if (who !== 'teacher') html += section('학생 게임', '🧑‍🎓', s);
+    $('list').innerHTML = html;
+  }
+
+  $('tabs').onclick = e => {
+    const b = e.target.closest('.tab'); if (!b) return;
+    who = b.dataset.v;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  };
+  $('tags').onclick = e => {
+    const b = e.target.closest('.tag'); if (!b) return;
+    tag = tag === b.dataset.t ? null : b.dataset.t;
+    document.querySelectorAll('.tag').forEach(x => x.classList.toggle('on', x.dataset.t === tag));
+    render();
+  };
+  $('q').oninput = render;
+  render();
+</script>
+</body>
+</html>

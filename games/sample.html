@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>샘플: ATP 모으기</title>
+<style>
+body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ffe3ea;font-family:sans-serif;color:#3b3340;text-align:center}
+button{font-size:22px;padding:18px 28px;border:3px solid #3b3340;border-radius:16px;background:#ffd23f;box-shadow:0 5px 0 #3b3340;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #3b3340}
+#n{font-size:56px;margin:12px}
+a{margin-top:24px;color:#3b3340}
+</style></head><body>
+<p>마이토콘드리아를 눌러 ATP를 모아요</p>
+<div id="n">0 ATP</div>
+<button onclick="n.textContent=(++c)+' ATP'">🟠 마이토콘드리아</button>
+<a href="../index.html">← 모음집으로</a>
+<script>let c=0;</script>
+</body></html>
