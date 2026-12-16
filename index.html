@@ -50,8 +50,8 @@
 
   <div class="bar" id="tabs">
     <button class="tab on" data-v="all">전체</button>
-    <button class="tab" data-v="teacher">👩‍🏫 선생님 게임</button>
     <button class="tab" data-v="student">🧑‍🎓 학생 게임</button>
+    <button class="tab" data-v="teacher">👩‍🏫 선생님 게임</button>
   </div>
   <div class="bar" id="tags"></div>
   <div class="bar"><input class="search" id="q" placeholder="🔍 게임 이름, 학번, 설명 검색"></div>
@@ -100,8 +100,8 @@
     const t = GAMES.filter(g => g.by !== 'student' && ok(g));
     const s = GAMES.filter(g => g.by === 'student' && ok(g));
     let html = '';
-    if (who !== 'student') html += section('선생님 게임', '👩‍🏫', t);
     if (who !== 'teacher') html += section('학생 게임', '🧑‍🎓', s);
+    if (who !== 'student') html += section('선생님 게임', '👩‍🏫', t);
     $('list').innerHTML = html;
   }
 
