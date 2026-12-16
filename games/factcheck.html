@@ -82,7 +82,11 @@ button.sen{background:none;border:0;padding:0 1px;font:inherit;line-height:inher
 .doc{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
 .seg{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dashed #ddd;padding:8px 6px;font-size:15.5px;line-height:1.55;border-radius:6px}
 .seg.meta{font-size:13px;color:#444;background:#f6f4ee;border-bottom:0;margin-bottom:6px}
-.seg.j-ok{background:#e8f7ef}.seg.j-bad{background:#ffecec}
+.seg.hl{background:linear-gradient(transparent 8%,#fff09a 8%,#fff09a 92%,transparent 92%)}
+.tip{margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#fff6d6;border:1.5px solid #f0c94a;font-size:13px;line-height:1.55}
+.jsum{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.7}
+.jsum .c{display:inline-block;min-width:84px;font-weight:700;color:#444}
+.jsum .hlq{margin-top:4px;background:#fff6c4;border-radius:6px;padding:5px 8px;font-size:12.5px;line-height:1.5}
 .seg .lab{font-size:11px;font-family:"Black Han Sans",sans-serif;margin-right:4px}
 .chat{background:#b2c7d9;border-radius:12px;padding:10px}
 .chat.ai{background:#f1f1f4}
@@ -92,7 +96,7 @@ button.sen{background:none;border:0;padding:0 1px;font:inherit;line-height:inher
 .msg .seg,.msg .bb{max-width:85%;width:auto;background:#fff;border:0;border-radius:4px 14px 14px 14px;padding:8px 10px;font-size:15px;margin-bottom:4px}
 .msg.me .bb,.msg.me .seg{background:#fee500;border-radius:14px 4px 14px 14px}
 .chat.ai .msg.me .bb{background:#dfe7ff}
-.msg .seg.j-ok{box-shadow:inset 0 0 0 2px var(--true)}.msg .seg.j-bad{box-shadow:inset 0 0 0 2px var(--false)}
+.msg .seg.hl{background:#fff09a;box-shadow:inset 0 0 0 2px #e0b800}
 .cap{width:230px;border:1px solid #bbb;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 3px #0003}
 .cap .ad{margin:0;box-shadow:none;border-radius:0;border:0}
 .cap .ad .head{padding:8px 10px}.cap .ad .head h2{font-size:15px}.cap .ad .head .cp2{font-size:10px;margin-top:3px}.cap .ad .head .em{font-size:24px;top:6px;right:8px}
@@ -735,25 +739,29 @@ function renderAd(){
 }
 
 /* 2. 근거 카드 */
-function judgedCounts(ci){ const ch=(S.cur.checks[ci]||[]); return [ch.filter(x=>x.ok).length, ch.filter(x=>!x.ok).length]; }
+function J(ci){ let j=S.cur.checks[ci]; if(!j||Array.isArray(j)) j=S.cur.checks[ci]={src:null,logic:null,hl:null}; return j; }
+function jGet(ci){ const j=S.cur.checks[ci]; return j&&!Array.isArray(j)?j:null; }
+function jDone(ci){ const j=jGet(ci); return !!j && j.src!==null && j.logic!==null && j.hl!==null; }
+function jStarted(ci){ const j=jGet(ci); return !!j && (j.src!==null||j.logic!==null||j.hl!==null); }
+const YN = v => v===true?'<span class="ok">✔ 믿을 만함</span>':v===false?'<span class="bad">✖ 의심스러움</span>':'<span class="muted">아직</span>';
+const YN1 = v => v===true?'믿음':v===false?'의심':'-';
 function checksHtml(ci, cd){
-  const ch = S.cur.checks[ci]||[];
-  const it = x => `<div class="item ${x.ok?'g':'r'}"><span class="c">${CAT[x.cat]}</span>${esc(segText(cd,x.k))}${x.memo?`<span class="m">📝 ${esc(x.memo)}</span>`:''}</div>`;
-  return `<div class="cols"><div class="col"><h4 class="ok">믿을 만한 점</h4>${ch.filter(x=>x.ok).map(it).join('')||'<span class="small muted">아직 없음</span>'}</div>
-    <div class="col"><h4 class="bad">의심스러운 점</h4>${ch.filter(x=>!x.ok).map(it).join('')||'<span class="small muted">아직 없음</span>'}</div></div>`;
+  const j=jGet(ci); if(!jStarted(ci)) return '';
+  return `<div class="jsum"><div><span class="c">출처·글쓴이</span>${YN(j.src)}</div><div><span class="c">내용·논리</span>${YN(j.logic)}</div>
+    ${j.hl!==null?`<div class="hlq">🖍 ${esc(segText(cd,j.hl))}</div>`:''}</div>`;
 }
 function renderCards(){
   const ad = adById(S.cur.ad), c = S.cur;
   const total = ad.cards.length, decided = Object.keys(c.adopt).length, yes = Object.values(c.adopt).filter(v=>v).length;
-  const opened = c.order.filter(ci=>(c.checks[ci]||[]).length || c.adopt[ci]!==undefined);
+  const opened = c.order.filter(ci=>jStarted(ci) || c.adopt[ci]!==undefined);
   app.innerHTML = `${topbar('backToList()')}${stepbar(1)}
   <div class="wrap">
-    <p class="small" style="line-height:1.6">카드를 열어 <b>문장을 하나씩 눌러</b> 판단해요. 그 문장이 <b>출처·글쓴이</b>에 대한 것인지 <b>내용·논리</b>에 대한 것인지 고르고, 믿을 수 있는지 정해요. 다 따져 본 뒤 근거로 <b>채택</b>할지 결정하세요.</p>
-    <div class="cards">${c.order.map((ci,i)=>{ const cd=ad.cards[ci]; const st=c.adopt[ci]; const [g,r]=judgedCounts(ci);
+    <p class="small" style="line-height:1.6">카드를 열어 ① 가장 결정적인 문장 하나에 <b>🖍 형광펜</b>을 칠하고 ② <b>출처·글쓴이</b>와 <b>내용·논리</b>가 각각 믿을 만한지 고른 뒤 ③ 근거로 <b>채택</b>할지 결정하세요.</p>
+    <div class="cards">${c.order.map((ci,i)=>{ const cd=ad.cards[ci]; const st=c.adopt[ci]; const jj=jGet(ci);
       return `<button class="cbtn ${st===true?'yes':st===false?'no_':''}" onclick="openCard(${ci},${i})">
         <span class="no">${cardLabel(i)}</span>${st===true?'<span class="st">채택</span>':st===false?'<span class="st">기각</span>':''}
         <span class="ic">${KIND[cd.ic][0]}</span><span class="kd">${KIND[cd.ic][1]}</span><span class="src">${esc(cardTitle(cd))}</span>
-        ${g||r?`<span class="cnt"><span class="ok">믿음 ${g}</span> · <span class="bad">의심 ${r}</span>${c.memo[ci]?' · 📝':''}</span>`:''}</button>`;}).join('')}</div>
+        ${jStarted(ci)?`<span class="cnt">출처 ${YN1(jj.src)} · 내용 ${YN1(jj.logic)}${jj.hl!==null?' · 🖍':''}${c.memo[ci]?' · 📝':''}</span>`:''}</button>`;}).join('')}</div>
     <details class="box" style="margin-top:16px" ${opened.length?'open':''}><summary><b>내 판단 모아 보기</b> <span class="small muted">(${opened.length}장)</span></summary>
       ${opened.length?opened.map(ci=>{ const i=c.order.indexOf(ci), cd=ad.cards[ci], st=c.adopt[ci];
         return `<div style="margin-top:12px"><b>${cardLabel(i)} ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}</b>
@@ -767,10 +775,9 @@ function renderCards(){
 }
 
 function segBtn(ci, k, html, extraCls=''){
-  const ch=(S.cur.checks[ci]||[]).find(x=>x.k===k);
-  const cls = ch ? (ch.ok?'j-ok':'j-bad') : '';
-  const lab = ch ? `<span class="lab ${ch.ok?'ok':'bad'}">${ch.ok?'✔':'✖'} ${CAT[ch.cat]}</span>` : '';
-  return `<button class="seg ${extraCls} ${cls}" data-k="${k}">${lab}${html}</button>`;
+  if (k==='m') return `<div class="seg ${extraCls}">${html}</div>`;
+  const j=jGet(ci), on = j && j.hl===k;
+  return `<button class="seg ${extraCls} ${on?'hl':''}" data-k="${k}">${on?'<span class="lab">🖍 핵심</span>':''}${html}</button>`;
 }
 function cardDoc(ci, cd){
   const ad = adById(S.cur.ad);
@@ -785,51 +792,37 @@ function cardDoc(ci, cd){
 }
 function openCard(ci, i){
   const ad = adById(S.cur.ad), cd = ad.cards[ci];
-  S.cur.checks[ci] = S.cur.checks[ci] || [];
   const m = document.createElement('div'); m.className='modal';
-  let sel = null, cat = null, ok = null;
   function draw(){
-    const has = S.cur.checks[ci].length>0;
+    const j = J(ci), done = jDone(ci);
     const sheet = m.querySelector('.sheet'); const top = sheet ? sheet.scrollTop : 0;
+    const yn = f => `<div class="opt"><button data-f="${f}" data-ok="1" class="${j[f]===true?'on g':''}">믿을 만하다</button><button data-f="${f}" data-ok="0" class="${j[f]===false?'on r':''}">의심스럽다</button></div>`;
     m.innerHTML = `<div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="kindb">${KIND[cd.ic][1]}</span><span class="small muted">${cardLabel(i)}</span></div>
-      <p class="small muted" style="margin:8px 0 0">문장(맨 위 출처 줄 포함)을 눌러 판단해요.</p>
+      <div class="tip">① 가장 결정적인 문장 <b>하나</b>를 눌러 🖍 형광펜을 칠해요. ② 아래에서 출처와 내용을 각각 판단해요.</div>
       ${cardDoc(ci, cd)}
-      ${sel!==null?`<div class="judge" id="judge">
-        <div class="quote">${esc(segText(cd,sel))}</div>
-        <div class="q">이 문장으로 무엇을 판단하나요?</div>
-        <div class="opt"><button data-cat="src" class="${cat==='src'?'on':''}">출처·글쓴이</button><button data-cat="logic" class="${cat==='logic'?'on':''}">내용·논리</button></div>
-        <div class="q">믿을 수 있나요?</div>
-        <div class="opt"><button data-ok="1" class="${ok===true?'on g':''}">믿을 만하다</button><button data-ok="0" class="${ok===false?'on r':''}">의심스럽다</button></div>
-        <label class="f">메모 (선택)</label><input type="text" id="jmemo" maxlength="80" placeholder="예: 출처가 불분명한데 내용은 그럴듯함">
-        <div class="two"><button class="btn light sm" data-act="del">${S.cur.checks[ci].some(x=>x.k===sel)?'판단 지우기':'취소'}</button><button class="btn sm" data-act="save">판단 저장</button></div></div>`:''}
-      ${checksHtml(ci,cd)}
-      <label class="f">카드 전체 메모 (선택)</label>
-      <textarea id="cmemo" style="min-height:56px" maxlength="200" placeholder="채택하거나 기각하는 이유를 적어 둘 수 있어요."></textarea>
-      <div class="two" style="margin-top:6px"><button class="btn light" data-v="0" ${has?'':'disabled'}>기각</button><button class="btn adopt" data-v="1" ${has?'':'disabled'}>근거로 채택</button></div>
-      ${has?'':'<p class="small muted" style="text-align:center;margin:6px 0 0">문장을 1개 이상 판단해야 채택·기각할 수 있어요.</p>'}
+      <div class="judge">
+        <div class="q" style="margin-top:0">🖍 핵심 문장</div>
+        <div class="quote">${j.hl!==null?esc(segText(cd,j.hl)):'<span class="muted">위 카드에서 문장 하나를 눌러요</span>'}</div>
+        <div class="q">출처·글쓴이는 믿을 만한가요?</div>${yn('src')}
+        <div class="q">내용·논리는 믿을 만한가요?</div>${yn('logic')}
+      </div>
+      <label class="f">메모 (선택)</label>
+      <textarea id="cmemo" style="min-height:56px" maxlength="200" placeholder="예: 출처가 불분명한데 내용은 그럴듯함"></textarea>
+      <div class="two" style="margin-top:6px"><button class="btn light" data-v="0" ${done?'':'disabled'}>기각</button><button class="btn adopt" data-v="1" ${done?'':'disabled'}>근거로 채택</button></div>
+      ${done?'':'<p class="small muted" style="text-align:center;margin:6px 0 0">핵심 문장과 두 판단을 마치면 채택·기각할 수 있어요.</p>'}
       <button class="btn light" style="border-style:dashed;box-shadow:none" data-v="x">닫기</button></div>`;
     m.querySelector('#cmemo').value = S.cur.memo[ci]||'';
-    const jm = m.querySelector('#jmemo'); if (jm) jm.value = memoDraft;
     m.querySelector('.sheet').scrollTop = top;
   }
-  let memoDraft = '';
-  function keep(){ const t=m.querySelector('#cmemo'); if(t){ const v=t.value.trim(); if(v) S.cur.memo[ci]=v; else delete S.cur.memo[ci]; }
-    const jm=m.querySelector('#jmemo'); if(jm) memoDraft=jm.value; }
+  function keep(){ const t=m.querySelector('#cmemo'); if(t){ const v=t.value.trim(); if(v) S.cur.memo[ci]=v; else delete S.cur.memo[ci]; } }
   function close(){ keep(); save(); m.remove(); renderCards(); }
   m.addEventListener('click', e=>{
     if (e.target===m) return close();
     const b = e.target.closest('button'); if (!b) return;
-    const d = b.dataset; keep();
-    if (d.k!==undefined){ sel = d.k==='m'?'m':+d.k; const ex=S.cur.checks[ci].find(x=>x.k===sel);
-      cat = ex?ex.cat:(sel==='m'?'src':'logic'); ok = ex?ex.ok:null; memoDraft = ex?ex.memo:''; draw();
-      const j=m.querySelector('#judge'); if(j) j.scrollIntoView({block:'nearest',behavior:'smooth'}); return; }
-    if (d.cat){ cat=d.cat; return draw(); }
-    if (d.ok){ ok=d.ok==='1'; return draw(); }
-    if (d.act==='del'){ S.cur.checks[ci]=S.cur.checks[ci].filter(x=>x.k!==sel); sel=null; save(); return draw(); }
-    if (d.act==='save'){ if(ok===null) return toast('믿을 수 있는지 골라 주세요');
-      S.cur.checks[ci]=S.cur.checks[ci].filter(x=>x.k!==sel); S.cur.checks[ci].push({k:sel,cat,ok,memo:memoDraft.trim()});
-      sel=null; memoDraft=''; save(); return draw(); }
+    const d = b.dataset, j = J(ci); keep();
+    if (d.k!==undefined){ const k=+d.k; j.hl = j.hl===k ? null : k; save(); return draw(); }
+    if (d.f){ j[d.f] = d.ok==='1'; save(); return draw(); }
     if (d.v==='x') return close();
     if (d.v==='0'||d.v==='1'){ S.cur.adopt[ci] = d.v==='1'; return close(); }
   });
@@ -853,10 +846,9 @@ function renderPick(){
 /* 4. 근거 서술 */
 function adoptedList(){ const c=S.cur; return c.order.map((ci,i)=>({ci,i})).filter(x=>c.adopt[x.ci]===true); }
 function cardSummary(ci, i, cd){
-  const ch=S.cur.checks[ci]||[];
   return `<div style="margin:8px 0;padding:8px;background:#f8f7f3;border-radius:8px"><b>${cardLabel(i)}</b> ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}
     <div class="small" style="margin-top:4px;line-height:1.5">${esc(cardPlain(cd))}</div>
-    ${ch.map(x=>`<div class="item ${x.ok?'g':'r'}" style="margin:4px 0 0"><span class="c">${CAT[x.cat]}</span>${esc(segText(cd,x.k))}${x.memo?`<span class="m">📝 ${esc(x.memo)}</span>`:''}</div>`).join('')}
+    ${checksHtml(ci,cd)}
     ${S.cur.memo[ci]?`<div class="small" style="margin-top:4px">📝 ${esc(S.cur.memo[ci])}</div>`:''}</div>`;
 }
 function renderWrite(){
@@ -927,9 +919,9 @@ function submitFinal(){
   for (const fid of fids) if ((c.final[fid]||'').trim().length < 20) return toast('서술을 20자 이상 써 주세요');
   const lbl = ci => cardLabel(c.order.indexOf(ci)) + ' ' + cardTitle(ad.cards[ci]);
   const per = f => fids.map(fid=>`[${ad.s[fid].text}] ${f(fid)}`).join('\n');
-  const judged = c.order.filter(ci=>(c.checks[ci]||[]).length||c.memo[ci]).map(ci=>{
-    const cd=ad.cards[ci];
-    return `${lbl(ci)} (${c.adopt[ci]?'채택':'기각'})` + (c.checks[ci]||[]).map(x=>`\n  - ${CAT[x.cat]} ${x.ok?'믿음':'의심'}: ${segText(cd,x.k)}${x.memo?' / 메모: '+x.memo:''}`).join('') + (c.memo[ci]?`\n  - 카드 메모: ${c.memo[ci]}`:'');
+  const judged = c.order.filter(ci=>jStarted(ci)||c.memo[ci]).map(ci=>{
+    const cd=ad.cards[ci], j=jGet(ci)||{src:null,logic:null,hl:null};
+    return `${lbl(ci)} (${c.adopt[ci]?'채택':'기각'}) 출처·글쓴이 ${YN1(j.src)} / 내용·논리 ${YN1(j.logic)}` + (j.hl!==null?`\n  - 핵심 문장: ${segText(cd,j.hl)}`:'') + (c.memo[ci]?`\n  - 메모: ${c.memo[ci]}`:'');
   }).join('\n');
   const row = {
     id:S.user.id, name:S.user.name, ad:ad.id, adName:ad.name,
