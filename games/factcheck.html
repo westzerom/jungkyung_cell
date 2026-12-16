@@ -143,6 +143,10 @@ button.sen{background:none;border:0;padding:0 1px;font:inherit;line-height:inher
 .note .wn.bad{background:#fff0ef;border:1.5px solid #f2b8b5}
 .note .wn.miss{background:#eef4ff;border:1.5px solid #b9cdf5}
 .note .wt{font-weight:700;margin-bottom:4px}
+.fb .fbh{font-weight:700;margin:12px 0 4px}
+.fb .fbh.good{color:var(--true)}.fb .fbh.sorry{color:#c27a00}
+.fbi{font-size:13.5px;line-height:1.55;padding:8px 10px;border-radius:8px;margin:5px 0}
+.fbi.good{background:#effaf4}.fbi.sorry{background:#fff6e5}
 .keylist{font-size:13px;line-height:1.6;margin:6px 0 0;padding-left:18px}
 .stamp{display:inline-block;border:4px solid var(--false);color:var(--false);font-family:"Black Han Sans",sans-serif;font-size:30px;padding:4px 14px;border-radius:8px;transform:rotate(-8deg);margin:10px 0}
 .stamp.okk{border-color:var(--true);color:var(--true)}
@@ -976,6 +980,30 @@ function wrongList(){
   });
   return out;
 }
+function feedbackHtml(){
+  const ad=adById(S.cur.ad), c=S.cur, good=[], sorry=[];
+  const nm = (ci,i) => `<b>${cardLabel(i)} ${KIND[ad.cards[ci].ic][0]} ${esc(cardTitle(ad.cards[ci]))}</b>`;
+  c.order.forEach((ci,i)=>{ const cd=ad.cards[ci], a=c.adopt[ci], j=jGet(ci)||{src:null,logic:null};
+    if (cd.t==='key') (a?good:sorry).push(a?`${nm(ci,i)}: 핵심 근거를 채택했어요. 틀린 문장을 밝히는 데 꼭 필요한 개념이에요.`
+                                         :`${nm(ci,i)}: 핵심 근거였는데 기각했어요. 오답노트에서 정리해요.`);
+    else if (cd.t==='sub') (a?good:sorry).push(a?`${nm(ci,i)}: 보조 근거까지 챙겼어요. 핵심 개념을 뒷받침해 줘요.`
+                                         :`${nm(ci,i)}: 믿을 만한 보조 근거였어요. 함께 쓰면 서술이 더 탄탄해져요.`);
+    else if (cd.t==='bad'||cd.t==='ai') (a?sorry:good).push(a?`${nm(ci,i)}: 믿기 어려운 근거를 채택했어요. 오답노트에서 정리해요.`
+                                         :`${nm(ci,i)}: 믿기 어려운 근거를 잘 걸러 냈어요. ${esc(WHY[cd.ic]||WHY.blog)}`);
+    else if (cd.t==='trap'){
+      if (j.src===false && j.logic===true) good.push(`${nm(ci,i)}: 출처는 약하지만 내용은 맞는 <b>함정 카드</b>를 정확히 알아봤어요. 이런 내용은 믿을 만한 출처로 한 번 더 확인하고 써요.`);
+      else if (a && j.src===true) sorry.push(`${nm(ci,i)}: 내용은 맞지만 출처가 약한 <b>함정 카드</b>예요. 출처를 믿을 만하다고 본 건 아쉬워요. 같은 내용을 교과서 같은 출처에서 확인해야 해요.`);
+      else if (j.logic===false) sorry.push(`${nm(ci,i)}: 출처는 약하지만 <b>내용은 맞는</b> 함정 카드였어요. 출처만 보고 내용까지 틀렸다고 판단하진 않았는지 돌아봐요.`);
+      else good.push(`${nm(ci,i)}: 출처가 약한 카드를 신중하게 다뤘어요. (사실 내용은 맞는 함정 카드였어요.)`);
+    }
+  });
+  const nk=ad.cards.filter(x=>x.t==='key').length, gk=c.order.filter(ci=>ad.cards[ci].t==='key'&&c.adopt[ci]).length;
+  const nb=ad.cards.filter(x=>x.t==='bad'||x.t==='ai').length, gb=c.order.filter(ci=>(ad.cards[ci].t==='bad'||ad.cards[ci].t==='ai')&&!c.adopt[ci]).length;
+  return `<div class="box fb"><b>🗂 근거 고르기 피드백</b>
+    <p class="small" style="margin:6px 0 0">핵심 근거 <b>${gk}/${nk}</b>장 채택 · 믿기 어려운 근거 <b>${gb}/${nb}</b>장 걸러 냄</p>
+    <div class="fbh good">👍 잘한 점</div>${good.length?good.map(t=>`<div class="fbi good">${t}</div>`).join(''):'<div class="small muted">다음엔 꼭 하나 찾아봐요!</div>'}
+    <div class="fbh sorry">🤔 아쉬운 점</div>${sorry.length?sorry.map(t=>`<div class="fbi sorry">${t}</div>`).join(''):'<div class="small muted">없어요. 완벽해요!</div>'}</div>`;
+}
 function saveWrong(ci,v){ S.cur.wrong=S.cur.wrong||{}; S.cur.wrong[ci]=v; save(); }
 function goRevise(){
   const c=S.cur, w=wrongList().filter(x=>((c.wrong||{})[x.ci]||'').trim().length<10);
@@ -991,6 +1019,7 @@ function renderModel(){
         <label class="f">내가 인용한 문장</label>${quotesHtml(fid,false)}
         <label class="f">내 서술</label><div class="mine">${esc(c.first[fid])}</div>
         <label class="f">모범답안</label><div class="model">${esc(ad.model[fid])}</div></div>`).join('')}
+    ${feedbackHtml()}
     <div class="box note"><b>📒 오답노트</b>
       ${wl.length?`<p class="small" style="margin:6px 0 0">근거 고르기에서 놓친 부분이 <b>${wl.length}곳</b> 있어요.${usedBad.length?` 서술에서 믿기 어려운 카드의 문장을 <b>${usedBad.length}개</b> 인용했어요.`:''}</p>`
         :'<p class="small" style="margin:6px 0 0">👏 믿기 어려운 근거는 모두 걸러 내고, 핵심 근거는 모두 채택했어요!</p>'}
@@ -1001,9 +1030,7 @@ function renderModel(){
         <div class="small" style="margin-top:4px">💡 ${esc(w.why)}</div>
         <label class="f">${w.ask}</label>
         <textarea style="min-height:60px" oninput="saveWrong(${w.ci},this.value)">${esc(c.wrong[w.ci]||'')}</textarea></div>`}).join('')}</div>
-    <div class="box"><b>카드 정체 공개</b>
-      <ul class="keylist">${c.order.map((ci,i)=>{const cd=ad.cards[ci]; const a=c.adopt[ci];
-        return `<li>${cardLabel(i)} ${KIND[cd.ic][0]} ${esc(cardTitle(cd))} → <b>${TNAME[cd.t]}</b> <span class="muted">(나: ${a?'채택':'기각'})</span></li>`}).join('')}</ul></div>
+
   </div>${bottom(`<button class="btn" onclick="goRevise()">내 서술 고쳐 쓰기</button>`, wl.length?'오답노트를 다 써야 넘어갈 수 있어요':'')}`;
 }
 
