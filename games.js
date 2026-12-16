@@ -20,4 +20,5 @@ const GAMES = [
   { file: "survive-bacteria.html", title: "살아남아라 세균", desc: "숙주 몸속에서 먹고 분열하고 진화하며 15세대까지 버텨 보는 세균 키우기.", by: "teacher", author: "선생님", tags: ["세균", "진화"], emoji: "🦠" },
   { file: "life-merge.html", title: "생명 머지 프로토타입", desc: "생물을 합치고 번식시켜 생태계를 완성하는 머지 게임.", by: "teacher", author: "선생님", tags: ["생태계"], emoji: "🌱" },
   { file: "quark-to-universe.html", title: "쿼크에서 우주까지", desc: "같은 단계끼리 합쳐 쿼크부터 우주까지 점점 더 큰 세계를 만들어요.", by: "teacher", author: "선생님", tags: ["자연의 구성"], emoji: "🌌" },
+  { file: "fencing.html", title: "펜싱 — 플뢰레 에페 사브르", desc: "세 가지 무기를 실제 규칙(우선권, 유효면) 그대로 겨루는 CPU 대전 펜싱.", by: "teacher", author: "선생님", tags: ["스포츠"], emoji: "🤺" },
 ];
