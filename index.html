@@ -60,8 +60,14 @@
   <footer>게임은 games 폴더에, 목록은 games.js에 있어요</footer>
 </div>
 
-<script src="games.js"></script>
 <script>
+  // games.js를 매번 새로 불러와서, 게임을 추가하면 바로 보이게 해요
+  const gs = document.createElement('script');
+  gs.src = 'games.js?t=' + Date.now();
+  gs.onload = start;
+  document.head.appendChild(gs);
+
+  function start() {
   const COLORS = ['#ffe3ea', '#e3f7f1', '#fff3c4', '#e6e4ff', '#ffe8d6', '#dff1ff'];
   let who = 'all', tag = null;
   const $ = id => document.getElementById(id);
@@ -112,6 +118,7 @@
   };
   $('q').oninput = render;
   render();
+  }
 </script>
 </body>
 </html>
