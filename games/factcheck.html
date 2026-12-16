@@ -84,6 +84,13 @@ button.sen{background:none;border:0;padding:0 1px;font:inherit;line-height:inher
 .seg.meta{font-size:13px;color:#444;background:#f6f4ee;border-bottom:0;margin-bottom:6px}
 .seg.hl{background:linear-gradient(transparent 8%,#fff09a 8%,#fff09a 92%,transparent 92%)}
 .tip{margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#fff6d6;border:1.5px solid #f0c94a;font-size:13px;line-height:1.55}
+.viewer .vt{font-weight:700;margin-bottom:6px}
+.vcard{margin-top:10px;padding:10px;background:#f8f7f3;border-radius:10px;font-size:13.5px;line-height:1.55}
+.vcard .vh{margin-bottom:4px}
+.vcard .vmeta{font-size:12px;color:#666;margin-bottom:6px}
+.vcard .vrow{padding:4px 6px;border-radius:6px;margin:2px 0}
+.vcard .vrow.hl{background:#fff09a}
+.vcard .vj{font-size:12.5px;margin-top:6px}
 .jsum{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.7}
 .jsum .c{display:inline-block;min-width:84px;font-weight:700;color:#444}
 .jsum .hlq{margin-top:4px;background:#fff6c4;border-radius:6px;padding:5px 8px;font-size:12.5px;line-height:1.5}
@@ -840,18 +847,39 @@ function togglePick(i){
 function renderPick(){
   const ad=adById(S.cur.ad), c=S.cur, n=falseIdx(ad).length;
   app.innerHTML = `${topbar('setStep(1)')}${stepbar(2)}
-  <div class="wrap"><p>이 광고에서 <b style="color:var(--false)">틀린 문장 ${n}개</b>를 눌러 밑줄을 그으세요.</p>${adHtml(ad,'pick')}</div>
+  <div class="wrap"><p>이 광고에서 <b style="color:var(--false)">틀린 문장 ${n}개</b>를 눌러 밑줄을 그으세요.</p>${adHtml(ad,'pick')}${viewerHtml()}</div>
   ${bottom(`<button class="btn" ${c.pick.length!==n?'disabled':''} onclick="setStep(3)">제출하고 정답 확인</button>`, `${c.pick.length}/${n}개 선택`)}`;
 }
 
 /* 4. 근거 서술 */
 function adoptedList(){ const c=S.cur; return c.order.map((ci,i)=>({ci,i})).filter(x=>c.adopt[x.ci]===true); }
-function cardSummary(ci, i, cd){
-  return `<div style="margin:8px 0;padding:8px;background:#f8f7f3;border-radius:8px"><b>${cardLabel(i)}</b> ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}
-    <div class="small" style="margin-top:4px;line-height:1.5">${esc(cardPlain(cd))}</div>
-    ${checksHtml(ci,cd)}
-    ${S.cur.memo[ci]?`<div class="small" style="margin-top:4px">📝 ${esc(S.cur.memo[ci])}</div>`:''}</div>`;
+/* 채택한 근거 보기: 칩으로 골라 펼친 카드만 보여 줌 */
+function cardRows(cd){
+  if (cd.chat) return cd.chat.map(m=>`${m[0]}: ${m[1]}`);
+  if (cd.ai) return cd.ai.map(t=>'AI: '+t);
+  return cd.lines;
 }
+function cardFull(ci, i){
+  const ad=adById(S.cur.ad), cd=ad.cards[ci], j=jGet(ci)||{src:null,logic:null,hl:[]};
+  return `<div class="vcard"><div class="vh">${cardLabel(i)} ${KIND[cd.ic][0]} <b>${esc(cardTitle(cd))}</b></div>
+    <div class="vmeta">${esc(segText(cd,'m'))}</div>
+    ${cd.t==='ai'?'<div class="vrow muted">나: (광고 캡처 이미지) 이거 맞아?</div>':''}
+    ${cardRows(cd).map((t,k)=>`<div class="vrow ${j.hl.includes(k)?'hl':''}">${j.hl.includes(k)?'🖍 ':''}${esc(t)}</div>`).join('')}
+    <div class="vj">출처·글쓴이 ${YN(j.src)} · 내용·논리 ${YN(j.logic)}</div>
+    ${S.cur.memo[ci]?`<div class="vj">📝 ${esc(S.cur.memo[ci])}</div>`:''}</div>`;
+}
+function viewerHtml(){
+  const c=S.cur, list=adoptedList(); c.view=(c.view||[]).filter(ci=>c.adopt[ci]===true);
+  return `<div class="box viewer"><div class="vt">📂 내가 채택한 근거 <span class="small muted">눌러서 내용 펼치기</span></div>
+    <div class="cite">${list.map(x=>`<button class="chip ${c.view.includes(x.ci)?'on':''}" onclick="toggleView(${x.ci})">${cardLabel(x.i)} ${KIND[adById(c.ad).cards[x.ci].ic][0]}</button>`).join('')}</div>
+    ${c.view.length?list.filter(x=>c.view.includes(x.ci)).map(x=>cardFull(x.ci,x.i)).join(''):''}</div>`;
+}
+function toggleView(ci){
+  const c=S.cur; c.view=c.view||[];
+  c.view = c.view.includes(ci) ? c.view.filter(x=>x!==ci) : [...c.view, ci];
+  save(); const y=window.scrollY; render(); window.scrollTo(0,y);
+}
+
 function renderWrite(){
   const ad=adById(S.cur.ad), c=S.cur, fids=falseIdx(ad);
   const hits = c.pick.filter(p=>fids.includes(p)).length;
@@ -861,11 +889,11 @@ function renderWrite(){
       <div class="score">${fids.length}곳 중 ${hits}곳을 찾았어요</div></div>
     ${adHtml(ad,'reveal')}
     <p class="small" style="margin-top:16px;line-height:1.6">빨간 밑줄 문장이 <b>왜 틀렸는지</b> 써 보세요. 채택한 카드 중 근거로 쓸 카드를 1장 이상 고르고, 카드의 개념을 이어서 결론을 끌어내요.</p>
+    ${viewerHtml()}
     ${fids.map(fid=>{ const cs=c.cite[fid]||[];
       return `<div class="box"><div class="qt">${esc(ad.s[fid].text)}</div>
-        <label class="f">인용할 근거 카드</label>
+        <label class="f">인용할 근거 카드 고르기</label>
         <div class="cite">${adoptedList().map(x=>`<button class="chip ${cs.includes(x.ci)?'on':''}" onclick="toggleCite(${fid},${x.ci})">${cardLabel(x.i)} ${KIND[ad.cards[x.ci].ic][0]}</button>`).join('')}</div>
-        <details class="small" style="margin-top:6px"><summary>채택한 카드와 내 판단 보기</summary>${adoptedList().map(x=>cardSummary(x.ci,x.i,ad.cards[x.ci])).join('')}</details>
         <label class="f">왜 틀렸을까?</label>
         <textarea oninput="saveText('first',${fid},this.value)" placeholder="카드 내용을 이어서: ~이므로 ~이다. 따라서 광고의 ~는 거짓이다.">${esc(c.first[fid]||'')}</textarea>
         <div class="count" id="n_${fid}">${(c.first[fid]||'').length}자</div></div>`;}).join('')}
@@ -908,6 +936,7 @@ function renderRevise(){
   const ad=adById(S.cur.ad), c=S.cur;
   app.innerHTML = `${topbar('setStep(4)')}${stepbar(5)}
   <div class="wrap"><p class="small">모범답안을 참고해 내 서술을 고쳐 써요. 그대로 베끼기보다 <b>빠진 연결 고리</b>를 채워 보세요.</p>
+    ${viewerHtml()}
     ${falseIdx(ad).map(fid=>`<div class="box"><div class="qt">${esc(ad.s[fid].text)}</div>
         <details class="small" style="margin-top:8px"><summary>모범답안 다시 보기</summary><div class="model" style="margin-top:6px">${esc(ad.model[fid])}</div></details>
         <label class="f">고쳐 쓴 서술</label>
