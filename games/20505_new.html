@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>SoliTCA - 카드로 TCA 회로 완성하기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --felt:#1f7a43; --felt2:#16613a; --felt-dark:#0f4a2b;
+    --red:#d8323f; --black:#23262b; --cream:#fffaf0; --gold:#ffd84d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
+  html,body{margin:0; height:100%; overflow:hidden; background:#0b3320; font-family:'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color:#fff;}
+  #app{position:relative; width:100%; max-width:440px; height:100dvh; margin:0 auto; overflow:hidden;
+    background: radial-gradient(ellipse at 50% 30%, #2a9455 0%, var(--felt) 45%, var(--felt2) 100%);}
+  .screen{position:absolute; inset:0; display:none; flex-direction:column;}
+  .screen.show{display:flex;}
+  button{font-family:inherit; cursor:pointer; border:none;}
+  .btn{background:var(--gold); color:#3a2a00; font-size:22px; padding:14px 34px; border-radius:18px;
+    border:3px solid #3a2a00; box-shadow:0 5px 0 #3a2a00; transition:transform .08s, box-shadow .08s;}
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 #3a2a00;}
+  .btn.sub{background:var(--cream); font-size:17px; padding:10px 24px;}
+
+  /* ---------- 타이틀 ---------- */
+  #title{align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center;}
+  .logo{font-size:56px; line-height:1; letter-spacing:1px; color:#fff;
+    text-shadow:0 4px 0 var(--felt-dark), 0 0 0 #000; -webkit-text-stroke:2px var(--felt-dark);}
+  .logo b{color:var(--gold);}
+  .tagline{font-size:18px; color:#e6ffe9; margin-top:-4px;}
+  .chain{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; background:rgba(0,0,0,.22);
+    padding:10px 10px; border-radius:16px; max-width:360px;}
+  .chain span.n{background:var(--cream); color:var(--black); border-radius:8px; padding:4px 7px; font-size:14px;}
+  .chain span.n.r{color:var(--red);}
+  .chain span.a{color:var(--gold); font-size:14px;}
+  .title-btns{display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:6px;}
+
+  /* ---------- 모달 ---------- */
+  .modal{position:absolute; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:5000; padding:20px;}
+  .modal.show{display:flex;}
+  .panel{background:var(--cream); color:#2b2b2b; border-radius:20px; padding:20px 20px 18px; max-width:380px; width:100%;
+    border:3px solid var(--felt-dark); max-height:88dvh; overflow:auto;}
+  .panel h2{margin:0 0 10px; color:var(--felt-dark); font-size:24px; font-weight:normal;}
+  .panel ol, .panel ul{padding-left:20px; margin:6px 0; line-height:1.55; font-size:15.5px;}
+  .panel .center{text-align:center; margin-top:12px;}
+  .panel .note{font-size:13.5px; color:#6b5d3d; line-height:1.5; background:#f3ead2; border-radius:10px; padding:8px 10px; margin-top:8px;}
+
+  /* ---------- 플레이 ---------- */
+  #play{touch-action:none;}
+  .hud{height:46px; display:flex; align-items:center; justify-content:space-between; padding:0 8px; background:rgba(0,0,0,.25); flex-shrink:0;}
+  .hud .stats{display:flex; gap:9px; font-size:14px;}
+  .hud .stats span em{font-style:normal; color:var(--gold);}
+  .hud .tools{display:flex; gap:6px;}
+  .hud .tools button{background:rgba(255,255,255,.16); color:#fff; font-size:13px; padding:6px 8px; border-radius:10px;}
+  .hud .tools button#hintBtn{background:var(--gold); color:#3a2a00;}
+  .hud .tools button:active{background:rgba(255,255,255,.3);}
+  #board{position:relative; flex:1; overflow:hidden; isolation:isolate; z-index:0;}
+  .slot{position:absolute; border:2px dashed rgba(255,255,255,.35); border-radius:9px; display:flex; align-items:center; justify-content:center;
+    color:rgba(255,255,255,.45); font-size:11px; text-align:center; line-height:1.2;}
+  .slot.stock{border-style:solid; cursor:pointer;}
+  .slot svg{opacity:.5}
+  .card{position:absolute; border-radius:9px; transition:left .18s ease, top .18s ease; will-change:left,top;}
+  .card.dragging{transition:none; z-index:1000 !important; filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));}
+  .card.shake{animation:shake .35s;}
+  .card.glow .face{box-shadow:0 0 0 3px var(--gold), 0 2px 3px rgba(0,0,0,.35);}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+  .face, .back{position:absolute; inset:0; border-radius:9px; box-shadow:0 2px 3px rgba(0,0,0,.35);}
+  .face{background:#fffdf7; border:1.5px solid #c9c2ad; display:flex; flex-direction:column; align-items:center; overflow:hidden;}
+  .face .nm{width:100%; text-align:center; white-space:nowrap; letter-spacing:-0.6px; padding-top:3px; line-height:1;}
+  .face.red{color:var(--red);} .face.black{color:var(--black);}
+  .face .art{flex:1; display:flex; align-items:center; justify-content:center; width:100%;}
+  .face .suit-corner{position:absolute; left:3px; bottom:3px;}
+  .face .cc{position:absolute; right:4px; bottom:2px; font-size:11px; opacity:.85;}
+  .back{background:#2e5e8c; border:2px solid #fff; overflow:hidden;}
+  .back svg{width:100%; height:100%; display:block;}
+
+  #mascotBar{height:96px; flex-shrink:0; display:flex; align-items:flex-end; gap:6px; padding:0 8px 8px;}
+  #mascotBar .m{width:74px; height:74px; flex-shrink:0;}
+  .bubble{position:relative; flex:1; background:var(--cream); color:#2b2b2b; border-radius:16px; padding:9px 12px; font-size:15px; line-height:1.35;
+    min-height:54px; margin-bottom:10px; border:2px solid var(--felt-dark); display:flex; align-items:center;}
+  .bubble::before{content:''; position:absolute; left:-10px; bottom:14px; border:8px solid transparent; border-right-color:var(--felt-dark);}
+  .bubble.pop{animation:pop .25s;}
+  .bubble.bad{background:#ffe3e3;}
+  .bubble b{color:var(--red); font-weight:normal;}
+  .bubble i{font-style:normal; color:#1a7a3e;}
+  @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+  .floater{position:absolute; z-index:2000; pointer-events:none; font-size:15px; color:#fff; background:rgba(0,0,0,.55); padding:3px 8px; border-radius:10px;
+    animation:floatUp 1.1s forwards;}
+  @keyframes floatUp{0%{opacity:0; transform:translateY(6px)}20%{opacity:1}100%{opacity:0; transform:translateY(-38px)}}
+
+  /* ---------- 결과 ---------- */
+  #result{align-items:center; justify-content:flex-start; padding:22px 18px; gap:10px; overflow:auto; text-align:center;}
+  #result h1{margin:4px 0 0; font-weight:normal; font-size:36px; color:var(--gold); text-shadow:0 3px 0 var(--felt-dark);}
+  .scorebox{background:rgba(0,0,0,.25); border-radius:16px; padding:10px 16px; width:100%; max-width:360px;}
+  .bigscore{font-size:46px; color:#fff; line-height:1.1;}
+  .statrow{display:flex; justify-content:space-around; font-size:16px; color:#dfffe6; margin-top:4px;}
+  .cyclebox{background:var(--cream); border-radius:16px; padding:8px; width:100%; max-width:360px; border:3px solid var(--felt-dark);}
+  .cyclebox svg{width:100%; height:auto; display:block;}
+  .resnote{font-size:13.5px; color:#2b2b2b; line-height:1.5; text-align:left; padding:2px 8px 4px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SVG 정의 (문양, 캐릭터) -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="s0" viewBox="0 0 20 20"><path d="M10 1 L18 10 L10 19 L2 10 Z" fill="currentColor"/></symbol>
+      <symbol id="s1" viewBox="0 0 20 20"><path d="M10 18 C4 13 1 10 1 6.3 C1 3.5 3.2 1.5 5.7 1.5 C7.6 1.5 9.2 2.6 10 4.2 C10.8 2.6 12.4 1.5 14.3 1.5 C16.8 1.5 19 3.5 19 6.3 C19 10 16 13 10 18 Z" fill="currentColor"/></symbol>
+      <symbol id="s2" viewBox="0 0 20 20"><circle cx="10" cy="5.6" r="4.3" fill="currentColor"/><circle cx="5.2" cy="11" r="4.3" fill="currentColor"/><circle cx="14.8" cy="11" r="4.3" fill="currentColor"/><path d="M9 11 L11 11 L12.5 19 L7.5 19 Z" fill="currentColor"/></symbol>
+      <symbol id="s3" viewBox="0 0 20 20"><path d="M10 1 C13 5 18.5 8 18.5 12 C18.5 14.6 16.6 16.2 14.4 16.2 C12.9 16.2 11.7 15.5 11 14.4 L12.3 19 L7.7 19 L9 14.4 C8.3 15.5 7.1 16.2 5.6 16.2 C3.4 16.2 1.5 14.6 1.5 12 C1.5 8 7 5 10 1 Z" fill="currentColor"/></symbol>
+      <!-- 마이토콘드리아 캐릭터 -->
+      <symbol id="mito" viewBox="0 0 120 120">
+        <ellipse cx="60" cy="108" rx="34" ry="6" fill="rgba(0,0,0,.18)"/>
+        <g transform="rotate(-12 60 62)">
+          <ellipse cx="60" cy="62" rx="50" ry="34" fill="#ff9e7a" stroke="#7a2e1a" stroke-width="4"/>
+          <ellipse cx="60" cy="62" rx="40" ry="25" fill="#ffd0b8"/>
+          <path d="M26 62 C32 44 36 80 43 60 C50 40 53 84 60 60 C67 38 71 84 78 60 C84 42 88 78 94 62" fill="none" stroke="#e46d4c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <ellipse cx="46" cy="46" rx="7" ry="8" fill="#fff" stroke="#3a1c10" stroke-width="2.5"/>
+        <ellipse cx="74" cy="41" rx="7" ry="8" fill="#fff" stroke="#3a1c10" stroke-width="2.5"/>
+        <circle cx="47.5" cy="47.5" r="3.6" fill="#3a1c10"/><circle cx="75.5" cy="42.5" r="3.6" fill="#3a1c10"/>
+        <circle cx="48.8" cy="46" r="1.2" fill="#fff"/><circle cx="76.8" cy="41" r="1.2" fill="#fff"/>
+        <ellipse cx="37" cy="58" rx="6" ry="3.5" fill="#ff6f8a" opacity=".6"/>
+        <ellipse cx="86" cy="51" rx="6" ry="3.5" fill="#ff6f8a" opacity=".6"/>
+        <path d="M55 55 Q61 61 67 53" fill="none" stroke="#3a1c10" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- 타이틀 화면 -->
+  <section id="title" class="screen show">
+    <svg width="150" height="150"><use href="#mito"/></svg>
+    <div class="logo">Soli<b>TCA</b></div>
+    <div class="tagline">카드로 TCA 회로 완성하기</div>
+    <div class="chain">
+      <span class="n r">피루브산</span><span class="a">▶</span>
+      <span class="n">아세틸 CoA</span><span class="a">▶</span>
+      <span class="n r">시트르산</span><span class="a">▶</span>
+      <span class="n">C5</span><span class="a">▶</span>
+      <span class="n r">C4</span><span class="a">▶</span>
+      <span class="n">옥살아세트산</span>
+    </div>
+    <div class="title-btns">
+      <button class="btn" id="startBtn">시작하기</button>
+      <button class="btn sub" id="rulesBtn">규칙 보기</button>
+    </div>
+  </section>
+
+  <!-- 플레이 화면 -->
+  <section id="play" class="screen">
+    <div class="hud">
+      <div class="stats">
+        <span>⏱ <em id="tTime">0:00</em></span>
+        <span>이동 <em id="tMoves">0</em></span>
+        <span>점수 <em id="tScore">0</em></span>
+      </div>
+      <div class="tools">
+        <button id="undoBtn">되돌리기</button>
+        <button id="hintBtn">힌트</button>
+        <button id="helpBtn">규칙</button>
+        <button id="quitBtn">그만</button>
+      </div>
+    </div>
+    <div id="board"></div>
+    <div id="mascotBar">
+      <svg class="m"><use href="#mito"/></svg>
+      <div class="bubble" id="bubble"><span>안녕!</span></div>
+    </div>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section id="result" class="screen">
+    <h1 id="resTitle">회로 완성!</h1>
+    <div class="scorebox">
+      <div style="font-size:15px; color:#dfffe6">최종 점수</div>
+      <div class="bigscore" id="resScore">0</div>
+      <div class="statrow">
+        <span>⏱ <span id="resTime">0:00</span></span>
+        <span>이동 <span id="resMoves">0</span></span>
+        <span>회로 <span id="resCycles">0</span>/4</span>
+      </div>
+    </div>
+    <div class="cyclebox">
+      <svg id="cycleSvg" viewBox="0 0 320 362"></svg>
+      <div class="resnote">
+        · 피루브산 → 아세틸 CoA는 TCA 회로에 들어가기 전 단계(<b style="font-weight:normal;color:#1a7a3e">피루브산 산화</b>)예요.<br>
+        · TCA 회로에서는 아세틸 CoA와 옥살아세트산이 결합해 시트르산이 되고, 탈탄산(CO₂ 방출)을 거쳐 C5, C4가 된 뒤 옥살아세트산이 다시 만들어져요.
+      </div>
+    </div>
+    <button class="btn" id="againBtn">다시하기</button>
+    <button class="btn sub" id="homeBtn">처음으로</button>
+  </section>
+
+  <!-- 규칙 모달 -->
+  <div class="modal" id="rulesModal">
+    <div class="panel">
+      <h2>SoliTCA 규칙</h2>
+      <ol>
+        <li>카드는 <b>피루브산 → 아세틸 CoA → 시트르산 → C5 → C4 → 옥살아세트산</b> 순서예요.</li>
+        <li>아래 5개 열에서는 <span style="color:var(--red)">빨강</span>과 검정을 번갈아 가며 순서대로 쌓아요. (예: 빨강 피루브산 위에 검정 아세틸 CoA)</li>
+        <li>뒷면 카드가 맨 위로 드러나면 자동으로 앞면이 돼요.</li>
+        <li>빈 열에는 <b>피루브산으로 시작하는 묶음</b>만 놓을 수 있어요.</li>
+        <li>왼쪽 위 카드 더미를 탭하면 한 장씩 뒤집혀요. 다 쓰면 다시 탭해서 처음부터!</li>
+        <li>오른쪽 위 <b>완성 칸 4개</b>에는 같은 문양끼리 피루브산부터 옥살아세트산까지 모아요. 4칸을 모두 채우면 승리!</li>
+        <li>카드는 <b>드래그</b>해서 옮기고, <b>탭</b>하면 갈 수 있는 곳으로 자동으로 이동해요.</li>
+        <li>모든 판은 <b>깰 수 있는 판</b>으로만 나와요. 막히면 <b>힌트</b>(점수 -3)를 눌러 보세요. 더 이상 깰 수 없는 상태가 되면 알려 줘요.</li>
+      </ol>
+      <div class="note">카드 가운데 동그라미 개수 = 탄소(C) 수예요. 피루브산 3C → 아세틸 CoA 2C → 시트르산 6C → C5 → C4 → 옥살아세트산 4C</div>
+      <div class="center"><button class="btn sub" id="closeRules">알겠어요!</button></div>
+    </div>
+  </div>
+
+  <!-- 막힘 안내 -->
+  <div class="modal" id="stuckModal">
+    <div class="panel" style="text-align:center">
+      <h2 id="stuckTitle">더 이상 옮길 카드가 없어요</h2>
+      <p id="stuckText" style="margin:6px 0 14px; font-size:15.5px; line-height:1.5"></p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap">
+        <button class="btn sub" id="stuckUndo">되돌리기</button>
+        <button class="btn sub" id="stuckGoOn">계속 보기</button>
+        <button class="btn sub" id="stuckNew">새 게임</button>
+        <button class="btn sub" id="stuckEnd" style="background:#ffd0d0">결과 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 그만하기 확인 -->
+  <div class="modal" id="quitModal">
+    <div class="panel" style="text-align:center">
+      <h2>그만할까요?</h2>
+      <p style="margin:6px 0 14px; font-size:16px">지금까지의 점수로 결과를 보여 줄게요.</p>
+      <div style="display:flex; gap:10px; justify-content:center">
+        <button class="btn sub" id="quitNo">계속하기</button>
+        <button class="btn sub" id="quitYes" style="background:#ffd0d0">결과 보기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------------- 데이터 ----------------
+  const NAMES = ['피루브산', '아세틸 CoA', '시트르산', 'C5', 'C4', '옥살아세트산'];
+  const CARBON = [3, 2, 6, 5, 4, 4];
+  const SUIT_RED = [true, true, false, false]; // 0 다이아 1 하트 2 클로버 3 스페이드
+  const PLACE_MSG = [
+    '피루브산(3C)이 <i>마이토콘드리아 기질</i>로 들어왔어요!',
+    '피루브산 산화! 피루브산(3C)에서 <b>CO₂</b>가 빠지고 NADH가 생기며 <i>아세틸 CoA(2C)</i>가 돼요.',
+    '아세틸 CoA(2C) + 옥살아세트산(4C) → <i>시트르산(6C)</i>! TCA 회로 시작!',
+    '시트르산(6C) → <i>C5</i>! <b>CO₂</b> 방출, NADH 생성!',
+    'C5 → <i>C4</i>! <b>CO₂</b> 한 번 더 방출, NADH·ATP 생성!',
+    'C4 → <i>옥살아세트산(4C)</i> 재생! FADH₂·NADH 생성. 이제 다시 아세틸 CoA와 결합할 수 있어요.'
+  ];
+
+  // ---------------- 상태 ----------------
+  let S = null;           // 게임 상태
+  let history = [];
+  let timerId = null;
+  let stuckTimer = null;
+  const $ = id => document.getElementById(id);
+  const board = $('board');
+  const cardEls = {};
+  let L = {};             // 레이아웃
+
+  // ---------------- 해답 탐색기 ----------------
+  // 더미는 한 장씩 넘기고 무한히 다시 쓸 수 있으므로, 더미·버린 카드는 '언제든 꺼낼 수 있는 카드 묶음'으로 본다.
+  // tab: 열마다 카드 id 배열(뒷면은 ~id), pool: 더미+버린 카드, f: 문양별 완성 칸 맨 위 단계(-1=비어 있음)
+  // 결과: true(깰 수 있음) / false(어떻게 해도 못 깸) / null(탐색 한도 초과, 모름)
+  function solve(tab0, pool0, f0, limit){
+    const red = id => Math.floor(id/6) < 2, rk = id => id%6, st = id => Math.floor(id/6);
+    const seen = new Set(); let nodes = 0;
+    const canTab = (id, col) => { if (!col.length) return rk(id) === 0; const t = col[col.length-1]; return t >= 0 && rk(t) === rk(id)-1 && red(t) !== red(id); };
+    const flip = t => t.map(c => (c.length && c[c.length-1] < 0) ? c.slice(0,-1).concat([~c[c.length-1]]) : c);
+    function dfs(t, pool, f){
+      if (f[0]===5 && f[1]===5 && f[2]===5 && f[3]===5) return true;
+      if (++nodes > limit) return null;
+      const k = t.map(c => c.join(',')).sort().join('|') + '#' + pool.slice().sort((a,b)=>a-b).join(',') + '#' + f.join(',');
+      if (seen.has(k)) return false;
+      seen.add(k);
+      let unknown = false;
+      const go = r => { if (r === true) return true; if (r === null) unknown = true; return false; };
+      for (let c=0; c<5; c++){ const col = t[c]; if (!col.length) continue; const id = col[col.length-1];
+        if (id >= 0 && f[st(id)] === rk(id)-1){ const t2 = t.slice(); t2[c] = col.slice(0,-1); const f2 = f.slice(); f2[st(id)]++; if (go(dfs(flip(t2), pool, f2))) return true; } }
+      for (let i=0; i<pool.length; i++){ const id = pool[i];
+        if (f[st(id)] === rk(id)-1){ const f2 = f.slice(); f2[st(id)]++; const p2 = pool.slice(); p2.splice(i,1); if (go(dfs(t, p2, f2))) return true; } }
+      for (let c=0; c<5; c++){ const col = t[c];
+        for (let i=0; i<col.length; i++){ if (col[i] < 0) continue;
+          let ok = true; for (let j=i+1; j<col.length; j++) if (!(rk(col[j]) === rk(col[j-1])+1 && red(col[j]) !== red(col[j-1]))){ ok = false; break; }
+          if (!ok) continue;
+          for (let d=0; d<5; d++){ if (d === c || (i === 0 && !t[d].length)) continue;
+            if (canTab(col[i], t[d])){ const t2 = t.slice(); t2[c] = col.slice(0,i); t2[d] = t[d].concat(col.slice(i)); if (go(dfs(flip(t2), pool, f))) return true; } } } }
+      for (let i=0; i<pool.length; i++){ const id = pool[i];
+        for (let d=0; d<5; d++) if (canTab(id, t[d])){ const t2 = t.slice(); t2[d] = t[d].concat([id]); const p2 = pool.slice(); p2.splice(i,1); if (go(dfs(t2, p2, f))) return true; if (rk(id) === 0) break; } }
+      for (let s=0; s<4; s++){ if (f[s] < 1) continue; const id = s*6 + f[s]; // 완성 칸 → 열로 되돌리기
+        for (let d=0; d<5; d++) if (t[d].length && canTab(id, t[d])){ const t2 = t.slice(); t2[d] = t[d].concat([id]); const f2 = f.slice(); f2[s]--; if (go(dfs(t2, pool, f2))) return true; } }
+      if (unknown){ seen.delete(k); return null; }
+      return false;
+    }
+    return dfs(tab0, pool0, f0);
+  }
+  function solveState(limit){
+    const tab = S.tab.map(p => p.map(id => S.cards[id].up ? id : ~id));
+    const f = [-1,-1,-1,-1];
+    S.found.forEach(p => { if (p.length){ const c = S.cards[top(p)]; f[c.suit] = c.rank; } });
+    return solve(tab, S.stock.concat(S.waste), f, limit);
+  }
+
+  // 깰 수 있는 판만 나눠 준다
+  function newDeck(){
+    let best = null;
+    for (let tries=0; tries<400; tries++){
+      const ids = [...Array(24).keys()];
+      for (let i=ids.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [ids[i],ids[j]] = [ids[j],ids[i]]; }
+      best = ids;
+      const tab = []; let k = 0;
+      for (let c=0; c<5; c++){ const col = []; for (let i=0; i<=c; i++){ col.push(i === c ? ids[k] : ~ids[k]); k++; } tab.push(col); }
+      if (solve(tab, ids.slice(k), [-1,-1,-1,-1], 3000) === true) break;
+    }
+    return best.map(id => ({id, suit:Math.floor(id/6), rank:id%6, up:false}));
+  }
+
+  function newGame(){
+    const deck = newDeck();
+    const cards = {};
+    deck.forEach(c => cards[c.id] = c);
+    const tab = [[],[],[],[],[]];
+    let k = 0;
+    for (let col=0; col<5; col++){
+      for (let i=0; i<=col; i++){ tab[col].push(deck[k].id); k++; }
+      cards[tab[col][tab[col].length-1]].up = true;
+    }
+    const stock = deck.slice(k).map(c => c.id);
+    S = {cards, tab, stock, waste:[], found:[[],[],[],[]], score:0, moves:0, start:Date.now(), elapsed:0, cyclesDone:0};
+    history = [];
+    clearTimeout(stuckTimer);
+    buildCards();
+    layout();
+    render();
+    say('안녕! 나는 마이토콘드리아야. <i>피루브산</i>부터 순서대로 쌓아서 TCA 회로를 돌려 보자!');
+    clearInterval(timerId);
+    timerId = setInterval(tick, 1000);
+    tick();
+  }
+
+  function snapshot(){
+    clearTimeout(stuckTimer);
+    history.push(JSON.stringify({cards:S.cards, tab:S.tab, stock:S.stock, waste:S.waste, found:S.found, score:S.score, moves:S.moves, cyclesDone:S.cyclesDone}));
+    if (history.length > 200) history.shift();
+  }
+  function undo(){
+    if (!history.length){ say('더 되돌릴 수 없어요.'); return; }
+    clearTimeout(stuckTimer);
+    const h = JSON.parse(history.pop());
+    Object.assign(S, h);
+    S.ignoreDead = false;
+    S.score = Math.max(0, S.score - 2);
+    render();
+    say('한 수 되돌렸어요. (점수 -2)');
+  }
+
+  const isRed = id => SUIT_RED[S.cards[id].suit];
+  const top = arr => arr[arr.length-1];
+
+  // ---------------- 규칙 ----------------
+  function canStackOn(moverId, targetId){
+    const m = S.cards[moverId], t = S.cards[targetId];
+    return t.up && t.rank === m.rank - 1 && isRed(moverId) !== isRed(targetId);
+  }
+  function tableauReason(moverId, col){
+    const pile = S.tab[col];
+    const m = S.cards[moverId];
+    if (!pile.length) return m.rank === 0 ? null : '빈 열에는 <b>피루브산</b>으로 시작하는 묶음만 놓을 수 있어요!';
+    const t = S.cards[top(pile)];
+    if (t.rank === 5) return '옥살아세트산은 회로의 마지막이에요. 다음은 <i>아세틸 CoA와 결합</i>해서 시트르산이 되니, 새 <b>피루브산</b> 줄을 만들어 봐요!';
+    if (t.rank !== m.rank - 1) return `${NAMES[t.rank]} 다음은 <b>${NAMES[t.rank+1]}</b>예요!`;
+    if (isRed(moverId) === isRed(top(pile))) return '같은 색끼리는 놓을 수 없어요. <b>빨강·검정을 번갈아</b> 쌓아요!';
+    return null;
+  }
+  function foundReason(moverId, f){
+    const pile = S.found[f];
+    const m = S.cards[moverId];
+    if (!pile.length) return m.rank === 0 ? null : '완성 칸은 <b>피루브산</b>부터 시작해요!';
+    const t = S.cards[top(pile)];
+    if (t.suit !== m.suit) return '완성 칸에는 <b>같은 문양</b>끼리만 모아요!';
+    if (t.rank !== m.rank - 1) return t.rank === 5 ? '이 칸은 이미 회로 완성!' : `${NAMES[t.rank]} 다음은 <b>${NAMES[t.rank+1]}</b>예요!`;
+    return null;
+  }
+
+  // 카드 위치 찾기
+  function locate(id){
+    for (let c=0; c<5; c++){ const i = S.tab[c].indexOf(id); if (i>=0) return {type:'tab', idx:c, pos:i}; }
+    let i = S.waste.indexOf(id); if (i>=0) return {type:'waste', pos:i};
+    for (let f=0; f<4; f++){ i = S.found[f].indexOf(id); if (i>=0) return {type:'found', idx:f, pos:i}; }
+    i = S.stock.indexOf(id); if (i>=0) return {type:'stock', pos:i};
+    return null;
+  }
+  // 이 카드부터 끌 수 있는 묶음
+  function movableGroup(id){
+    const loc = locate(id);
+    if (!loc) return null;
+    if (loc.type === 'tab'){
+      const pile = S.tab[loc.idx];
+      if (!S.cards[id].up) return null;
+      const grp = pile.slice(loc.pos);
+      for (let i=1; i<grp.length; i++) if (!canStackOn(grp[i], grp[i-1])) return null;
+      return {loc, grp};
+    }
+    if (loc.type === 'waste' && loc.pos === S.waste.length-1) return {loc, grp:[id]};
+    if (loc.type === 'found' && loc.pos === S.found[loc.idx].length-1) return {loc, grp:[id]};
+    return null;
+  }
+  function removeGroup(loc, n){
+    if (loc.type === 'tab') S.tab[loc.idx].splice(-n);
+    else if (loc.type === 'waste') S.waste.pop();
+    else if (loc.type === 'found') S.found[loc.idx].pop();
+  }
+  function flipTops(){
+    let flipped = 0;
+    S.tab.forEach(p => { if (p.length && !S.cards[top(p)].up){ S.cards[top(p)].up = true; flipped++; } });
+    return flipped;
+  }
+
+  // 이동 실행
+  function doMove(g, dest){ // dest: {type:'tab'|'found', idx}
+    snapshot();
+    removeGroup(g.loc, g.grp.length);
+    const lead = g.grp[0];
+    let gained = 0;
+    if (dest.type === 'tab'){
+      S.tab[dest.idx].push(...g.grp);
+      if (g.loc.type === 'waste') gained += 5;
+      if (g.loc.type === 'found') gained -= 10;
+    } else {
+      S.found[dest.idx].push(lead);
+      gained += 10;
+    }
+    const flipped = flipTops();
+    gained += flipped * 5;
+    S.score = Math.max(0, S.score + gained);
+    S.moves++;
+    let msg = PLACE_MSG[S.cards[lead].rank];
+    if (dest.type === 'found' && S.cards[lead].rank === 5){
+      S.cyclesDone = S.found.filter(p => p.length === 6).length;
+      S.score += 30;
+      msg = `🎉 TCA 회로 1바퀴 완성! (${S.cyclesDone}/4) 옥살아세트산이 재생되어 회로가 다시 돌 수 있어요!`;
+      setTimeout(() => cycleBurst(dest.idx), 150);
+    }
+    if (flipped) msg += ' (카드 뒤집기 +5)';
+    say(msg);
+    render();
+    const el = cardEls[lead];
+    if (gained > 0) floater(`+${gained}`, parseFloat(el.style.left)+L.w/2, parseFloat(el.style.top));
+    if (S.found.every(p => p.length === 6)) setTimeout(win, 700);
+    else checkStuck();
+  }
+
+  function tryAutoMove(g){
+    const lead = g.grp[0];
+    // 1) 한 장이면 완성 칸 먼저
+    if (g.grp.length === 1 && g.loc.type !== 'found'){
+      for (let f=0; f<4; f++) if (!foundReason(lead, f) && (S.found[f].length || true)){
+        // 빈 칸에 피루브산은 첫 빈칸 하나에만
+        doMove(g, {type:'found', idx:f}); return true;
+      }
+    }
+    // 2) 열로 (비어 있지 않은 열 먼저)
+    const order = [0,1,2,3,4].filter(c => S.tab[c].length).concat([0,1,2,3,4].filter(c => !S.tab[c].length));
+    for (const c of order){
+      if (g.loc.type === 'tab' && g.loc.idx === c) continue;
+      if (g.loc.type === 'tab' && g.loc.pos === 0 && !S.tab[c].length) continue; // 빈 열→빈 열 의미없음
+      if (!tableauReason(lead, c)){ doMove(g, {type:'tab', idx:c}); return true; }
+    }
+    return false;
+  }
+
+  function drawStock(){
+    snapshot();
+    if (S.stock.length){
+      const id = S.stock.pop();
+      S.cards[id].up = true;
+      S.waste.push(id);
+      say(`더미에서 <i>${NAMES[S.cards[id].rank]}</i>${S.cards[id].rank===0?'':' ('+CARBON[S.cards[id].rank]+'C)'} 카드가 나왔어요.`);
+    } else if (S.waste.length){
+      while (S.waste.length){ const id = S.waste.pop(); S.cards[id].up = false; S.stock.push(id); }
+      S.score = Math.max(0, S.score - 5);
+      say('더미를 처음부터 다시 넘겨요. (점수 -5)');
+    } else { history.pop(); return; }
+    render();
+    checkStuck();
+  }
+
+  // ---------------- 레이아웃 & 렌더 ----------------
+  function layout(){
+    const W = board.clientWidth, H = board.clientHeight;
+    const gap = 5;
+    const w = Math.floor((W - gap*7) / 6);
+    const h = Math.round(w * 1.42);
+    L = {W, H, gap, w, h};
+    L.topY = 10;
+    L.slotX = i => gap + i*(w+gap);
+    L.tabY = L.topY + h + 16;
+    L.colX = c => gap + c * ((W - gap*2 - w) / 4);
+    // 슬롯 그리기
+    board.querySelectorAll('.slot').forEach(e => e.remove());
+    const mk = (x, y, cls, html) => { const d = document.createElement('div'); d.className = 'slot '+cls; Object.assign(d.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px'}); d.innerHTML = html; board.appendChild(d); return d; };
+    const st = mk(L.slotX(0), L.topY, 'stock', '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M3 4v6h6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    st.addEventListener('pointerdown', e => { e.preventDefault(); drawStock(); });
+    mk(L.slotX(1), L.topY, 'waste', '');
+    for (let f=0; f<4; f++) mk(L.slotX(2+f), L.topY, 'found', '완성<br>칸');
+    for (let c=0; c<5; c++) mk(L.colX(c), L.tabY, 'tabslot', '피루브산<br>부터');
+    // 카드 크기
+    Object.values(cardEls).forEach(el => { el.style.width = w+'px'; el.style.height = h+'px'; });
+    Object.keys(cardEls).forEach(id => fillCard(+id));
+  }
+
+  function moleculeSVG(rank, color, size){
+    const n = CARBON[rank];
+    // 탄소 사슬: 원 n개를 지그재그로
+    const r = size*0.11;
+    const pts = [];
+    if (n === 6){ // 6C: 두 줄
+      for (let i=0;i<3;i++) pts.push([size*0.27 + i*size*0.23, size*0.36]);
+      for (let i=0;i<3;i++) pts.push([size*0.27 + i*size*0.23, size*0.62]);
+    } else {
+      const span = size*0.68, x0 = (size - span*(n-1)/Math.max(3,n-1))/2;
+      for (let i=0;i<n;i++) pts.push([ (n===1?size/2: x0 + i*span/Math.max(3,n-1)), size*(i%2? 0.56:0.42) ]);
+    }
+    let s = `<svg width="${size}" height="${size*0.85}" viewBox="0 0 ${size} ${size*0.85}">`;
+    for (let i=1;i<pts.length;i++){
+      if (n===6 && i===3) continue;
+      s += `<line x1="${pts[i-1][0]}" y1="${pts[i-1][1]}" x2="${pts[i][0]}" y2="${pts[i][1]}" stroke="${color}" stroke-width="${r*0.55}" stroke-linecap="round"/>`;
+    }
+    if (n===6) s += `<line x1="${pts[0][0]}" y1="${pts[0][1]}" x2="${pts[3][0]}" y2="${pts[3][1]}" stroke="${color}" stroke-width="${r*0.55}"/><line x1="${pts[2][0]}" y1="${pts[2][1]}" x2="${pts[5][0]}" y2="${pts[5][1]}" stroke="${color}" stroke-width="${r*0.55}"/>`;
+    if (rank === 1){ // 조효소 A 꼬리
+      const p = pts[pts.length-1];
+      s += `<line x1="${p[0]}" y1="${p[1]}" x2="${p[0]+r*1.6}" y2="${p[1]-r*0.3}" stroke="#8a7a50" stroke-width="${r*0.5}"/>`;
+      s += `<rect x="${p[0]+r*1.4}" y="${p[1]-r*1.4}" width="${r*3.6}" height="${r*2.2}" rx="${r*0.7}" fill="#f2d98a" stroke="#8a7a50" stroke-width="1"/>`;
+      s += `<text x="${p[0]+r*3.2}" y="${p[1]+r*0.15}" font-size="${r*1.15}" text-anchor="middle" fill="#5b4a1c" font-family="Jua, sans-serif">CoA</text>`;
+    }
+    pts.forEach((p,i) => {
+      s += `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${color}"/>`;
+      if (i===0){ // 귀여운 눈
+        s += `<circle cx="${p[0]-r*0.35}" cy="${p[1]-r*0.1}" r="${r*0.22}" fill="#fff"/><circle cx="${p[0]+r*0.35}" cy="${p[1]-r*0.1}" r="${r*0.22}" fill="#fff"/>`;
+        s += `<path d="M${p[0]-r*0.3} ${p[1]+r*0.35} Q${p[0]} ${p[1]+r*0.6} ${p[0]+r*0.3} ${p[1]+r*0.35}" stroke="#fff" stroke-width="${r*0.14}" fill="none" stroke-linecap="round"/>`;
+      }
+    });
+    return s + '</svg>';
+  }
+
+  function backSVG(){
+    return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice">
+      <rect width="60" height="84" fill="#2e5e8c"/>
+      <g opacity=".22" fill="#fff">${[...Array(12)].map((_,i)=>`<circle cx="${(i%3)*24+6}" cy="${Math.floor(i/3)*24+6}" r="3"/>`).join('')}</g>
+      <rect x="4" y="4" width="52" height="76" rx="6" fill="none" stroke="#9cc4ea" stroke-width="1.5"/>
+      <g transform="translate(30 42) rotate(-20)">
+        <ellipse rx="17" ry="11" fill="#ff9e7a" stroke="#7a2e1a" stroke-width="1.6"/>
+        <path d="M-11 0 C-9 -6 -7 6 -4 0 C-1 -6 1 6 4 0 C7 -6 9 6 11 0" fill="none" stroke="#e46d4c" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  }
+
+  function buildCards(){
+    board.querySelectorAll('.card').forEach(e => e.remove());
+    for (const k in cardEls) delete cardEls[k];
+    Object.values(S.cards).forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.dataset.id = c.id;
+      board.appendChild(el);
+      cardEls[c.id] = el;
+      el.addEventListener('pointerdown', onDown);
+    });
+  }
+  function fillCard(id){
+    const c = S.cards[id], el = cardEls[id];
+    const red = SUIT_RED[c.suit];
+    const color = red ? '#d8323f' : '#23262b';
+    const nameSize = Math.max(8, L.w * (c.rank===5 ? 0.15 : c.rank===1 ? 0.165 : 0.19));
+    el.innerHTML = `
+      <div class="back">${backSVG()}</div>
+      <div class="face ${red?'red':'black'}">
+        <div class="nm" style="font-size:${nameSize}px">${NAMES[c.rank]}</div>
+        <div class="art">${moleculeSVG(c.rank, color, L.w*0.9)}</div>
+        <svg class="suit-corner" width="${L.w*0.22}" height="${L.w*0.22}" style="color:${color}"><use href="#s${c.suit}"/></svg>
+        <div class="cc">${CARBON[c.rank]}C</div>
+      </div>`;
+    el.dataset.up = '';
+  }
+
+  function render(){
+    const set = (id, x, y, z, up) => {
+      const el = cardEls[id];
+      if (el.classList.contains('dragging')) el.classList.remove('dragging');
+      el.style.left = x+'px'; el.style.top = y+'px'; el.style.zIndex = z;
+      el.querySelector('.back').style.display = up ? 'none' : 'block';
+      el.querySelector('.face').style.display = up ? 'flex' : 'none';
+    };
+    S.stock.forEach((id,i) => set(id, L.slotX(0), L.topY, 10+i, false));
+    S.waste.forEach((id,i) => set(id, L.slotX(1), L.topY, 10+i, true));
+    S.found.forEach((p,f) => p.forEach((id,i) => set(id, L.slotX(2+f), L.topY, 10+i, true)));
+    // 열 간격(화면에 맞게 압축)
+    const availH = L.H - L.tabY - L.h - 6;
+    S.tab.forEach((p,c) => {
+      let dn = Math.round(L.h*0.16), upO = Math.round(L.h*0.3);
+      const need = p.reduce((s,id,i) => i===p.length-1 ? s : s + (S.cards[id].up ? upO : dn), 0);
+      if (need > availH && need>0){ const k = availH/need; dn *= k; upO *= k; }
+      let y = L.tabY;
+      p.forEach((id,i) => { set(id, L.colX(c), y, 100+i, S.cards[id].up); y += S.cards[id].up ? upO : dn; });
+    });
+    $('tMoves').textContent = S.moves;
+    $('tScore').textContent = S.score;
+  }
+
+  // ---------------- 드래그 ----------------
+  let drag = null;
+  function onDown(e){
+    const id = +e.currentTarget.dataset.id;
+    const loc = locate(id);
+    if (loc && loc.type === 'stock'){ e.preventDefault(); drawStock(); return; }
+    const g = movableGroup(id);
+    if (!g){
+      if (loc && loc.type==='tab' && S.cards[id].up) say('이 묶음은 순서가 맞지 않아 함께 옮길 수 없어요.');
+      return;
+    }
+    e.preventDefault();
+    const rect = board.getBoundingClientRect();
+    drag = {g, sx:e.clientX, sy:e.clientY, moved:false, rect,
+      starts: g.grp.map(cid => ({id:cid, x:parseFloat(cardEls[cid].style.left), y:parseFloat(cardEls[cid].style.top)}))};
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }
+  function onMove(e){
+    if (!drag) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx,dy) < 7) return;
+    if (!drag.moved){ drag.moved = true; drag.starts.forEach((s,i) => { cardEls[s.id].classList.add('dragging'); cardEls[s.id].style.zIndex = 1000+i; }); }
+    drag.starts.forEach(s => { const el = cardEls[s.id]; el.style.left = (s.x+dx)+'px'; el.style.top = (s.y+dy)+'px'; });
+  }
+  function onUp(e){
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.moved){ // 탭 → 자동 이동
+      if (!tryAutoMove(d.g)){
+        hint(d.g);
+      }
+      return;
+    }
+    const lead = d.g.grp[0];
+    const cx = parseFloat(cardEls[lead].style.left) + L.w/2;
+    const cy = parseFloat(cardEls[lead].style.top) + L.h*0.3;
+    // 목표 찾기
+    let dest = null, best = 1e9;
+    if (d.g.grp.length === 1){
+      for (let f=0; f<4; f++){
+        const x = L.slotX(2+f)+L.w/2, y = L.topY+L.h/2;
+        const dist = Math.hypot(cx-x, cy-y);
+        if (dist < L.w*0.9 && dist < best){ best = dist; dest = {type:'found', idx:f}; }
+      }
+    }
+    for (let c=0; c<5; c++){
+      const x = L.colX(c)+L.w/2;
+      const p = S.tab[c];
+      const lastY = p.length ? parseFloat(cardEls[top(p)].style.top) : L.tabY;
+      if (cy < L.tabY - L.h*0.4) continue;
+      const dist = Math.abs(cx-x) + Math.max(0, cy - (lastY + L.h))*0.3;
+      if (Math.abs(cx-x) < L.w*0.75 && dist < best){ best = dist; dest = {type:'tab', idx:c}; }
+    }
+    if (dest && !(dest.type==='tab' && d.g.loc.type==='tab' && d.g.loc.idx===dest.idx) && !(dest.type==='found' && d.g.loc.type==='found' && d.g.loc.idx===dest.idx)){
+      const reason = dest.type === 'tab' ? tableauReason(lead, dest.idx) : foundReason(lead, dest.idx);
+      if (!reason){ doMove(d.g, dest); return; }
+      sayBad(reason);
+    }
+    render();
+    d.g.grp.forEach(id => { const el = cardEls[id]; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); });
+  }
+  function hint(g){
+    const c = S.cards[g.grp[0]];
+    const el = cardEls[g.grp[0]];
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    if (c.rank === 0) sayBad('<i>피루브산</i>은 빈 열이나 빈 완성 칸으로 갈 수 있어요. 지금은 자리가 없네요!');
+    else sayBad(`<i>${NAMES[c.rank]}</i>은(는) <b>${NAMES[c.rank-1]}</b> 위에 놓아요. 색은 반대여야 해요!`);
+  }
+
+  // ---------------- 가능한 수 찾기 (힌트·막힘 판정) ----------------
+  // 더미는 무한히 다시 넘길 수 있으므로 더미·버린 카드 전부를 쓸 수 있는 카드로 본다.
+  function findMoves(){
+    const moves = [];
+    const pyruvateWaiting = () => {
+      if (S.stock.some(id => S.cards[id].rank === 0) || S.waste.some(id => S.cards[id].rank === 0)) return true;
+      return S.tab.some(p => p.some((id,i) => i > 0 && S.cards[id].rank === 0 && S.cards[id].up));
+    };
+    // 1) 열 맨 위 카드 → 완성 칸
+    S.tab.forEach((p,c) => {
+      if (!p.length) return;
+      const id = top(p);
+      for (let f=0; f<4; f++) if (!foundReason(id, f)){ moves.push({ids:[id], dest:{type:'found', idx:f}, kind:'found', pr:1}); break; }
+    });
+    // 2) 열의 묶음 → 다른 열 (뒷면 카드를 드러내거나, 빈 열을 만들거나, 아래 카드를 완성 칸으로 보낼 수 있을 때만)
+    S.tab.forEach((p,c) => {
+      p.forEach((id,i) => {
+        const g = movableGroup(id); if (!g) return;
+        let useful = false, kind = '';
+        if (i > 0 && !S.cards[p[i-1]].up){ useful = true; kind = 'reveal'; }
+        else if (i > 0 && [0,1,2,3].some(f => !foundReason(p[i-1], f))){ useful = true; kind = 'free'; }
+        else if (i === 0 && pyruvateWaiting()){ useful = true; kind = 'empty'; }
+        if (!useful) return;
+        for (let d=0; d<5; d++){
+          if (d === c) continue;
+          if (!S.tab[d].length && i === 0) continue;
+          if (!tableauReason(id, d)){ moves.push({ids:g.grp, dest:{type:'tab', idx:d}, kind, pr: kind==='reveal'?2:3}); break; }
+        }
+      });
+    });
+    // 3) 버린 카드·더미 카드 → 완성 칸이나 열
+    const pool = [...S.waste].reverse().concat([...S.stock].reverse());
+    pool.forEach(id => {
+      const isTopWaste = id === top(S.waste);
+      for (let f=0; f<4; f++) if (!foundReason(id, f)){ moves.push({ids:[id], dest:{type:'found', idx:f}, kind: isTopWaste?'waste':'stock', pr: isTopWaste?1:4}); return; }
+      for (let d=0; d<5; d++) if (!tableauReason(id, d)){ moves.push({ids:[id], dest:{type:'tab', idx:d}, kind: isTopWaste?'waste':'stock', pr: isTopWaste?2:4}); return; }
+    });
+    return moves.sort((a,b) => a.pr - b.pr);
+  }
+  function checkStuck(){
+    if (S.found.every(p => p.length === 6)) return;
+    const noMoves = !findMoves().length;
+    const result = solveState(4000);
+    if (!noMoves && (result !== false || S.ignoreDead)) return;
+    $('stuckTitle').textContent = noMoves ? '더 이상 옮길 카드가 없어요' : '이대로는 깰 수 없어요';
+    $('stuckText').innerHTML = (noMoves
+      ? '카드 더미를 모두 넘겨 봐도 놓을 곳이 없어요.'
+      : '아직 옮길 카드는 있지만, 지금 상태에서는 어떻게 옮겨도 4개의 회로를 모두 완성할 수 없어요.')
+      + '<br><b style="font-weight:normal;color:#1a7a3e">이 판은 처음부터 깰 수 있는 판이에요.</b> 몇 수 되돌려 다른 길을 찾아보세요!';
+    $('stuckGoOn').style.display = noMoves ? 'none' : '';
+    clearTimeout(stuckTimer);
+    stuckTimer = setTimeout(() => { if ($('play').classList.contains('show')) $('stuckModal').classList.add('show'); }, 500);
+  }
+  function showHint(){
+    const ms = findMoves();
+    if (!ms.length){ $('stuckModal').classList.add('show'); return; }
+    const m = ms[0];
+    S.score = Math.max(0, S.score - 3); render();
+    const c = S.cards[m.ids[0]];
+    const where = m.dest.type === 'found' ? '완성 칸' : (S.tab[m.dest.idx].length ? `${NAMES[S.cards[top(S.tab[m.dest.idx])].rank]} 위` : '빈 열');
+    if (m.kind === 'stock'){
+      say(`힌트: 카드 더미 속에 쓸 수 있는 <i>${NAMES[c.rank]}</i>이(가) 있어요. 더미를 넘겨 보세요! (힌트 -3)`);
+      const st = board.querySelector('.slot.stock'); st.animate([{boxShadow:'0 0 0 0 #ffd84d'},{boxShadow:'0 0 0 6px #ffd84d'},{boxShadow:'0 0 0 0 #ffd84d'}], {duration:900, iterations:2});
+      return;
+    }
+    say(`힌트: <i>${NAMES[c.rank]}</i>을(를) <b>${where}</b>(으)로 옮길 수 있어요! (힌트 -3)`);
+    m.ids.forEach(id => { const el = cardEls[id]; el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 1600); });
+  }
+
+  // ---------------- 말풍선 / 효과 ----------------
+  function say(html){ const b = $('bubble'); b.classList.remove('bad','pop'); void b.offsetWidth; b.innerHTML = '<span>' + html + '</span>'; b.classList.add('pop'); }
+  function sayBad(html){ say(html); $('bubble').classList.add('bad'); }
+  function floater(text, x, y){
+    const f = document.createElement('div'); f.className = 'floater'; f.textContent = text;
+    f.style.left = (x-14)+'px'; f.style.top = (y-10)+'px'; board.appendChild(f); setTimeout(() => f.remove(), 1100);
+  }
+  function cycleBurst(f){
+    const x = L.slotX(2+f) + L.w/2, y = L.topY + L.h/2;
+    ['CO₂','CO₂','NADH','FADH₂','ATP'].forEach((t,i) => setTimeout(() => floater(t, x + (i%2? 14:-14), y + 10), i*140));
+    S.found[f].forEach(id => { const el = cardEls[id]; el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 1200); });
+  }
+
+  function fmt(sec){ return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
+  function tick(){ if (!S) return; S.elapsed = Math.floor((Date.now()-S.start)/1000); $('tTime').textContent = fmt(S.elapsed); }
+
+  // ---------------- 화면 전환 ----------------
+  function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+
+  function finish(won){
+    clearInterval(timerId); tick();
+    const cycles = S.found.filter(p => p.length === 6).length;
+    let score = S.score;
+    let bonus = 0;
+    if (won){ bonus = Math.max(0, 600 - S.elapsed) + Math.max(0, 300 - S.moves*2); score += bonus; }
+    $('resTitle').textContent = won ? 'TCA 회로 완성!' : (cycles ? `회로 ${cycles}바퀴 완성!` : '다음엔 더 잘할 수 있어!');
+    $('resScore').textContent = score;
+    $('resTime').textContent = fmt(S.elapsed);
+    $('resMoves').textContent = S.moves;
+    $('resCycles').textContent = cycles;
+    drawCycle();
+    show('result');
+  }
+  function win(){ if (S.found.every(p => p.length === 6) && $('play').classList.contains('show')) finish(true); }
+
+  function drawCycle(){
+    const cx = 160, cy = 200, R = 92;
+    const node = (x, y, text, sub, red) => `
+      <g><rect x="${x-46}" y="${y-17}" width="92" height="34" rx="12" fill="#fff" stroke="${red?'#d8323f':'#23262b'}" stroke-width="2.5"/>
+      <text x="${x}" y="${y+1}" text-anchor="middle" font-size="14" fill="${red?'#d8323f':'#23262b'}" font-family="Jua, sans-serif">${text}</text>
+      <text x="${x}" y="${y+13}" text-anchor="middle" font-size="9.5" fill="#777" font-family="Jua, sans-serif">${sub}</text></g>`;
+    const ang = a => [cx + R*Math.cos(a*Math.PI/180), cy + R*Math.sin(a*Math.PI/180)];
+    const P = {cit: ang(-35), c5: ang(40), c4: ang(140), oaa: ang(-145)};
+    const arc = (a1, a2) => { const [x1,y1] = ang(a1), [x2,y2] = ang(a2); return `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" fill="none" stroke="#e46d4c" stroke-width="4" marker-end="url(#ah)"/>`; };
+    const co2 = (a, label) => { const [x,y] = [cx + (R+40)*Math.cos(a*Math.PI/180), cy + (R+40)*Math.sin(a*Math.PI/180)]; const [x0,y0] = ang(a);
+      return `<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="#999" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="15" fill="#e8f4ff" stroke="#6a9bc9" stroke-width="1.5"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="10" fill="#2e5e8c" font-family="Jua, sans-serif">${label}</text>`; };
+    $('cycleSvg').innerHTML = `
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#e46d4c"/></marker>
+      <marker id="ah2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#1a7a3e"/></marker></defs>
+      <text x="160" y="16" text-anchor="middle" font-size="12" fill="#1a7a3e" font-family="Jua, sans-serif">피루브산 산화</text>
+      ${node(160, 36, '피루브산', '3C', true)}
+      <line x1="160" y1="54" x2="160" y2="70" stroke="#1a7a3e" stroke-width="3" marker-end="url(#ah2)"/>
+      <line x1="160" y1="62" x2="210" y2="62" stroke="#999" stroke-width="2" stroke-dasharray="3 3"/>
+      <circle cx="226" cy="62" r="15" fill="#e8f4ff" stroke="#6a9bc9" stroke-width="1.5"/><text x="226" y="66" text-anchor="middle" font-size="10" fill="#2e5e8c" font-family="Jua, sans-serif">CO₂</text>
+      ${node(160, 92, '아세틸 CoA', '2C', false)}
+      <path d="M160 110 Q160 ${cy-R+8} ${P.cit[0]-30} ${P.cit[1]-10}" fill="none" stroke="#1a7a3e" stroke-width="3" marker-end="url(#ah2)"/>
+      <text x="160" y="${cy+4}" text-anchor="middle" font-size="16" fill="#e46d4c" font-family="Jua, sans-serif">TCA 회로</text>
+      <text x="160" y="${cy+22}" text-anchor="middle" font-size="10" fill="#999" font-family="Jua, sans-serif">마이토콘드리아 기질</text>
+      ${arc(-122, -60)}${arc(-12, 16)}${arc(64, 116)}${arc(164, 200)}
+      ${co2(2, 'CO₂')}${co2(90, 'CO₂')}
+      ${node(P.cit[0], P.cit[1], '시트르산', '6C', true)}
+      ${node(P.c5[0], P.c5[1], 'C5', '5탄소 화합물', false)}
+      ${node(P.c4[0], P.c4[1], 'C4', '4탄소 화합물', true)}
+      ${node(P.oaa[0], P.oaa[1], '옥살아세트산', '4C', false)}
+    `;
+  }
+
+  // ---------------- 버튼 ----------------
+  $('startBtn').onclick = () => { show('play'); requestAnimationFrame(newGame); };
+  $('rulesBtn').onclick = () => $('rulesModal').classList.add('show');
+  $('helpBtn').onclick = () => $('rulesModal').classList.add('show');
+  $('closeRules').onclick = () => $('rulesModal').classList.remove('show');
+  $('undoBtn').onclick = undo;
+  $('hintBtn').onclick = showHint;
+  $('stuckUndo').onclick = () => { $('stuckModal').classList.remove('show'); undo(); };
+  $('stuckGoOn').onclick = () => { S.ignoreDead = true; $('stuckModal').classList.remove('show'); };
+  $('stuckNew').onclick = () => { $('stuckModal').classList.remove('show'); newGame(); };
+  $('stuckEnd').onclick = () => { $('stuckModal').classList.remove('show'); finish(false); };
+  $('quitBtn').onclick = () => $('quitModal').classList.add('show');
+  $('quitNo').onclick = () => $('quitModal').classList.remove('show');
+  $('quitYes').onclick = () => { $('quitModal').classList.remove('show'); finish(false); };
+  $('againBtn').onclick = () => { show('play'); requestAnimationFrame(newGame); };
+  $('homeBtn').onclick = () => show('title');
+  window.addEventListener('resize', () => { if (S && $('play').classList.contains('show')){ layout(); render(); } });
+  document.fonts && document.fonts.ready.then(() => { if (S){ layout(); render(); } });
+
+  // 테스트용 접근
+  window.__soli = {get S(){return S;}, findMoves, solveState, doMove, movableGroup, locate, render, finish};
+})();
+</script>
+</body>
+</html>
