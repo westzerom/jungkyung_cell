@@ -29,4 +29,5 @@ const GAMES = [
   { file: "20421.html", title: "세포호흡의 계단", desc: "해당과정부터 전자 전달까지, 계단을 오르며 포도당을 분해하고 돌발 퀴즈를 푸는 게임.", by: "student", author: "20421", tags: ["세포호흡"], emoji: "🪜" },
   { file: "20515.html", title: "광합성 로얄", desc: "명반응과 캘빈 회로로 포도당을 모아 카드를 내는 1:1 카드 대전.", by: "student", author: "20515", tags: ["광합성"], emoji: "👑" },
   { url: "https://cell-archive-lab.shinsushi4309.chatgpt.site/", title: "CELL ARCHIVE 세포 수집 연구소", desc: "퀴즈를 풀어 상자를 열고, 세포호흡과 광합성 카드를 모아 도감을 완성해요.", by: "student", author: "20308", tags: ["세포호흡", "광합성"], emoji: "🗃️" },
+  { file: "20215.html", title: "TCA 팩토리", desc: "컨베이어 위 기계를 업그레이드하며 TCA 회로로 ATP 코인을 모으는 공장 게임. 가로 화면.", by: "student", author: "20215", tags: ["세포호흡"], emoji: "🏭" },
 ];

@@ -98,7 +98,7 @@
     const ok = g => (!tag || (g.tags || []).includes(tag)) &&
       (!q || [g.title, g.desc, g.author, g.file || '', ...(g.tags || [])].join(' ').toLowerCase().includes(q));
     const t = GAMES.filter(g => g.by !== 'student' && ok(g));
-    const s = GAMES.filter(g => g.by === 'student' && ok(g));
+    const s = GAMES.filter(g => g.by === 'student' && ok(g)).sort((a, b) => String(a.author).localeCompare(String(b.author), 'ko', { numeric: true }));
     let html = '';
     if (who !== 'teacher') html += section('학생 게임', '🧑‍🎓', s);
     if (who !== 'student') html += section('선생님 게임', '👩‍🏫', t);

@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TCA 팩토리 - 세포와 물질대사 학습 게임</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 폰트: Jua & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #1e242b;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* 따뜻한 공장 작업실 배경 */
+        .factory-bg {
+            background-color: #f7f3eb;
+            background-image: 
+                radial-gradient(#dcd3c3 1.5px, transparent 1.5px),
+                linear-gradient(to right, rgba(220, 211, 195, 0.3) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(220, 211, 195, 0.3) 1px, transparent 1px);
+            background-size: 24px 24px, 48px 48px, 48px 48px;
+        }
+
+        /* 컨베이어 벨트 눈금 이동 애니메이션 */
+        @keyframes beltMove {
+            0% { stroke-dashoffset: 36; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .conveyor-anim {
+            animation: beltMove 1.1s linear infinite;
+        }
+
+        /* 연기 피어오르는 애니메이션 */
+        @keyframes smokeFloat {
+            0% { transform: translate(0, 0) scale(0.7); opacity: 0.9; }
+            100% { transform: translate(8px, -24px) scale(1.4); opacity: 0; }
+        }
+        .smoke-1 { animation: smokeFloat 2s ease-out infinite; }
+        .smoke-2 { animation: smokeFloat 2s ease-out 0.7s infinite; }
+        .smoke-3 { animation: smokeFloat 2s ease-out 1.4s infinite; }
+
+        /* 둥실둥실 부유 애니메이션 */
+        @keyframes floatBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .float-bob {
+            animation: floatBob 1.6s ease-in-out infinite;
+        }
+
+        /* 수확 가능 반짝임 효과 */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.9)); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 14px rgba(250, 204, 21, 1)); transform: scale(1.1); }
+        }
+        .harvest-ready {
+            animation: pulseGlow 0.9s infinite;
+        }
+
+        /* 기계 호버 및 클릭 강조 */
+        .station-clickable {
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+        .station-clickable:hover {
+            filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.7));
+        }
+
+        /* 떠오르는 텍스트 (+ATP, +NADH 등) */
+        @keyframes popUpFade {
+            0% { transform: translateY(0) scale(0.75); opacity: 1; }
+            70% { transform: translateY(-32px) scale(1.08); opacity: 1; }
+            100% { transform: translateY(-48px) scale(1); opacity: 0; }
+        }
+        .floating-popup {
+            position: absolute;
+            pointer-events: none;
+            animation: popUpFade 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            z-index: 50;
+            font-family: 'Jua', sans-serif;
+            text-shadow: 0 2px 3px rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* 게임 버튼 스타일 */
+        .game-btn {
+            transition: all 0.1s ease;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+        }
+        .game-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+        }
+        .game-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 모바일 세로 모드 경고 */
+        #portrait-warning { display: none; }
+        @media screen and (orientation: portrait) and (max-width: 768px) {
+            #portrait-warning { display: flex; }
+        }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden flex items-center justify-center">
+
+    <!-- 세로 화면 회전 안내 오버레이 -->
+    <div id="portrait-warning" class="fixed inset-0 z-[100] bg-slate-900 text-white flex-col items-center justify-center p-6 text-center">
+        <svg class="w-20 h-20 mb-4 text-amber-400 animate-bounce" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3">
+            <rect x="18" y="8" width="28" height="48" rx="4" />
+            <path d="M10 32 C10 18, 22 10, 32 10" stroke-dasharray="4 4"/>
+            <polyline points="28 6 33 10 28 14"/>
+        </svg>
+        <h2 class="font-jua text-2xl text-amber-300 mb-2">휴대폰을 가로로 돌려주세요!</h2>
+        <p class="text-sm text-slate-300">TCA 팩토리는 넓은 공장 컨베이어 화면을 위해<br>가로 모드에 최적화되어 있습니다.</p>
+    </div>
+
+    <!-- 메인 게임 컨테이너 -->
+    <div id="game-wrapper" class="relative w-full h-full max-w-[1280px] max-h-[720px] factory-bg shadow-2xl overflow-hidden flex flex-col justify-between border-4 border-slate-800 sm:rounded-2xl">
+
+        <!-- =====================================================================
+             [화면 1] 타이틀 화면 (TITLE SCREEN)
+             ===================================================================== -->
+        <div id="screen-title" class="absolute inset-0 z-40 factory-bg flex flex-col items-center justify-center p-4">
+            <svg class="absolute top-6 left-8 w-24 h-24 text-amber-800/15 animate-spin" style="animation-duration: 20s;" viewBox="0 0 100 100" fill="currentColor">
+                <path d="M50 30a20 20 0 100 40 20 20 0 000-40zm0-20l6 10 11-3 2 11 11 3-3 11 9 7-7 9 3 11-11 3-2 11-11-3-6 10-6-10-11 3-2-11-11-3 3-11-9-7 7-9-3-11 11-3 2-11 11 3 6-10z"/>
+            </svg>
+            <svg class="absolute bottom-8 right-10 w-32 h-32 text-emerald-800/15 animate-spin" style="animation-duration: 28s;" viewBox="0 0 100 100" fill="currentColor">
+                <path d="M50 30a20 20 0 100 40 20 20 0 000-40zm0-20l6 10 11-3 2 11 11 3-3 11 9 7-7 9 3 11-11 3-2 11-11-3-6 10-6-10-11 3-2-11-11-3 3-11-9-7 7-9-3-11 11-3 2-11 11 3 6-10z"/>
+            </svg>
+
+            <div class="relative bg-white/95 backdrop-blur-sm border-4 border-slate-800 rounded-3xl px-8 py-5 shadow-xl max-w-2xl w-full text-center flex flex-col items-center">
+                <div class="bg-emerald-600 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full border-2 border-slate-800 -mt-9 mb-2 shadow">
+                    고등학교 생명과학Ⅱ · 세포호흡과 물질대사
+                </div>
+
+                <!-- 귀여운 동물 공장장 4인방 SVG -->
+                <svg class="w-64 h-24 sm:w-80 sm:h-28 my-1" viewBox="0 0 320 100">
+                    <!-- 1. 고양이 (깔때기 모자) -->
+                    <g transform="translate(20, 10)">
+                        <polygon points="15,25 22,5 32,20" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <polygon points="55,25 48,5 38,20" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <circle cx="35" cy="42" r="22" fill="#fef3c7" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="27" cy="40" r="3" fill="#1e293b"/>
+                        <circle cx="43" cy="40" r="3" fill="#1e293b"/>
+                        <path d="M32 46 Q35 50 38 46" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                        <rect x="20" y="62" width="30" height="22" rx="6" fill="#3b82f6" stroke="#1e293b" stroke-width="2.5"/>
+                        <text x="35" y="77" font-size="9" font-weight="bold" fill="white" text-anchor="middle">CoA</text>
+                    </g>
+                    <!-- 2. 토끼 -->
+                    <g transform="translate(95, 5)">
+                        <rect x="22" y="2" width="9" height="26" rx="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <rect x="39" y="2" width="9" height="26" rx="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="35" cy="47" r="21" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="28" cy="46" r="2.8" fill="#1e293b"/>
+                        <circle cx="42" cy="46" r="2.8" fill="#1e293b"/>
+                        <circle cx="35" cy="50" r="2.5" fill="#f43f5e"/>
+                        <rect x="20" y="67" width="30" height="22" rx="6" fill="#10b981" stroke="#1e293b" stroke-width="2.5"/>
+                        <text x="35" y="82" font-size="8" font-weight="bold" fill="white" text-anchor="middle">NADH</text>
+                    </g>
+                    <!-- 3. 곰 -->
+                    <g transform="translate(170, 10)">
+                        <circle cx="18" cy="24" r="8" fill="#b45309" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="52" cy="24" r="8" fill="#b45309" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="35" cy="42" r="22" fill="#d97706" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="35" cy="47" r="9" fill="#fef3c7"/>
+                        <circle cx="27" cy="39" r="3" fill="#1e293b"/>
+                        <circle cx="43" cy="39" r="3" fill="#1e293b"/>
+                        <circle cx="35" cy="45" r="3" fill="#1e293b"/>
+                        <rect x="20" y="62" width="30" height="22" rx="6" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>
+                        <text x="35" y="77" font-size="9" font-weight="bold" fill="white" text-anchor="middle">ATP</text>
+                    </g>
+                    <!-- 4. 강아지 -->
+                    <g transform="translate(245, 10)">
+                        <ellipse cx="14" cy="42" rx="7" ry="13" fill="#92400e" stroke="#1e293b" stroke-width="2.5" transform="rotate(15 14 42)"/>
+                        <ellipse cx="56" cy="42" rx="7" ry="13" fill="#92400e" stroke="#1e293b" stroke-width="2.5" transform="rotate(-15 56 42)"/>
+                        <circle cx="35" cy="42" r="21" fill="#fde68a" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="28" cy="40" r="3" fill="#1e293b"/>
+                        <circle cx="42" cy="40" r="3" fill="#1e293b"/>
+                        <ellipse cx="35" cy="47" rx="4" ry="3" fill="#1e293b"/>
+                        <rect x="20" y="62" width="30" height="22" rx="6" fill="#8b5cf6" stroke="#1e293b" stroke-width="2.5"/>
+                        <text x="35" y="77" font-size="7.5" font-weight="bold" fill="white" text-anchor="middle">FADH2</text>
+                    </g>
+                </svg>
+
+                <h1 class="font-jua text-4xl sm:text-5xl text-slate-800 tracking-wide mb-1 drop-shadow-sm">
+                    🏭 TCA 팩토리
+                </h1>
+                <p class="text-slate-600 text-xs sm:text-sm font-medium mb-4">
+                    컨베이어 벨트 위 기계를 클릭해 업그레이드하고, <strong>기질 수준 인산화</strong>로 생성된<br>
+                    <strong>ATP 코인</strong>을 수확하여 <strong>'TCA회로 마스터'</strong> 타이틀을 획득하세요!
+                </p>
+
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button id="btn-start-game" class="game-btn font-jua text-xl sm:text-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 border-slate-800 px-8 py-2.5 rounded-2xl flex items-center gap-2">
+                        <span>▶ 공장 가동 시작</span>
+                    </button>
+                    <button id="btn-how-to" class="game-btn font-jua text-lg sm:text-xl bg-sky-100 hover:bg-sky-200 text-slate-800 border-3 border-slate-800 px-5 py-2.5 rounded-2xl">
+                        📖 학습 가이드
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             [모달 1] 학습 가이드 모달
+             ===================================================================== -->
+        <div id="modal-guide" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs items-center justify-center p-4">
+            <div class="bg-white border-4 border-slate-800 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center border-b-2 border-slate-200 pb-2 mb-3">
+                    <h2 class="font-jua text-2xl text-slate-800">🔬 TCA 회로 공장 매뉴얼</h2>
+                    <button id="btn-close-guide" class="font-jua text-xl bg-rose-500 text-white w-8 h-8 rounded-full border-2 border-slate-800">X</button>
+                </div>
+                <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
+                        <h3 class="font-bold text-amber-900 mb-1">1. TCA 회로란? (미토콘드리아 기질)</h3>
+                        <p>피루브산 산화로 생성된 <strong>아세틸 CoA(2탄소)</strong>가 <strong>옥살아세트산(4탄소)</strong>과 결합해 <strong>시트르산(6탄소)</strong>이 된 후, 탈탄산 반응(CO₂ 방출)과 탈수소 반응을 거쳐 다시 옥살아세트산으로 돌아오는 순환 과정입니다.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-sky-50 p-2.5 rounded-xl border border-sky-200">
+                            <span class="font-bold text-sky-900">⚡ 탈수소 반응 (NADH+H⁺, FADH₂)</span>
+                            <p class="text-xs mt-1">각 기계의 보조 벨트에서 수소 이온(H⁺)과 전자를 NAD⁺, FAD에 전달해 고에너지 전자 운반체를 생산합니다.</p>
+                        </div>
+                        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                            <span class="font-bold text-emerald-900">🪙 기질 수준 인산화 (4번 ATP 생성기)</span>
+                            <p class="text-xs mt-1">5탄소 화합물을 지나 4탄소 화합물로 전환되는 <strong>4번 공정</strong>에서만 ADP에 인산기를 직접 붙여 ATP 코인이 생성됩니다!</p>
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 p-3 rounded-xl border border-purple-200">
+                        <h3 class="font-bold text-purple-900 mb-1">🧬 생명과학 & 진로 연결 (생화학자 · 대사공학 연구원)</h3>
+                        <p class="text-xs">공장 내 <b>1~6번 기계를 직접 클릭</b>해 보유한 ATP 코인으로 효소를 업그레이드해 보세요! 특정 효소 활성도를 높여 원하는 대사 산물을 극대화하는 것은 실제 <b>미생물 대사 공학</b>의 핵심입니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             [모달 2] 개별 기계 업그레이드 모달 (기계 클릭 시 오픈)
+             ===================================================================== -->
+        <div id="modal-upgrade" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs items-center justify-center p-4">
+            <div class="bg-white border-4 border-slate-800 rounded-3xl max-w-md w-full p-5 shadow-2xl relative">
+                <div class="flex justify-between items-center border-b-2 border-slate-200 pb-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span id="upg-badge" class="bg-amber-400 border-2 border-slate-800 font-jua text-base px-2.5 py-0.5 rounded-xl text-slate-900">1번 공정</span>
+                        <h3 id="upg-title" class="font-jua text-xl text-slate-800">기계 이름</h3>
+                    </div>
+                    <button id="btn-close-upg" class="font-jua text-lg bg-slate-200 hover:bg-slate-300 text-slate-800 w-8 h-8 rounded-full border-2 border-slate-800">X</button>
+                </div>
+
+                <!-- 과학 원리 설명 박스 -->
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-3 text-xs sm:text-sm text-slate-700">
+                    <div class="font-bold text-sky-900 mb-1">🔬 일어나는 생명과학 반응:</div>
+                    <p id="upg-science-desc" class="leading-relaxed">설명 텍스트</p>
+                </div>
+
+                <!-- 현재 효소 레벨 및 효과 -->
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-slate-500">현재 기계(효소) 등급</div>
+                        <div class="font-jua text-2xl text-amber-600">Lv. <span id="upg-current-lv">1</span></div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs font-bold text-slate-500">업그레이드 효과</div>
+                        <div id="upg-effect-desc" class="font-bold text-xs sm:text-sm text-emerald-700">산출량 및 경험치 증가!</div>
+                    </div>
+                </div>
+
+                <!-- 업그레이드 실행 버튼 -->
+                <button id="btn-confirm-upgrade" class="game-btn w-full font-jua text-lg sm:text-xl bg-amber-400 hover:bg-amber-300 text-slate-900 border-3 border-slate-800 py-2.5 rounded-2xl flex items-center justify-center gap-2">
+                    <span>⚙️ ATP 코인으로 업그레이드</span>
+                    <span class="bg-slate-900 text-amber-300 text-xs sm:text-sm font-sans font-black px-2.5 py-0.5 rounded-xl">
+                        비용: <span id="upg-cost">20</span> ATP
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             [화면 2] 메인 플레이 화면 (스케치 레이아웃 완벽 재현)
+             ===================================================================== -->
+        <div id="screen-play" class="hidden relative w-full h-full flex flex-col justify-between p-1.5 sm:p-2.5">
+            
+            <!-- 상단 HUD (스케치 상단 완벽 반영: 좌측 대각선 모니터 / ATP 코인 / LEVEL / 가이드) -->
+            <div class="relative z-20 flex items-start justify-between w-full pointer-events-none px-1">
+                
+                <!-- 좌측 상단: 스케치 속 레트로 세포상태 모니터 + ATP 코인 + LEVEL -->
+                <div class="pointer-events-auto flex items-start gap-2 sm:gap-3">
+                    <!-- 1. 레트로 세포상태 모니터 (스케치처럼 살짝 기울어진 입체 모니터) -->
+                    <div class="bg-slate-600 border-3 border-slate-900 rounded-2xl p-2 shadow-xl w-44 sm:w-56 transform -rotate-2">
+                        <div class="flex gap-1.5">
+                            <!-- 메인 CRT 화면 -->
+                            <div class="flex-1 bg-emerald-950 border-2 border-slate-900 rounded-xl p-1.5 sm:p-2 text-emerald-300">
+                                <div class="text-[9px] font-bold text-emerald-400 tracking-wider">CELL MONITOR</div>
+                                <div class="font-jua text-sm sm:text-lg leading-tight mt-0.5">
+                                    세포상태:<br>
+                                    <span id="cell-status-text" class="text-amber-300 text-base sm:text-xl">양호!</span>
+                                </div>
+                                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden border border-emerald-700">
+                                    <div id="cell-health-bar" class="bg-gradient-to-r from-emerald-400 to-lime-300 h-full transition-all duration-300" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                            <!-- 우측 에너지레벨 계기판 (스케치의 '에너지레벨 HIGH' 박스 재현) -->
+                            <div class="w-14 sm:w-16 bg-slate-800 border-2 border-slate-900 rounded-xl p-1 flex flex-col justify-between items-center text-center">
+                                <span class="text-[8px] sm:text-[9px] font-bold text-slate-300 leading-tight">에너지레벨</span>
+                                <span id="energy-level-badge" class="text-[10px] sm:text-xs font-black text-amber-300 bg-emerald-900/80 px-1 rounded">HIGH</span>
+                                <!-- 반원 아날로그 계기판 SVG -->
+                                <svg class="w-10 h-6" viewBox="0 0 40 22">
+                                    <path d="M4 20 A16 16 0 0 1 36 20" fill="none" stroke="#94a3b8" stroke-width="3"/>
+                                    <line id="gauge-needle" x1="20" y1="20" x2="31" y2="9" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+                                    <circle cx="20" cy="20" r="3" fill="#f8fafc"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <!-- 하단 키보드 격자 장식 -->
+                        <div class="grid grid-cols-6 gap-1 mt-1.5 px-0.5">
+                            <div class="h-1.5 bg-slate-400 rounded-xs"></div>
+                            <div class="h-1.5 bg-slate-400 rounded-xs"></div>
+                            <div class="h-1.5 bg-slate-400 rounded-xs"></div>
+                            <div class="h-1.5 bg-slate-400 rounded-xs"></div>
+                            <div class="h-1.5 bg-slate-400 rounded-xs"></div>
+                            <div class="h-1.5 bg-amber-400 rounded-xs"></div>
+                        </div>
+                    </div>
+
+                    <!-- 2. ATP 코인 박스 (스케치의 [ATP 코인 568 (+)] 형태) -->
+                    <div class="bg-white border-3 border-slate-800 rounded-2xl px-2.5 sm:px-3.5 py-1.5 shadow-md flex items-center gap-2 mt-1">
+                        <div class="px-2 py-0.5 rounded-full bg-amber-400 border-2 border-slate-800 font-black text-[10px] sm:text-xs text-slate-900 shadow-inner">
+                            ATP 코인
+                        </div>
+                        <div id="hud-atp" class="font-jua text-xl sm:text-2xl text-slate-800">0</div>
+                        <button onclick="openUpgradeModal(4)" title="ATP 생성기 업그레이드" class="w-6 h-6 rounded-full bg-emerald-400 hover:bg-emerald-300 border-2 border-slate-800 flex items-center justify-center font-black text-sm text-slate-900 leading-none">
+                            +
+                        </button>
+                    </div>
+
+                    <!-- 3. LEVEL 박스 (스케치의 [LEVEL 87] 형태) -->
+                    <div class="bg-white border-3 border-slate-800 rounded-2xl px-3 py-1 shadow-md text-center min-w-[68px] sm:min-w-[82px] mt-1">
+                        <div class="text-[9px] sm:text-[10px] font-black text-slate-600 border-b border-slate-300 pb-0.5 leading-none">LEVEL</div>
+                        <div id="hud-level" class="font-jua text-xl sm:text-2xl text-slate-800 leading-tight mt-0.5">1</div>
+                    </div>
+                </div>
+
+                <!-- 우측 상단: 안내 팁 & 가이드 버튼 -->
+                <div class="pointer-events-auto flex items-center gap-2 mt-1">
+                    <div class="hidden lg:block bg-amber-100 border-2 border-amber-400 text-amber-900 text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs">
+                        💡 각 기계를 클릭하면 개별 업그레이드 가능!
+                    </div>
+                    <button id="btn-ingame-guide" class="game-btn bg-sky-200 hover:bg-sky-300 border-2 border-slate-800 rounded-xl px-2.5 py-1.5 font-jua text-xs sm:text-sm text-slate-800 shadow">
+                        📘 학습 가이드
+                    </button>
+                </div>
+            </div>
+
+            <!-- =================================================================
+                 중앙 핵심 공장 SVG 캔버스 (스케치의 모든 기계, 보조 벨트, 자원 구슬 재현)
+                 ================================================================= -->
+            <div id="factory-stage" class="relative flex-1 w-full flex items-center justify-center my-0.5">
+                
+                <!-- 중앙 리본 배너 (스케치 중앙의 < TCA회로 마스터까지 N레벨 / 경험치: XXXX >) -->
+                <div class="absolute z-10 flex flex-col items-center justify-center pointer-events-none">
+                    <div class="bg-white/95 border-3 border-slate-800 px-6 sm:px-8 py-2 rounded-2xl shadow-lg text-center relative">
+                        <!-- 좌우 뾰족한 리본 끝 장식 -->
+                        <div class="hidden sm:block absolute -left-3.5 top-1/2 -translate-y-1/2 w-4 h-7 bg-amber-300 border-2 border-slate-800 rounded-l-md"></div>
+                        <div class="hidden sm:block absolute -right-3.5 top-1/2 -translate-y-1/2 w-4 h-7 bg-amber-300 border-2 border-slate-800 rounded-r-md"></div>
+                        
+                        <div class="font-jua text-base sm:text-xl text-slate-800 tracking-tight">
+                            TCA회로 마스터까지 <span id="hud-remain-lv" class="text-rose-600 text-xl sm:text-2xl">5</span>레벨
+                        </div>
+                        <div class="mt-1 inline-block bg-amber-50 border-2 border-slate-800 rounded-lg px-3.5 py-0.5 text-xs sm:text-sm font-bold text-slate-700">
+                            경험치: <span id="hud-exp" class="text-emerald-600 font-black">0</span> / <span id="hud-max-exp">100</span>
+                        </div>
+                    </div>
+                    <!-- 실시간 공정 해설 자막 -->
+                    <div id="step-narration" class="mt-1.5 bg-slate-800/90 text-amber-200 text-[11px] sm:text-xs font-medium px-4 py-1 rounded-full border border-slate-600 shadow max-w-lg text-center">
+                        [1단계] 고양이 깔때기에서 아세틸 CoA(2탄소)가 투입됩니다!
+                    </div>
+                </div>
+
+                <!-- 전체 공장 SVG 일러스트 (1000 x 520 좌표계) -->
+                <svg id="factory-svg" class="w-full h-full max-h-[540px]" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <linearGradient id="beltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#cbd5e1"/>
+                            <stop offset="50%" stop-color="#e2e8f0"/>
+                            <stop offset="100%" stop-color="#94a3b8"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- 1. 메인 원형 컨베이어 벨트 (스케치처럼 촘촘한 벨트 눈금 포함) -->
+                    <ellipse cx="500" cy="272" rx="355" ry="175" fill="none" stroke="#1e293b" stroke-width="44"/>
+                    <ellipse cx="500" cy="272" rx="355" ry="175" fill="none" stroke="url(#beltGrad)" stroke-width="36"/>
+                    <ellipse class="conveyor-anim" cx="500" cy="272" rx="355" ry="175" fill="none" stroke="#475569" stroke-width="32" stroke-dasharray="4 10"/>
+                    <ellipse cx="500" cy="272" rx="355" ry="175" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.6"/>
+
+                    <!-- =========================================================
+                         [공정 1] 상단 중앙: 고양이 깔때기 (아세틸 CoA 투입 - 2탄소)
+                         ========================================================= -->
+                    <g id="station-1" class="station-clickable" transform="translate(500, 88)" onclick="openUpgradeModal(1)">
+                        <!-- 우측 상단 팻말 [1] 아세틸 CoA 투입 (2탄소) -->
+                        <g transform="translate(52, -52)">
+                            <rect x="0" y="0" width="152" height="44" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="15" cy="13" r="9.5" fill="#fbbf24" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="15" y="17" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">1</text>
+                            <text x="84" y="18" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e293b">아세틸 CoA 투입</text>
+                            <text x="84" y="34" font-size="11" font-weight="bold" text-anchor="middle" fill="#d97706">(2탄소) · Lv.<tspan id="lv-badge-1">1</tspan></text>
+                        </g>
+
+                        <!-- 좌측에서 들어오는 아세틸 CoA 구슬 표시 -->
+                        <g transform="translate(-62, -32)">
+                            <circle cx="0" cy="0" r="13" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+                            <text x="0" y="3" font-size="7.5" font-weight="900" text-anchor="middle" fill="#1e293b">아세틸</text>
+                            <path d="M16 0 L32 4" fill="none" stroke="#1e293b" stroke-width="2"/>
+                        </g>
+
+                        <!-- 고양이 모양 깔때기 SVG -->
+                        <polygon points="-32,-38 -22,-62 -10,-42" fill="#fde68a" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <polygon points="32,-38 22,-62 10,-42" fill="#fde68a" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M-36,-38 L36,-38 L16,4 L-16,4 Z" fill="#fef3c7" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                        <circle cx="-12" cy="-22" r="3" fill="#1e293b"/>
+                        <circle cx="12" cy="-22" r="3" fill="#1e293b"/>
+                        <polygon points="-3,-16 3,-16 0,-12" fill="#f43f5e"/>
+                        <line x1="-42" y1="-22" x2="-28" y2="-20" stroke="#1e293b" stroke-width="2"/>
+                        <line x1="28" y1="-20" x2="42" y2="-22" stroke="#1e293b" stroke-width="2"/>
+                        <rect x="-14" y="4" width="28" height="14" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/>
+
+                        <!-- 아래 팻말: 시작! (아세틸 CoA) -->
+                        <rect x="-56" y="24" width="112" height="24" rx="6" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                        <text x="0" y="40" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">시작! (아세틸 CoA)</text>
+                    </g>
+
+                    <!-- =========================================================
+                         [공정 2] 우측 상단: 시트르산(6탄소) 생성 & 토끼 탈수소/CO2 배출기
+                         ========================================================= -->
+                    <g id="station-2" class="station-clickable" transform="translate(725, 145)" onclick="openUpgradeModal(2)">
+                        <!-- 상단 팻말 [2] 시트르산 생성 (6탄소) -->
+                        <g transform="translate(-30, -92)">
+                            <rect x="0" y="0" width="146" height="44" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="15" cy="13" r="9.5" fill="#34d399" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="15" y="17" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">2</text>
+                            <text x="80" y="18" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e293b">시트르산 생성</text>
+                            <text x="80" y="34" font-size="11" font-weight="bold" text-anchor="middle" fill="#059669">(6탄소) · Lv.<tspan id="lv-badge-2">1</tspan></text>
+                        </g>
+
+                        <!-- 토끼 작업반장 -->
+                        <g transform="translate(-30, -44)">
+                            <rect x="-9" y="-22" width="6" height="18" rx="3" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+                            <rect x="3" y="-22" width="6" height="18" rx="3" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="0" cy="0" r="13" fill="#fff" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="-4" cy="-1" r="2" fill="#1e293b"/>
+                            <circle cx="4" cy="-1" r="2" fill="#1e293b"/>
+                            <circle cx="0" cy="3" r="1.8" fill="#fb7185"/>
+                        </g>
+
+                        <!-- 기계 본체 -->
+                        <rect x="-54" y="-28" width="52" height="48" rx="8" fill="#38bdf8" stroke="#1e293b" stroke-width="2.5"/>
+                        <!-- 기계에서 나오는 보조 미니 벨트 & NADH / H+ 구슬 (스케치 재현!) -->
+                        <rect x="-2" y="-12" width="44" height="16" rx="4" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+                        <circle cx="12" cy="-4" r="9" fill="#38bdf8" stroke="#1e293b" stroke-width="1.8"/>
+                        <text x="12" y="-1" font-size="6.5" font-weight="900" text-anchor="middle" fill="white">NADH</text>
+                        <circle cx="31" cy="-4" r="7" fill="#bae6fd" stroke="#1e293b" stroke-width="1.8"/>
+                        <text x="31" y="-1.5" font-size="7" font-weight="900" text-anchor="middle" fill="#1e293b">H⁺</text>
+
+                        <!-- 우측 톱니바퀴 & CO2 배출 굴뚝 (스케치 재현!) -->
+                        <g transform="translate(56, -8)">
+                            <rect x="-14" y="-14" width="34" height="34" rx="6" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+                            <rect x="14" y="-38" width="12" height="28" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+                            <circle class="smoke-1" cx="20" cy="-46" r="5" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+                            <circle class="smoke-2" cx="26" cy="-54" r="7" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                            <rect x="34" y="-38" width="54" height="20" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+                            <text x="61" y="-24" font-size="10.5" font-weight="900" text-anchor="middle" fill="#334155">CO₂ 배출</text>
+                            <!-- 배출되는 CO2 구슬 -->
+                            <circle cx="-22" cy="14" r="10" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="-22" y="17" font-size="8" font-weight="900" text-anchor="middle" fill="#1e293b">CO₂</text>
+                        </g>
+
+                        <!-- 반응식 텍스트 -->
+                        <text x="-82" y="42" font-size="11" font-weight="bold" fill="#0284c7">NAD⁺ → NADH+H⁺</text>
+                        <text x="-52" y="64" font-size="11" font-weight="bold" fill="#475569">CO₂ 방출</text>
+                    </g>
+
+                    <!-- =========================================================
+                         [공정 3] 우측 중단: 고양이 작업반장 & 5탄소 화합물 생성 (보조 벨트 포함)
+                         ========================================================= -->
+                    <g id="station-3" class="station-clickable" transform="translate(835, 292)" onclick="openUpgradeModal(3)">
+                        <!-- 우측 상단 팻말 [3] 5탄소 화합물 생성 -->
+                        <g transform="translate(26, -90)">
+                            <rect x="0" y="0" width="132" height="44" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="15" cy="13" r="9.5" fill="#60a5fa" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="15" y="17" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">3</text>
+                            <text x="74" y="18" font-size="11" font-weight="bold" text-anchor="middle" fill="#1e293b">5탄소 화합물 생성</text>
+                            <text x="74" y="34" font-size="11" font-weight="bold" text-anchor="middle" fill="#2563eb">(C₅→C₄) · Lv.<tspan id="lv-badge-3">1</tspan></text>
+                        </g>
+
+                        <!-- 고양이 작업반장 (보조 벨트 위) -->
+                        <g transform="translate(48, -22)">
+                            <polygon points="-11,-8 -7,-20 -2,-10" fill="#fde68a" stroke="#1e293b" stroke-width="2"/>
+                            <polygon points="11,-8 7,-20 2,-10" fill="#fde68a" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="0" cy="0" r="13" fill="#fef3c7" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="-4" cy="-1" r="2" fill="#1e293b"/>
+                            <circle cx="4" cy="-1" r="2" fill="#1e293b"/>
+                            <path d="M-3 3 Q0 6 3 3" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+                        </g>
+
+                        <!-- 기계 본체 + 우측으로 뻗은 컨베이어 벨트 위 NADH, H+ 구슬 (스케치 재현!) -->
+                        <rect x="-35" y="-22" width="54" height="48" rx="8" fill="#818cf8" stroke="#1e293b" stroke-width="2.5"/>
+                        <g transform="translate(19, 2) rotate(12)">
+                            <rect x="0" y="-10" width="66" height="20" rx="6" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="20" cy="0" r="9.5" fill="#6366f1" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="20" y="3" font-size="6.5" font-weight="900" text-anchor="middle" fill="white">NADH</text>
+                            <circle cx="44" cy="0" r="8" fill="#c7d2fe" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="44" y="3" font-size="7.5" font-weight="900" text-anchor="middle" fill="#1e293b">H⁺</text>
+                        </g>
+
+                        <!-- 하단 CO2 배출기 -->
+                        <g transform="translate(-8, 56)">
+                            <rect x="-18" y="-14" width="38" height="32" rx="6" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+                            <path d="M20 0 L42 0 L42 -14" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+                            <circle class="smoke-2" cx="42" cy="-22" r="5" fill="#cbd5e1"/>
+                            <circle cx="-26" cy="-6" r="10" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="-26" y="-3" font-size="8" font-weight="900" text-anchor="middle" fill="#1e293b">CO₂</text>
+                            <rect x="12" y="22" width="68" height="20" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+                            <text x="46" y="36" font-size="10.5" font-weight="900" text-anchor="middle" fill="#334155">CO₂ 배출기</text>
+                        </g>
+
+                        <text x="-138" y="-4" font-size="11" font-weight="bold" fill="#4338ca">NAD⁺ → NADH+H⁺</text>
+                        <text x="-112" y="56" font-size="11" font-weight="bold" fill="#475569">CO₂ 방출</text>
+                    </g>
+
+                    <!-- =========================================================
+                         [공정 4] 우측 하단: ATP 생성기 (기질 수준 인산화로 ATP 코인 생성!)
+                         ========================================================= -->
+                    <g id="station-4" class="station-clickable" transform="translate(645, 435)" onclick="openUpgradeModal(4)">
+                        <!-- 우측 팻말 [4] ATP 수확! 코인 획득 -->
+                        <g transform="translate(92, -16)">
+                            <rect x="0" y="0" width="142" height="46" rx="10" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="15" cy="14" r="9.5" fill="#f59e0b" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="15" y="18" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">4</text>
+                            <text x="80" y="19" font-size="11.5" font-weight="900" text-anchor="middle" fill="#b45309">ATP 수확! 코인획득</text>
+                            <text x="80" y="35" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#1e293b">기질수준인산화·Lv.<tspan id="lv-badge-4">1</tspan></text>
+                        </g>
+
+                        <!-- ATP 생성기 원통형 보일러 (번개 표시) -->
+                        <rect x="-32" y="-32" width="64" height="68" rx="12" fill="#f97316" stroke="#1e293b" stroke-width="3"/>
+                        <rect x="-20" y="-14" width="40" height="28" rx="4" fill="#fef3c7" stroke="#1e293b" stroke-width="2"/>
+                        <polygon points="2,-10 -8,2 0,2 -3,12 9,-1 1,-1" fill="#eab308" stroke="#1e293b" stroke-width="1.2"/>
+                        <rect x="-24" y="42" width="76" height="20" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+                        <text x="14" y="56" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">ATP 생성기</text>
+
+                        <!-- 좌측 파이프에서 솟아오르는 ATP 구슬 (클릭하면 즉시 수확!) -->
+                        <path d="M-32 -12 L-54 -12 L-54 -28" fill="none" stroke="#64748b" stroke-width="10" stroke-linejoin="round"/>
+                        <g id="atp-harvest-node" class="float-bob cursor-pointer" transform="translate(-54, -48)" onclick="event.stopPropagation(); harvestAllEnergy();">
+                            <circle cx="0" cy="0" r="18" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
+                            <text x="0" y="4" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">ATP</text>
+                            <rect x="-28" y="-34" width="56" height="16" rx="4" fill="#ef4444" stroke="#1e293b" stroke-width="1.5"/>
+                            <text x="0" y="-23" font-size="9" font-weight="bold" text-anchor="middle" fill="white">코인 획득!</text>
+                        </g>
+
+                        <!-- 바닥에 쌓인 ATP 코인 더미 (스케치 재현) -->
+                        <ellipse cx="-62" cy="34" rx="14" ry="6" fill="#fbbf24" stroke="#1e293b" stroke-width="1.8"/>
+                        <ellipse cx="-46" cy="36" rx="14" ry="6" fill="#f59e0b" stroke="#1e293b" stroke-width="1.8"/>
+                        <ellipse cx="-54" cy="28" rx="14" ry="6" fill="#fde047" stroke="#1e293b" stroke-width="1.8"/>
+
+                        <text x="-38" y="-76" font-size="11" font-weight="bold" fill="#c2410c">ADP + Pᵢ → ATP</text>
+                    </g>
+
+                    <!-- =========================================================
+                         [공정 5] 좌측 하단: 곰 엔지니어 투명 탱크 & FADH2 펌프 (C4 → C4)
+                         ========================================================= -->
+                    <g id="station-5" class="station-clickable" transform="translate(335, 435)" onclick="openUpgradeModal(5)">
+                        <!-- 좌측 팻말 [5] C4 -->
+                        <g transform="translate(-140, -6)">
+                            <rect x="0" y="0" width="94" height="44" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="15" cy="13" r="9.5" fill="#a78bfa" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="15" y="17" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">5</text>
+                            <text x="54" y="18" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e293b">C₄ 전환</text>
+                            <text x="54" y="34" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#7c3aed">FADH₂·Lv.<tspan id="lv-badge-5">1</tspan></text>
+                        </g>
+
+                        <!-- 투명 반응 탱크 (톱니바퀴 & 거품) -->
+                        <rect x="20" y="-42" width="66" height="74" rx="18" fill="#bae6fd" fill-opacity="0.85" stroke="#1e293b" stroke-width="3"/>
+                        <circle cx="44" cy="5" r="11" fill="none" stroke="#0284c7" stroke-width="3" stroke-dasharray="4 3"/>
+                        <circle cx="64" cy="-8" r="8" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="3 2"/>
+                        <circle cx="40" cy="-22" r="4" fill="#ffffff"/>
+                        <circle cx="65" cy="-26" r="3" fill="#ffffff"/>
+
+                        <!-- 곰 작업반장 -->
+                        <g transform="translate(100, -10)">
+                            <circle cx="-10" cy="-10" r="5" fill="#b45309" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="10" cy="-10" r="5" fill="#b45309" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="0" cy="0" r="13" fill="#d97706" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="0" cy="3" r="5.5" fill="#fef3c7"/>
+                            <circle cx="-4" cy="-2" r="2" fill="#1e293b"/>
+                            <circle cx="4" cy="-2" r="2" fill="#1e293b"/>
+                            <circle cx="0" cy="2" r="2" fill="#1e293b"/>
+                        </g>
+
+                        <!-- FADH2 피스톤 펌프 -->
+                        <g transform="translate(-22, -5)">
+                            <rect x="-15" y="-12" width="30" height="34" rx="6" fill="#8b5cf6" stroke="#1e293b" stroke-width="2.5"/>
+                            <line x1="0" y1="-12" x2="0" y2="-28" stroke="#1e293b" stroke-width="4"/>
+                            <line x1="-14" y1="-28" x2="14" y2="-28" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+                            <circle cx="0" cy="5" r="11" fill="#ddd6fe" stroke="#1e293b" stroke-width="1.5"/>
+                            <text x="0" y="8" font-size="7" font-weight="900" text-anchor="middle" fill="#4c1d95">FADH₂</text>
+                        </g>
+
+                        <text x="-48" y="-54" font-size="11" font-weight="bold" fill="#6d28d9">FAD → FADH₂</text>
+                    </g>
+
+                    <!-- =========================================================
+                         [공정 6] 좌측 중단~상단: 강아지 작업반장 & 옥살아세트산(C4) 재생성
+                         ========================================================= -->
+                    <g id="station-6" class="station-clickable" transform="translate(175, 280)" onclick="openUpgradeModal(6)">
+                        <!-- 좌측 하단 팻말 [6] C4 -->
+                        <g transform="translate(-142, 32)">
+                            <rect x="0" y="0" width="124" height="44" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="15" cy="13" r="9.5" fill="#f472b6" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="15" y="17" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">6</text>
+                            <text x="70" y="18" font-size="11" font-weight="bold" text-anchor="middle" fill="#1e293b">옥살아세트산(C₄)</text>
+                            <text x="70" y="34" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#db2777">재생성 · Lv.<tspan id="lv-badge-6">1</tspan></text>
+                        </g>
+
+                        <!-- 강아지 작업반장 -->
+                        <g transform="translate(48, -32)">
+                            <ellipse cx="-13" cy="2" rx="4.5" ry="9" fill="#92400e" stroke="#1e293b" stroke-width="2"/>
+                            <ellipse cx="13" cy="2" rx="4.5" ry="9" fill="#92400e" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="0" cy="0" r="13" fill="#fde68a" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="-4" cy="-2" r="2" fill="#1e293b"/>
+                            <circle cx="4" cy="-2" r="2" fill="#1e293b"/>
+                            <ellipse cx="0" cy="3" rx="3" ry="2" fill="#1e293b"/>
+                        </g>
+
+                        <!-- NADH 생성 기계 + 좌측으로 나오는 NADH, H+ 구슬 (스케치 재현!) -->
+                        <rect x="-28" y="-22" width="54" height="46" rx="8" fill="#ec4899" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="-42" cy="-12" r="8" fill="#fbcfe8" stroke="#1e293b" stroke-width="1.8"/>
+                        <text x="-42" y="-9" font-size="7.5" font-weight="900" text-anchor="middle" fill="#1e293b">H⁺</text>
+                        <circle cx="-44" cy="8" r="10" fill="#f472b6" stroke="#1e293b" stroke-width="1.8"/>
+                        <text x="-44" y="11" font-size="6.5" font-weight="900" text-anchor="middle" fill="white">NADH</text>
+
+                        <text x="34" y="-58" font-size="11" font-weight="bold" fill="#be185d">NAD⁺ → NADH+H⁺</text>
+                        <text x="65" y="-105" font-size="12" font-weight="900" fill="#1e293b">{옥살아세트산 (C₄)}</text>
+                    </g>
+
+                    <!-- 좌측 상단 태엽 레버 기계 (스케치 좌측 상단 디테일) -->
+                    <g transform="translate(275, 130)">
+                        <rect x="-24" y="-16" width="48" height="34" rx="8" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>
+                        <line x1="0" y1="-16" x2="0" y2="-30" stroke="#1e293b" stroke-width="3"/>
+                        <ellipse cx="-8" cy="-32" rx="8" ry="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+                        <ellipse cx="8" cy="-32" rx="8" ry="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+                    </g>
+
+                    <!-- =========================================================
+                         [공정별 방출 자원 구슬 애니메이션 레이어]
+                         기계를 지날 때마다 컨베이어 옆으로 자원 구슬이 톡 튀어나오는 연출
+                         ========================================================= -->
+                    <g id="resource-burst-layer"></g>
+
+                    <!-- =========================================================
+                         [움직이는 기질 토큰] 스케치 속 45도 기울어진 사각 블록 + 구슬 + {물질명}
+                         ========================================================= -->
+                    <g id="substrate-token" transform="translate(500, 97)">
+                        <!-- 45도 회전한 다이아몬드 모양 블록 -->
+                        <rect x="-18" y="-18" width="36" height="36" rx="6" transform="rotate(45)" fill="#10b981" stroke="#1e293b" stroke-width="3"/>
+                        <!-- 중앙 원형 탄소 수 표시 -->
+                        <circle cx="0" cy="0" r="12" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+                        <text id="token-carbon-text" x="0" y="4" font-size="11" font-weight="900" text-anchor="middle" fill="#1e293b">C₂</text>
+                        <!-- 하단 물질명 표기 {시트르산} 형태 -->
+                        <rect x="-48" y="26" width="96" height="20" rx="6" fill="#1e293b" fill-opacity="0.9"/>
+                        <text id="token-name-text" x="0" y="40" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#fef08a">{아세틸 CoA}</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- =================================================================
+                 하단 컨트롤 바 (생산 자원 현황 + ATP 수령 버튼)
+                 ================================================================= -->
+            <div class="relative z-20 bg-white/95 border-t-3 border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-inner">
+                
+                <!-- 좌측: 누적 생산 자원 현황 (4가지 산물 명확히 구분) -->
+                <div class="flex items-center gap-1.5 sm:gap-2.5 text-xs sm:text-sm">
+                    <div class="bg-amber-100 border-2 border-amber-400 px-2.5 py-1 rounded-xl font-bold text-amber-900">
+                        🪙 ATP: <span id="stat-atp" class="font-black">0</span>
+                    </div>
+                    <div class="bg-sky-100 border-2 border-sky-400 px-2.5 py-1 rounded-xl font-bold text-sky-900">
+                        🔋 NADH: <span id="stat-nadh" class="font-black">0</span>
+                    </div>
+                    <div class="bg-purple-100 border-2 border-purple-400 px-2.5 py-1 rounded-xl font-bold text-purple-900">
+                        🟣 FADH₂: <span id="stat-fadh2" class="font-black">0</span>
+                    </div>
+                    <div class="bg-slate-100 border-2 border-slate-300 px-2.5 py-1 rounded-xl font-bold text-slate-600">
+                        💨 CO₂: <span id="stat-co2" class="font-black">0</span>
+                    </div>
+                </div>
+
+                <!-- 우측: ATP 수령 버튼 (기질수준인산화로 생산된 대기 ATP가 있을 때 활성화!) -->
+                <div class="flex items-center gap-2 ml-auto">
+                    <span class="hidden sm:inline text-xs font-bold text-slate-500">
+                        기계를 눌러 코인으로 업그레이드!
+                    </span>
+                    <button id="btn-collect-atp" disabled class="game-btn bg-amber-400 hover:bg-amber-300 text-slate-900 border-2 border-slate-800 rounded-xl px-4 py-1.5 font-jua text-sm sm:text-base flex items-center gap-2">
+                        <span>🪙 생산된 ATP 수령</span>
+                        <span id="pending-reward-badge" class="bg-slate-800 text-amber-300 text-xs font-sans font-black px-2 py-0.5 rounded-full">
+                            0 대기중
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             [화면 3] 결과 화면 (VICTORY / RESULT SCREEN)
+             ===================================================================== -->
+        <div id="screen-result" class="hidden absolute inset-0 z-40 bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white border-4 border-slate-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 text-center shadow-2xl relative overflow-hidden">
+                <div class="inline-block bg-amber-400 border-2 border-slate-800 text-slate-900 font-jua text-sm sm:text-base px-4 py-1 rounded-full mb-2 shadow">
+                    🎉 세포호흡 활성도 최고등급 달성!
+                </div>
+
+                <h2 class="font-jua text-3xl sm:text-4xl text-slate-800 mb-1">
+                    🏆 'TCA회로 마스터' 획득!
+                </h2>
+                <p id="result-subtitle" class="text-xs sm:text-sm text-slate-600 mb-4">
+                    동물 공장장들과 함께 완벽한 TCA 회로 가동에 성공했습니다!
+                </p>
+
+                <!-- 최종 성적표 카드 -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 sm:p-4 mb-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center mb-3">
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-[11px] font-bold text-slate-500">최종 ATP 코인</div>
+                            <div id="res-score" class="font-jua text-xl text-amber-600">0</div>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-[11px] font-bold text-slate-500">총 NADH 생산</div>
+                            <div id="res-nadh" class="font-jua text-xl text-sky-600">0</div>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-[11px] font-bold text-slate-500">총 FADH₂ 생산</div>
+                            <div id="res-fadh2" class="font-jua text-xl text-purple-600">0</div>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-[11px] font-bold text-slate-500">방출된 CO₂</div>
+                            <div id="res-co2" class="font-jua text-xl text-slate-600">0</div>
+                        </div>
+                    </div>
+
+                    <!-- 교과 개념 핵심 정리 요약 -->
+                    <div class="text-left bg-white p-3 rounded-xl border border-amber-200 text-xs text-slate-700 space-y-1">
+                        <div class="font-bold text-emerald-700">📌 [오늘 배운 핵심 원리] 아세틸 CoA 1분자당 TCA 회로 산물:</div>
+                        <div>• 탈탄산 반응으로 <strong>CO₂ 2분자</strong> 방출 (C₆ → C₅ → C₄)</div>
+                        <div>• 탈수소 반응으로 <strong>NADH 3분자, FADH₂ 1분자</strong> 생성 (→ 산화적 인산화로 이동!)</div>
+                        <div>• 기질 수준 인산화(4번 공정)로 <strong>ATP 1분자</strong> 직접 합성</div>
+                    </div>
+                </div>
+
+                <button id="btn-restart" class="game-btn font-jua text-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 border-3 border-slate-800 px-8 py-2.5 rounded-2xl">
+                    🔄 공장 다시 가동하기 (다시하기)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- =========================================================================
+         게임 로직 및 인터랙션 스크립트
+         ========================================================================= -->
+    <script>
+        // 1. 사운드 이펙트 (Web Audio API)
+        const AudioFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+            },
+            playTone(freq, type = 'sine', duration = 0.12, vol = 0.15) {
+                try {
+                    this.init();
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            },
+            coin() {
+                this.playTone(880, 'triangle', 0.1, 0.18);
+                setTimeout(() => this.playTone(1318, 'triangle', 0.18, 0.18), 60);
+            },
+            produce() {
+                this.playTone(523.25, 'sine', 0.1, 0.12);
+            },
+            upgrade() {
+                this.playTone(440, 'square', 0.08, 0.12);
+                setTimeout(() => this.playTone(554.37, 'square', 0.08, 0.12), 70);
+                setTimeout(() => this.playTone(659.25, 'square', 0.15, 0.14), 140);
+            },
+            levelUp() {
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+                    setTimeout(() => this.playTone(f, 'triangle', 0.18, 0.18), idx * 90);
+                });
+            }
+        };
+
+        // 2. 6개 공정별 데이터 및 업그레이드 정보
+        const STATIONS_INFO = {
+            1: {
+                badge: '1번 공정 · 고양이 깔때기',
+                title: '아세틸 CoA 투입 & 시트르산 합성 효소',
+                science: '2탄소 화합물인 아세틸 CoA가 4탄소 화합물인 옥살아세트산과 결합하여 6탄소 화합물인 시트르산(C₆)을 만듭니다.',
+                effect: '컨베이어 회전 속도 및 회로 시작 경험치 증가!',
+                baseCost: 15
+            },
+            2: {
+                badge: '2번 공정 · 토끼 작업반장',
+                title: '시트르산(C₆) 탈탄산·탈수소 효소',
+                science: '시트르산(C₆)에서 CO₂ 1분자가 빠져나가고(탈탄산 반응), NAD⁺가 환원되어 NADH + H⁺ 1분자가 생성되며 5탄소 화합물(C₅)이 됩니다.',
+                effect: 'NADH 생산량 및 활성도 경험치 대폭 증가!',
+                baseCost: 20
+            },
+            3: {
+                badge: '3번 공정 · 고양이 작업반장',
+                title: '5탄소 화합물(C₅) 탈탄산·탈수소 효소',
+                science: '5탄소 화합물(C₅)에서 또 한 번 CO₂ 1분자와 NADH + H⁺ 1분자가 생성되면서 4탄소 화합물(C₄)로 전환됩니다.',
+                effect: 'NADH 생산량 및 활성도 경험치 대폭 증가!',
+                baseCost: 20
+            },
+            4: {
+                badge: '4번 공정 · ATP 생성기',
+                title: '기질 수준 인산화 효소 (ATP 합성)',
+                science: '5탄소 화합물을 지나 4탄소 화합물로 전환될 때, 효소가 기질의 인산기를 ADP에 직접 전달하여 ATP 코인을 합성합니다!',
+                effect: '기질 수준 인산화 시 획득하는 ATP 코인량 증가!',
+                baseCost: 25
+            },
+            5: {
+                badge: '5번 공정 · 곰 작업반장',
+                title: '4탄소 화합물(C₄) FADH₂ 생성 효소',
+                science: '4탄소 화합물에서 수소 이온과 전자를 떼어내어 FAD를 FADH₂로 환원시킵니다.',
+                effect: 'FADH₂ 생산량 및 활성도 경험치 증가!',
+                baseCost: 20
+            },
+            6: {
+                badge: '6번 공정 · 강아지 작업반장',
+                title: '옥살아세트산(C₄) 재생성 효소',
+                science: '마지막으로 NADH + H⁺ 1분자를 생산하면서 처음의 옥살아세트산(C₄)을 재생성하여 다음 아세틸 CoA를 맞이합니다.',
+                effect: '회로 완주 보너스 경험치 및 NADH 생산 증가!',
+                baseCost: 20
+            }
+        };
+
+        // 3. 게임 상태 관리
+        const TARGET_MASTER_LEVEL = 6;
+
+        const state = {
+            isPlaying: false,
+            angle: -Math.PI / 2,
+            baseSpeed: 0.72,
+            
+            // 개별 기계 레벨 (1~6번)
+            stationLevels: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 },
+            selectedStationId: null,
+
+            atpScore: 0,       // 보유 ATP 코인 (업그레이드 화폐이자 점수)
+            pendingAtp: 0,     // 4번 기질 수준 인산화 공정에서 생산되어 수령 대기 중인 ATP 코인
+            totalAtp: 0,       // 누적 ATP 분자 수
+            totalNadh: 0,      // 누적 NADH 분자 수
+            totalFadh2: 0,     // 누적 FADH2 분자 수
+            totalCo2: 0,       // 누적 CO2 분자 수
+
+            level: 1,
+            exp: 0,
+            maxExp: 100,
+            cellHealth: 100,
+
+            passedStep2: false,
+            passedStep3: false,
+            passedStep4: false,
+            passedStep5: false,
+            passedStep6: false
+        };
+
+        // 4. DOM 요소 캐싱
+        const els = {
+            screenTitle: document.getElementById('screen-title'),
+            screenPlay: document.getElementById('screen-play'),
+            screenResult: document.getElementById('screen-result'),
+            modalGuide: document.getElementById('modal-guide'),
+            modalUpgrade: document.getElementById('modal-upgrade'),
+
+            hudAtp: document.getElementById('hud-atp'),
+            hudLevel: document.getElementById('hud-level'),
+            hudRemainLv: document.getElementById('hud-remain-lv'),
+            hudExp: document.getElementById('hud-exp'),
+            hudMaxExp: document.getElementById('hud-max-exp'),
+
+            cellStatusText: document.getElementById('cell-status-text'),
+            cellHealthBar: document.getElementById('cell-health-bar'),
+            energyLevelBadge: document.getElementById('energy-level-badge'),
+            gaugeNeedle: document.getElementById('gauge-needle'),
+
+            statAtp: document.getElementById('stat-atp'),
+            statNadh: document.getElementById('stat-nadh'),
+            statFadh2: document.getElementById('stat-fadh2'),
+            statCo2: document.getElementById('stat-co2'),
+
+            pendingBadge: document.getElementById('pending-reward-badge'),
+            btnCollect: document.getElementById('btn-collect-atp'),
+
+            tokenGroup: document.getElementById('substrate-token'),
+            tokenCarbon: document.getElementById('token-carbon-text'),
+            tokenName: document.getElementById('token-name-text'),
+            narration: document.getElementById('step-narration'),
+            factoryStage: document.getElementById('factory-stage'),
+            atpHarvestNode: document.getElementById('atp-harvest-node'),
+            burstLayer: document.getElementById('resource-burst-layer')
+        };
+
+        // 5. 화면 전환
+        function showScreen(screenName) {
+            els.screenTitle.classList.add('hidden');
+            els.screenPlay.classList.add('hidden');
+            els.screenResult.classList.add('hidden');
+
+            if (screenName === 'title') els.screenTitle.classList.remove('hidden');
+            if (screenName === 'play') els.screenPlay.classList.remove('hidden');
+            if (screenName === 'result') els.screenResult.classList.remove('hidden');
+        }
+
+        // 6. 떠오르는 텍스트 이펙트
+        function spawnFloatingText(text, xPercent, yPercent, colorClass = 'text-amber-500') {
+            const popup = document.createElement('div');
+            popup.className = `floating-popup text-sm sm:text-lg font-black ${colorClass}`;
+            popup.style.left = `${xPercent}%`;
+            popup.style.top = `${yPercent}%`;
+            popup.textContent = text;
+            els.factoryStage.appendChild(popup);
+            setTimeout(() => popup.remove(), 1150);
+        }
+
+        // 7. SVG 내부에서 컨베이어 벨트 옆으로 자원 구슬이 톡 튀어나오는 애니메이션
+        function spawnSvgResourceOrb(startX, startY, dx, dy, label, fillColor, textColor = '#ffffff') {
+            const ns = 'http://www.w3.org/2000/svg';
+            const g = document.createElementNS(ns, 'g');
+            g.setAttribute('transform', `translate(${startX}, ${startY})`);
+
+            const circle = document.createElementNS(ns, 'circle');
+            circle.setAttribute('r', '13');
+            circle.setAttribute('fill', fillColor);
+            circle.setAttribute('stroke', '#1e293b');
+            circle.setAttribute('stroke-width', '2');
+
+            const text = document.createElementNS(ns, 'text');
+            text.setAttribute('y', '4');
+            text.setAttribute('font-size', label.length > 4 ? '7.5' : '9');
+            text.setAttribute('font-weight', '900');
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('fill', textColor);
+            text.textContent = label;
+
+            g.appendChild(circle);
+            g.appendChild(text);
+            els.burstLayer.appendChild(g);
+
+            let frame = 0;
+            const maxFrames = 42;
+            function animOrb() {
+                frame++;
+                const progress = frame / maxFrames;
+                const ease = 1 - Math.pow(1 - progress, 3);
+                const curX = startX + dx * ease;
+                const curY = startY + dy * ease - Math.sin(progress * Math.PI) * 18;
+                const opacity = progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1;
+
+                g.setAttribute('transform', `translate(${curX.toFixed(1)}, ${curY.toFixed(1)})`);
+                g.setAttribute('opacity', opacity.toFixed(2));
+
+                if (frame < maxFrames) {
+                    requestAnimationFrame(animOrb);
+                } else {
+                    g.remove();
+                }
+            }
+            requestAnimationFrame(animOrb);
+        }
+
+        // 8. 개별 기계 업그레이드 모달 열기 / 닫기 / 실행
+        function getStationUpgradeCost(id) {
+            const info = STATIONS_INFO[id];
+            const lv = state.stationLevels[id];
+            return Math.floor(info.baseCost * Math.pow(1.55, lv - 1));
+        }
+
+        function openUpgradeModal(id) {
+            if (!state.isPlaying) return;
+            state.selectedStationId = id;
+            const info = STATIONS_INFO[id];
+            const lv = state.stationLevels[id];
+            const cost = getStationUpgradeCost(id);
+
+            document.getElementById('upg-badge').textContent = info.badge;
+            document.getElementById('upg-title').textContent = info.title;
+            document.getElementById('upg-science-desc').textContent = info.science;
+            document.getElementById('upg-current-lv').textContent = lv;
+            document.getElementById('upg-effect-desc').textContent = info.effect;
+            document.getElementById('upg-cost').textContent = cost;
+
+            const btnConfirm = document.getElementById('btn-confirm-upgrade');
+            btnConfirm.disabled = state.atpScore < cost;
+
+            els.modalUpgrade.classList.remove('hidden');
+            els.modalUpgrade.classList.add('flex');
+        }
+
+        function closeUpgradeModal() {
+            els.modalUpgrade.classList.add('hidden');
+            els.modalUpgrade.classList.remove('flex');
+            state.selectedStationId = null;
+        }
+
+        function confirmStationUpgrade() {
+            const id = state.selectedStationId;
+            if (!id || !state.isPlaying) return;
+            const cost = getStationUpgradeCost(id);
+            if (state.atpScore < cost) return;
+
+            state.atpScore -= cost;
+            state.stationLevels[id] += 1;
+            state.cellHealth = Math.min(100, state.cellHealth + 10);
+
+            // SVG 팻말의 레벨 텍스트 갱신
+            const badgeEl = document.getElementById(`lv-badge-${id}`);
+            if (badgeEl) badgeEl.textContent = state.stationLevels[id];
+
+            AudioFX.upgrade();
+            spawnFloatingText(`${id}번 기계 Lv.${state.stationLevels[id]} 업그레이드!`, 46, 46, 'text-indigo-600');
+            updateUI();
+            openUpgradeModal(id); // 모달 정보 즉시 갱신
+        }
+
+        // 9. UI 동기화 업데이트
+        function updateUI() {
+            els.hudAtp.textContent = Math.floor(state.atpScore);
+            els.hudLevel.textContent = state.level;
+            const remain = Math.max(0, TARGET_MASTER_LEVEL - state.level);
+            els.hudRemainLv.textContent = remain;
+            els.hudExp.textContent = Math.floor(state.exp);
+            els.hudMaxExp.textContent = state.maxExp;
+
+            els.statAtp.textContent = state.totalAtp;
+            els.statNadh.textContent = state.totalNadh;
+            els.statFadh2.textContent = state.totalFadh2;
+            els.statCo2.textContent = state.totalCo2;
+
+            // 기질 수준 인산화로 생산된 대기 ATP가 있을 때만 수령 버튼 활성화
+            if (state.pendingAtp > 0) {
+                els.btnCollect.disabled = false;
+                els.pendingBadge.textContent = `+${state.pendingAtp} ATP 수령가능!`;
+                els.pendingBadge.className = 'bg-rose-600 text-white text-xs font-sans font-black px-2 py-0.5 rounded-full animate-pulse';
+                els.atpHarvestNode.classList.add('harvest-ready');
+            } else {
+                els.btnCollect.disabled = true;
+                els.pendingBadge.textContent = '4번 공정 대기중';
+                els.pendingBadge.className = 'bg-slate-700 text-slate-300 text-xs font-sans font-bold px-2 py-0.5 rounded-full';
+                els.atpHarvestNode.classList.remove('harvest-ready');
+            }
+
+            // 업그레이드 모달이 열려 있으면 버튼 상태 동기화
+            if (state.selectedStationId) {
+                const cost = getStationUpgradeCost(state.selectedStationId);
+                document.getElementById('btn-confirm-upgrade').disabled = state.atpScore < cost;
+            }
+
+            // 좌측 상단 세포상태 모니터 & 계기판 바늘 각도 업데이트
+            const health = Math.max(5, Math.min(100, state.cellHealth));
+            els.cellHealthBar.style.width = `${health}%`;
+            // 바늘 회전 (-45도 ~ +45도)
+            const needleDeg = -45 + (health / 100) * 90;
+            els.gaugeNeedle.setAttribute('transform', `rotate(${needleDeg} 20 20)`);
+
+            if (health >= 70) {
+                els.cellStatusText.textContent = '양호!';
+                els.cellStatusText.className = 'text-amber-300 text-base sm:text-xl';
+                els.energyLevelBadge.textContent = 'HIGH';
+                els.energyLevelBadge.className = 'text-[10px] sm:text-xs font-black text-amber-300 bg-emerald-900/80 px-1 rounded';
+            } else if (health >= 40) {
+                els.cellStatusText.textContent = '보통';
+                els.cellStatusText.className = 'text-sky-300 text-base sm:text-xl';
+                els.energyLevelBadge.textContent = 'MID';
+                els.energyLevelBadge.className = 'text-[10px] sm:text-xs font-black text-sky-300 bg-slate-700 px-1 rounded';
+            } else {
+                els.cellStatusText.textContent = '에너지부족!';
+                els.cellStatusText.className = 'text-rose-400 text-sm sm:text-lg animate-pulse';
+                els.energyLevelBadge.textContent = 'LOW';
+                els.energyLevelBadge.className = 'text-[10px] sm:text-xs font-black text-rose-400 bg-rose-950 px-1 rounded';
+            }
+        }
+
+        // 10. 기질 수준 인산화로 생성된 ATP 코인 수령 (대기 중인 ATP가 있을 때만 동작!)
+        function harvestAllEnergy() {
+            if (!state.isPlaying || state.pendingAtp <= 0) return;
+
+            const gained = state.pendingAtp;
+            state.atpScore += gained;
+            state.pendingAtp = 0;
+            state.cellHealth = Math.min(100, state.cellHealth + 18);
+
+            AudioFX.coin();
+            spawnFloatingText(`+${gained} ATP 코인 획득!`, 58, 72, 'text-amber-500');
+            updateUI();
+        }
+
+        // 11. 경험치 및 레벨업 / 클리어 판정
+        function checkLevelUp() {
+            if (state.exp >= state.maxExp) {
+                state.exp -= state.maxExp;
+                state.level += 1;
+                state.maxExp = Math.floor(state.maxExp * 1.25);
+                AudioFX.levelUp();
+                spawnFloatingText(`LEVEL UP! (Lv.${state.level})`, 46, 40, 'text-rose-600');
+
+                if (state.level >= TARGET_MASTER_LEVEL) {
+                    finishGame();
+                }
+            }
+        }
+
+        // 12. 게임 클리어 및 결과 화면
+        function finishGame() {
+            state.isPlaying = false;
+            closeUpgradeModal();
+            document.getElementById('res-score').textContent = Math.floor(state.atpScore + state.pendingAtp);
+            document.getElementById('res-nadh').textContent = state.totalNadh;
+            document.getElementById('res-fadh2').textContent = state.totalFadh2;
+            document.getElementById('res-co2').textContent = state.totalCo2;
+
+            if (state.cellHealth >= 70) {
+                document.getElementById('result-subtitle').textContent =
+                    `세포상태 '양호!' 등급을 완벽하게 유지하며 'TCA회로 마스터' 타이틀을 획득했습니다!`;
+            } else {
+                document.getElementById('result-subtitle').textContent =
+                    `TCA 회로 완주 성공! (기질 수준 인산화로 생성된 ATP를 제때 수확하면 세포상태 '양호!'를 유지할 수 있어요!)`;
+            }
+            showScreen('result');
+        }
+
+        // 13. 메인 애니메이션 루프 (기질 토큰 이동 & 각 공정 통과 시 자원 생산)
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.1, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            if (state.isPlaying) {
+                // 1번 공정(아세틸 CoA 투입 효소) 레벨에 비례해 회전 속도 증가
+                const currentSpeed = state.baseSpeed + (state.stationLevels[1] - 1) * 0.12;
+                state.angle += currentSpeed * dt;
+
+                // 세포 활성도 서서히 감소 (ATP를 수확해야 '양호!' 유지)
+                state.cellHealth = Math.max(15, state.cellHealth - 1.6 * dt);
+
+                // 한 바퀴 완주 (옥살아세트산 → 다시 상단 1번 공정 통과)
+                if (state.angle >= Math.PI * 1.5) {
+                    state.angle -= Math.PI * 2;
+                    state.passedStep2 = false;
+                    state.passedStep3 = false;
+                    state.passedStep4 = false;
+                    state.passedStep5 = false;
+                    state.passedStep6 = false;
+
+                    const loopExp = 20 + (state.stationLevels[1] + state.stationLevels[6]) * 5;
+                    state.exp += loopExp;
+                    spawnSvgResourceOrb(500, 95, 0, -35, 'C₂투입!', '#fde047', '#1e293b');
+                    checkLevelUp();
+                }
+
+                // 타원 궤도 좌표 계산 (cx=500, cy=272, rx=355, ry=175)
+                const x = 500 + 355 * Math.cos(state.angle);
+                const y = 272 + 175 * Math.sin(state.angle);
+                els.tokenGroup.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+
+                // [구간 1 → 2] 아세틸 CoA(C2) + 옥살아세트산(C4) → 시트르산(C6)
+                if (state.angle < -0.7) {
+                    els.tokenCarbon.textContent = 'C₆';
+                    els.tokenName.textContent = '{시트르산}';
+                    els.narration.textContent = '[1→2단계] 아세틸 CoA(C₂) + 옥살아세트산(C₄) 결합 → 시트르산(C₆) 생성!';
+                }
+                // [구간 2] 토끼 기계: 시트르산(C6) → 5탄소 화합물(C5) + NADH + CO2
+                else if (state.angle >= -0.7 && state.angle < 0.25) {
+                    if (!state.passedStep2) {
+                        state.passedStep2 = true;
+                        const lv = state.stationLevels[2];
+                        state.totalNadh += lv;
+                        state.totalCo2 += lv;
+                        state.exp += 12 * lv;
+                        AudioFX.produce();
+                        spawnSvgResourceOrb(725, 145, 45, -35, 'NADH', '#38bdf8');
+                        spawnSvgResourceOrb(745, 155, 65, -15, 'CO₂', '#cbd5e1', '#1e293b');
+                        spawnFloatingText(`+NADH & CO₂ 배출!`, 68, 25, 'text-sky-600');
+                        checkLevelUp();
+                    }
+                    els.tokenCarbon.textContent = 'C₅';
+                    els.tokenName.textContent = '{5탄소 화합물}';
+                    els.narration.textContent = '[2단계] 토끼 기계 가동! 탈탄산(CO₂ 방출) & 탈수소 반응(NADH) → 5탄소 화합물(C₅)!';
+                }
+                // [구간 3] 고양이 기계: 5탄소(C5) → 4탄소(C4) + NADH + CO2
+                else if (state.angle >= 0.25 && state.angle < 1.15) {
+                    if (!state.passedStep3) {
+                        state.passedStep3 = true;
+                        const lv = state.stationLevels[3];
+                        state.totalNadh += lv;
+                        state.totalCo2 += lv;
+                        state.exp += 12 * lv;
+                        AudioFX.produce();
+                        spawnSvgResourceOrb(835, 292, 55, -20, 'NADH', '#6366f1');
+                        spawnSvgResourceOrb(835, 315, 45, 25, 'CO₂', '#cbd5e1', '#1e293b');
+                        spawnFloatingText(`+NADH & CO₂ 배출!`, 75, 52, 'text-indigo-600');
+                        checkLevelUp();
+                    }
+                    els.tokenCarbon.textContent = 'C₄';
+                    els.tokenName.textContent = '{4탄소 화합물}';
+                    els.narration.textContent = '[3단계] 고양이 기계 가동! CO₂ 방출과 NADH 생성 → 4탄소 화합물(C₄)로 전환!';
+                }
+                // [구간 4] ATP 생성기: 5탄소 화합물을 지나 기질 수준 인산화가 일어날 때만 ATP 생성!
+                else if (state.angle >= 1.15 && state.angle < 2.0) {
+                    if (!state.passedStep4) {
+                        state.passedStep4 = true;
+                        const lv = state.stationLevels[4];
+                        const producedCoins = 12 * lv;
+                        state.pendingAtp += producedCoins;
+                        state.totalAtp += lv;
+                        state.exp += 15 * lv;
+                        AudioFX.produce();
+                        spawnSvgResourceOrb(595, 390, -25, -45, `+${producedCoins} ATP`, '#facc15', '#1e293b');
+                        spawnFloatingText(`⚡ 기질수준인산화! +${producedCoins} ATP 생산!`, 54, 74, 'text-amber-600');
+                        checkLevelUp();
+                    }
+                    els.tokenCarbon.textContent = 'C₄';
+                    els.tokenName.textContent = '{4탄소 화합물}';
+                    els.narration.textContent = '[4단계] 기질 수준 인산화로 ATP 코인 생산 완료! 하단 [ATP 수령] 버튼을 눌러 획득하세요!';
+                }
+                // [구간 5] 곰 기계: 4탄소(C4) → FADH2 생성
+                else if (state.angle >= 2.0 && state.angle < 2.88) {
+                    if (!state.passedStep5) {
+                        state.passedStep5 = true;
+                        const lv = state.stationLevels[5];
+                        state.totalFadh2 += lv;
+                        state.exp += 12 * lv;
+                        AudioFX.produce();
+                        spawnSvgResourceOrb(315, 425, -40, -35, 'FADH₂', '#8b5cf6');
+                        spawnFloatingText(`🟣 FADH₂ 생산!`, 30, 74, 'text-purple-600');
+                        checkLevelUp();
+                    }
+                    els.tokenCarbon.textContent = 'C₄';
+                    els.tokenName.textContent = '{4탄소 화합물}';
+                    els.narration.textContent = '[5단계] 곰 엔지니어의 탈수소 펌프 가동! FAD가 환원되어 FADH₂ 생성!';
+                }
+                // [구간 6] 강아지 기계: 4탄소(C4) → 옥살아세트산(C4) 재생성 & NADH 생성
+                else {
+                    if (!state.passedStep6) {
+                        state.passedStep6 = true;
+                        const lv = state.stationLevels[6];
+                        state.totalNadh += lv;
+                        state.exp += 12 * lv;
+                        AudioFX.produce();
+                        spawnSvgResourceOrb(145, 280, -45, -25, 'NADH', '#ec4899');
+                        spawnFloatingText(`🔋 NADH & 옥살아세트산 재생성!`, 18, 48, 'text-pink-600');
+                        checkLevelUp();
+                    }
+                    els.tokenCarbon.textContent = 'C₄';
+                    els.tokenName.textContent = '{옥살아세트산}';
+                    els.narration.textContent = '[6단계] 마지막 NADH를 만들고 옥살아세트산(C₄)으로 재생성되어 다음 회로를 준비합니다!';
+                }
+
+                updateUI();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 14. 새 게임 초기화 및 시작
+        function startNewGame() {
+            state.isPlaying = true;
+            state.angle = -Math.PI / 2;
+            state.stationLevels = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 };
+            state.selectedStationId = null;
+
+            for (let i = 1; i <= 6; i++) {
+                const badge = document.getElementById(`lv-badge-${i}`);
+                if (badge) badge.textContent = '1';
+            }
+
+            state.atpScore = 0;
+            state.pendingAtp = 0;
+            state.totalAtp = 0;
+            state.totalNadh = 0;
+            state.totalFadh2 = 0;
+            state.totalCo2 = 0;
+            state.level = 1;
+            state.exp = 0;
+            state.maxExp = 100;
+            state.cellHealth = 100;
+
+            state.passedStep2 = false;
+            state.passedStep3 = false;
+            state.passedStep4 = false;
+            state.passedStep5 = false;
+            state.passedStep6 = false;
+
+            AudioFX.levelUp();
+            updateUI();
+            showScreen('play');
+        }
+
+        // 15. 이벤트 리스너 바인딩
+        window.onload = function () {
+            document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+            document.getElementById('btn-restart').addEventListener('click', startNewGame);
+
+            document.getElementById('btn-how-to').addEventListener('click', () => {
+                els.modalGuide.classList.remove('hidden');
+                els.modalGuide.classList.add('flex');
+            });
+            document.getElementById('btn-ingame-guide').addEventListener('click', () => {
+                els.modalGuide.classList.remove('hidden');
+                els.modalGuide.classList.add('flex');
+            });
+            document.getElementById('btn-close-guide').addEventListener('click', () => {
+                els.modalGuide.classList.add('hidden');
+                els.modalGuide.classList.remove('flex');
+            });
+
+            document.getElementById('btn-close-upg').addEventListener('click', closeUpgradeModal);
+            document.getElementById('btn-confirm-upgrade').addEventListener('click', confirmStationUpgrade);
+
+            els.btnCollect.addEventListener('click', harvestAllEnergy);
+
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
