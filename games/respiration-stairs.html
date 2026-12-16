@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>세포호흡 무한의 계단</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#0d0b14;font-family:'DotGothic16',ui-monospace,'Malgun Gothic',sans-serif;color:#fff;overflow:hidden}
+body{display:flex;justify-content:center;align-items:center}
+.stage{position:relative;height:100%;width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;container-type:inline-size;background:#222;overflow:hidden;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;left:0;right:0;top:0;padding:2.5cqw 3cqw 0;pointer-events:none;font-size:3.4cqw}
+.phases{display:flex;gap:1.2cqw}
+.phases span{flex:1;text-align:center;padding:1.3cqw .6cqw;background:#0008;border:.6cqw solid #0000;color:#fff8;white-space:normal;line-height:1.25;display:flex;align-items:center;justify-content:center}
+.phases span:nth-child(2){flex:1.7}
+.phases span.on{color:#fff;border-color:#fff;background:var(--pc)}
+.bar{margin-top:2cqw;height:4cqw;background:#2a1a14;border:.7cqw solid #f3d9a0;outline:.7cqw solid #5b2310}
+.bar i{display:block;height:100%;width:100%;background:#e0521b}
+.mol{margin-top:2cqw;padding:2cqw 2.5cqw;background:#000a;border-left:1.4cqw solid var(--pc)}
+.mol small{display:block;color:#ffffffb0;font-size:3.2cqw}
+.mol b{display:block;font-weight:400;font-size:5.4cqw;margin-top:.6cqw}
+.mol em{display:block;font-style:normal;font-size:3.1cqw;margin-top:1.2cqw;color:#ffe08a}
+.score{position:absolute;left:50%;top:58cqw;transform:translateX(-50%);font-size:15cqw;line-height:1;color:#fff;text-shadow:.8cqw .8cqw 0 #5b2310,-.4cqw -.4cqw 0 #5b2310}
+.cnt{margin-top:2cqw;padding:1.6cqw 2.5cqw;background:#000a;color:#ffd84a;font-size:3.4cqw}
+.toast{position:absolute;left:4cqw;right:4cqw;top:76cqw;text-align:center;font-size:3.8cqw;background:var(--pc);padding:2cqw;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+.btn{position:absolute;bottom:3cqw;width:30cqw;height:30cqw;border:1.4cqw solid #3b3a6e;border-radius:4cqw;background:linear-gradient(#f4f6ff,#c4c9ee);box-shadow:0 2cqw 0 #3b3a6e,inset 0 0 0 1cqw #fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:none}
+.btn svg{width:62%;height:62%}
+.btn kbd{position:absolute;left:2cqw;bottom:1.4cqw;font:inherit;font-size:3.4cqw;color:#3b3a6e}
+.btn.on{transform:translateY(1.6cqw);box-shadow:0 .4cqw 0 #3b3a6e,inset 0 0 0 1cqw #fff}
+#turn{left:3cqw}#up{right:3cqw}
+.ov{position:absolute;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8cqw;gap:3cqw;font-size:4cqw;line-height:1.5}
+.ov h1{margin:0;font-weight:400;font-size:8cqw;line-height:1.2}
+.ov p{margin:0;color:#ffffffc8}
+.ov .go{color:#ffd84a}
+.pname{position:absolute;transform:translateX(-50%);font-size:3.4cqw;padding:.4cqw 1.6cqw;background:#000c;border:.5cqw solid #fff;white-space:nowrap;pointer-events:none}
+.el{position:absolute;transform:translate(-50%,-100%);display:none;max-width:30cqw;text-align:center;font-size:2.8cqw;line-height:1.25;padding:.8cqw 1.6cqw;color:#1b1030;border:.5cqw solid #fff;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:1.4cqw;justify-content:center;font-size:3cqw;color:#1b1030}
+.legend span{padding:.8cqw 1.8cqw}
+.trans{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;text-align:center;padding:8cqw;background:var(--pc);transform:translateY(100%);pointer-events:none}
+.trans b{font-weight:400;font-size:8cqw;line-height:1.3;text-shadow:.8cqw .8cqw 0 #0006}
+.trans small{font-size:4cqw}
+.trans.show{animation:tr 1.9s cubic-bezier(.6,0,.4,1) forwards}
+@keyframes tr{0%{transform:translateY(100%)}22%,72%{transform:translateY(0)}100%{transform:translateY(-100%)}}
+.end{position:absolute;inset:0;z-index:6;background:#000}
+.end canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.end>div{position:absolute;pointer-events:none}
+.et{left:4cqw;right:4cqw;top:3cqw;font-size:5cqw;line-height:1.35;background:#000a;padding:1.6cqw 2cqw}
+.l1{left:3cqw;top:11.5%;font-size:3cqw;color:#ffd0d0}
+.l2{left:3cqw;top:60%;font-size:3cqw;color:#bcd2ff}
+.l3{left:61cqw;top:55.5%;font-size:3.2cqw;color:#ffe08a;background:#000a;padding:.6cqw 1.4cqw}
+.ecnt{left:0;right:0;top:67%;text-align:center;font-size:6cqw;color:#ffd84a}
+.er{left:4cqw;right:4cqw;bottom:3cqw;font-size:3.6cqw;line-height:1.5;text-align:center;white-space:pre-line;background:#000c;padding:2cqw}
+.fl{position:absolute;transform:translate(-50%,-100%);font-size:3.2cqw;line-height:1;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 5px #000}
+.qh{font-weight:400;font-size:4.8cqw;line-height:1.45;margin:0}
+#qo{width:100%}
+.qb{display:block;width:100%;margin:1.6cqw 0 0;padding:2.6cqw 3cqw;font:inherit;font-size:4cqw;text-align:left;color:#1b1030;background:#e9ecff;border:.8cqw solid #3b3a6e;border-radius:2cqw;cursor:pointer}
+.qb.ok{background:#8fe3a0}.qb.no{background:#ff9a9a}.qb:disabled{cursor:default}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="c" width="180" height="320"></canvas>
+  <div class="hud">
+    <div class="phases" id="phases"><span>1 해당과정</span><span>2 피루브산 산화 및 TCA 회로</span><span>3 산화적 인산화</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="mol"><small id="where"></small><b id="mol"></b><em id="next"></em></div>
+    <div class="cnt" id="atp"></div>
+  </div>
+  <div class="score" id="score">0</div>
+  
+  <div class="toast" id="toast"></div>
+  <div class="pname" id="pname"></div><div id="els"></div>
+  <button class="btn" id="turn" aria-label="방향 교체"><svg viewBox="0 0 24 24" fill="none" stroke="#3b3a6e" stroke-width="2.4" stroke-linecap="square"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg><kbd>D</kbd></button>
+  <button class="btn" id="up" aria-label="올라가기"><svg viewBox="0 0 24 24" fill="#3b3a6e"><path d="M12 4l9 12H3z"/></svg><kbd>K</kbd></button>
+  <div class="ov" id="start">
+    <h1>세포호흡<br>무한의 계단</h1>
+    <p>포도당이 되어 계단을 오르세요.<br>효소를 밟으면 다음 물질로 변해요.</p>
+    <p>왼쪽 버튼(D): 방향 바꾸고 한 칸 올라가기<br>오른쪽 버튼(K): 그대로 한 칸 올라가기</p><div class="legend" id="legend"></div>
+    <p class="go">아무 버튼이나 눌러 시작</p>
+  </div>
+  <div class="ov hide" id="over">
+    <h1>게임 오버</h1>
+    <p id="why"></p><p id="res"></p>
+    <p class="go">아무 버튼이나 눌러 다시 시작</p>
+  </div>
+  <div class="ov hide" id="quiz"><p class="go" id="qn"></p><h2 class="qh" id="qq"></h2><div id="qo"></div><p id="qm"></p></div>
+  <div class="end hide" id="end"><canvas id="ec" width="180" height="320"></canvas>
+    <div class="et" id="et"></div><div class="l1">막사이 공간 · H⁺ 농도 높음</div><div class="l2">마이토콘드리아 바탕질</div><div class="l3">ATP 합성효소</div><div class="ecnt" id="ecnt"></div><div class="er hide" id="er"></div></div>
+  <div class="trans" id="trans"><b id="tt"></b><small id="ts"></small></div>
+</div>
+<script>
+const PC=['#c9852a','#b5476b','#3f8f58','#3f64b8'];
+const PN=['해당과정 (세포질)','피루브산 산화 (마이토콘드리아 바탕질)','TCA 회로 (마이토콘드리아 바탕질)','산화적 인산화 (마이토콘드리아 내막)'];
+const WALL=['#8d6c4a','#7a5170','#4d7459','#41598a'];
+const STG=[0,1,1,2],SC=['#ff9a62','#9b78d8','#4f9be8'],WALLS=['#f6c8a8','#cdb4ee','#9dc6f5'],SN=['해당과정 (세포질)','피루브산 산화 및 TCA 회로 (마이토콘드리아 바탕질)','산화적 인산화 (마이토콘드리아 내막)']; // 표시용 3단계
+// [물질, 효소, 단계, 효소종류, 크기(탄소수 비례), 얼굴]
+const TY={kin:['인산화효소','#f08a2c'],iso:['이성질화효소','#a35de0'],deh:['탈수소효소','#3fc1f2'],lyase:['분해·수화효소','#58c26a'],syn:['합성효소','#ea5c86'],red:['산화·환원효소','#f2d23c'],etc:['공급','#9aa0a8']};
+const S=[
+['과당-1,6-이중인산','인산과당 키네이스',0,'kin',16,1],
+['G3P','알돌레이스',0,'lyase',10,2],
+['1,3-BPG','G3P 탈수소효소',0,'deh',10,3],
+['피루브산','피루브산 키네이스',0,'kin',10,4],
+['아세틸 조효소A','피루브산 탈수소효소 복합체',1,'deh',8,5],
+['시트르산','시트르산 합성효소',2,'syn',16,1,0,'아세틸 조효소A + 옥살아세트산 → 시트르산'],
+['이소시트르산','아코니테이스',2,'iso',16,2],
+['α-케토글루타르산','이소시트르산 탈수소효소',2,'deh',14,3],
+['석시닐 조효소A','α-KG 탈수소효소',2,'deh',12,4],
+['숙신산','석시닐 조효소A 합성효소',2,'syn',12,5],
+['푸마르산','숙신산 탈수소효소',2,'deh',12,1],
+['말산','푸마르에이스',2,'lyase',12,2],
+['옥살아세트산','말산 탈수소효소',2,'deh',12,3],
+['NADH','NADH 공급',3,'etc',7,4,0,'NADH가 내막의 전자전달계에 도착'],
+];
+const L=S.length,GLU=['포도당','',0,'etc',16,0];
+const GAP=10; // 효소 간격(칸)
+const nm=x=>x[0].split(' (')[0];
+// 물질: [탄소 수, 인산기 수]
+const CP={'포도당':[6,0],'과당-1,6-이중인산':[6,2],'G3P':[3,1],'1,3-BPG':[3,2],'피루브산':[3,0],'아세틸 조효소A':[2,0],'시트르산':[6,0],'이소시트르산':[6,0],'α-케토글루타르산':[5,0],'석시닐 조효소A':[4,0],'숙신산':[4,0],'푸마르산':[4,0],'말산':[4,0],'옥살아세트산':[4,0],'ATP':[0,3]};
+const cc=x=>{const c=(CP[nm(x)]||[0])[0];return c?' (C'+c+')':''};
+const GAIN={2:[2,0],4:[2,0],7:[2,0],8:[2,0],10:[0,2],12:[2,0]};
+// 반응에 함께 관여하는 물질: [날아 들어오는 반응물, 날아가는 생성물]
+const FX={0:[['ATP','ATP'],['ADP','ADP']],1:[[],['DHAP']],2:[['NAD⁺','Pi'],['NADH']],3:[['ADP','ADP'],['ATP','ATP']],4:[['조효소A','NAD⁺'],['CO₂','NADH']],5:[['옥살아세트산'],['조효소A']],7:[['NAD⁺'],['CO₂','NADH']],8:[['조효소A','NAD⁺'],['CO₂','NADH']],9:[['ADP','Pi'],['조효소A','ATP']],10:[['FAD'],['FADH₂']],11:[['H₂O'],[]],12:[['NAD⁺'],['NADH']],13:[[],[]]};
+S.forEach((e,i)=>{e[7]=e[7]||nm(i?S[i-1]:GLU)+(e[6]?' + '+e[6]:'')+' → '+nm(e);e[8]=GAIN[i];e[10]=FX[i]});
+const CAR={N:S[13],F:['FADH₂','',3,'etc',7,2,0,'FADH₂ 전자 전달',0]};
+const EL={N:['NADH의 전자 2개 (2e⁻)','',3,'etc',6,4,0,'',0,'#ffe066',null,2],F:['FADH₂의 전자 2개 (2e⁻)','',3,'etc',6,1,0,'',0,'#ffb36b',null,2]};
+const E1=['유비퀴논','복합체 Ⅰ · NADH 탈수소효소',3,'deh',8,5,0,'NADH → NAD⁺ + 전자 2개'],
+ E2=['유비퀴논','복합체 Ⅱ · 숙신산 탈수소효소',3,'deh',8,5,0,'FADH₂ → FAD + 전자 2개'],
+ E3=['시토크롬 c','복합체 Ⅲ · 환원효소',3,'red',8,1,0,'전자 2개: 유비퀴논 → 시토크롬 c'],
+ IVE=['물 (H₂O)','복합체 Ⅳ · 산화효소',3,'red',6,2,0,'전자 2개 + ½O₂ + 2H⁺ → 물'];
+const OX=14*GAP,GX=3;
+E1[10]=[[],['NAD⁺','H⁺','H⁺','H⁺']];E2[10]=[[],['FAD']];E3[10]=[[],['H⁺','H⁺','H⁺']];IVE[10]=[['O₂'],['H⁺','H⁺']];IVE[9]='#9fe0ff';
+const PK={N:['NADH','NADH 투입',3,'etc',7,4,0,'새 NADH 투입 (물은 배출)',0],F:['FADH₂','FADH₂ 투입',3,'etc',7,2,0,'새 FADH₂ 투입 (물은 배출)',0]};PK.N[10]=PK.F[10]=[[],['H₂O']];
+function itemAt(i){
+  if(i<=0)return null;
+  if(i<=OX)return i%GAP?null:S[i/GAP-1];
+  const d=i-OX;if(d%GX||d>47*GX)return null;
+  const n=d/GX,r=n>>2,q=n&3;
+  return q===0?PK[car[r]]:q===1?(car[r]==='N'?E1:E2):q===2?E3:IVE;
+}
+const LOC=[0,1,1,2],TRV=[['세포질로 돌아가요!','새 포도당으로 해당과정을 다시 시작'],['마이토콘드리아 바탕질로 이동!','피루브산이 마이토콘드리아로 들어가 산화와 TCA 회로가 일어나요'],['마이토콘드리아 내막으로 이동!','산화적 인산화: NADH·FADH₂의 전자를 산소까지 12번 전달해요']];
+function travel(l,msg){
+  state='trans';const el=$('trans');$('tt').textContent=TRV[l][0];$('ts').textContent=TRV[l][1];
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  setTimeout(()=>{if(state==='trans'){state='play';t=1;toast(msg)}},1900);
+}
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=180,H=320,DX=22,DY=22,SX=90,SY=235,$=id=>document.getElementById(id);
+let dirs,xs,idx,face,t,state='ready',cur,atp,nad,fad,dn,df,ci,car,E=null,px,py,cx,cy,vy,overAt=0,best=0,shake=0,tt;
+try{best=+localStorage.getItem('cr-best')||0}catch(e){}
+function ensure(i){while(dirs.length<=i){const n=dirs.length,p=dirs[n-1];let d=Math.random()<.25?-p:p;
+  if(n>OX&&Math.abs(xs[n-1]+d*DX-xs[OX])>2*DX)d=-d; // 내막 구간: 계단이 막 안쪽 띠를 벗어나지 않게
+  dirs.push(d);xs.push(xs[n-1]+d*DX)}}
+function reset(){dirs=[0,1];xs=[0,DX];idx=0;face=1;t=1;cur=GLU;curV=GLU;flash=0;atp=0;nad=0;fad=0;dn=0;df=0;ci=0;E=null;fxs.forEach(q=>q.el&&q.el.remove());fxs=[];rv=0;asked=new Set();stage=0;
+  const rest=[...Array(9).fill('N'),'F','F'];for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}
+  car=['N',...rest];px=0;py=0;cx=0;cy=0;vy=0;shake=0;$('end').classList.add('hide');$('quiz').classList.add('hide');ensure(20);hud()}
+function hud(){
+  const ph=stage,c=SC[ph];
+  $('stage').style.setProperty('--pc',c);
+  [...$('phases').children].forEach((s,i)=>{s.classList.toggle('on',i==ph);s.style.setProperty('--pc',SC[i])});
+  $('where').textContent='지금 · '+(ph+1)+'단계 · '+SN[ph];$('mol').textContent=curV[0]+cc(curV);
+  let ni=idx+1,e;while(!(e=itemAt(ni))&&ni<idx+40)ni++;
+  const em=$('next');
+  if(e){em.textContent='다음 반응 ▸ '+e[7]+' · '+(ni-idx)+'칸 앞';em.style.color=TY[e[3]][1]}else em.textContent='';
+  $('atp').textContent=(ph===2?'전달 남음 ':'모은 전자 운반체 ')+'NADH '+nad+' · FADH₂ '+fad+' · 부활 '+(3-rv);
+  $('pname').textContent=nm(curV)+cc(curV);
+  $('score').textContent=idx;
+}
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),1700)}
+// 문항: [질문, 정답, [오답들]] — 현재 단계(0 해당, 1 피루브산 산화, 2 TCA, 3 산화적 인산화)에서 출제
+const QZ={
+0:[['해당과정이 일어나는 장소는?','세포질',['마이토콘드리아 바탕질','마이토콘드리아 내막','핵']],
+['포도당 1분자가 해당과정을 거치면 피루브산은 몇 분자 만들어질까?','2분자',['1분자','3분자','6분자']],
+['해당과정 초반에 포도당을 활성화하려고 소비하는 물질은?','ATP',['NADH','FADH₂','O₂']]],
+1:[['피루브산 산화가 일어나는 장소는?','마이토콘드리아 바탕질',['세포질','마이토콘드리아 내막','핵']],
+['피루브산 산화에서 함께 만들어지는 전자 운반체는?','NADH',['FADH₂','ATP','포도당']]],
+2:[['아세틸 조효소A와 결합해 시트르산을 만드는 물질은?','옥살아세트산',['피루브산','말산','숙신산']],
+['아세틸 조효소A 1분자가 TCA 회로를 한 바퀴 돌면 방출되는 CO₂는?','2분자',['1분자','3분자','6분자']],
+['TCA 회로 내에서 직접 ATP를 만드는 방식은?','기질수준 인산화',['산화적 인산화','광인산화','젖산 발효']]],
+3:[['전자전달계의 최종 전자 수용체는?','산소(O₂)',['물(H₂O)','NAD⁺','피루브산']],
+['최종적으로 전자와 산소가 만나 만들어지는 물질은?','물(H₂O)',['CO₂','ATP','NADH']],
+['전자가 전달되는 동안 H⁺는 어느 방향으로 펌프질될까?','바탕질 → 막사이 공간',['막사이 공간 → 바탕질','세포질 → 바탕질','핵 → 세포질']],
+['ATP 합성효소가 ATP를 만들 때 이용하는 에너지원은?','H⁺ 농도 기울기',['빛에너지','포도당 농도 차','산소 기체의 이동']],
+['NADH 1분자는 FADH₂ 1분자보다 대체로 ATP를 얼마나 만들까?','더 많이 만든다',['더 적게 만든다','똑같이 만든다','ATP를 만들지 못한다']]]
+};
+const QZS=[QZ[0],[...QZ[1],...QZ[2]],QZ[3]];
+function showQuiz(why){
+  state='quiz';
+  const pool=QZS[stage],fresh=pool.filter(x=>!asked.has(x[0])),src=fresh.length?fresh:pool,q=src[Math.floor(Math.random()*src.length)];
+  asked.add(q[0]);
+  const opts=[q[1],...q[2]].sort(()=>Math.random()-.5),box=$('qo');
+  $('qn').textContent='부활 퀴즈 · 기회 '+(3-rv)+'번 남음';$('qq').textContent=q[0];$('qm').textContent='맞히면 이어서 갈 수 있고, 시간 막대가 더 천천히 닳아요';
+  box.innerHTML='';
+  opts.forEach((o,i)=>{const b=document.createElement('button');b.className='qb';b.textContent=(i+1)+'. '+o;b.dataset.o=o;b.onclick=()=>answer(b,o===q[1],q[1],why);box.appendChild(b)});
+  $('quiz').classList.remove('hide');
+}
+function answer(b,ok,ans,why){
+  if(state!=='quiz')return;state='quizr';
+  [...$('qo').children].forEach(x=>{x.disabled=true;if(x.dataset.o===ans)x.classList.add('ok')});
+  if(!ok)b.classList.add('no');
+  $('qm').textContent=ok?'정답! 다시 올라가요!':'오답이에요… 정답: '+ans;
+  setTimeout(()=>{$('quiz').classList.add('hide');if(ok)revive();else giveUp(why)},ok?900:1500);
+}
+function revive(){rv++;t=1;face=dirs[idx]||1;px=xs[idx];py=idx*DY;vy=0;shake=0;state='play';hud();toast('부활! 막대가 더 천천히 닳아요')}
+function giveUp(why){
+  if(cur[2]===3){state='ending';startEnding(why,false);return}
+  state='dead';overAt=performance.now();
+  $('why').textContent=why;$('res').textContent='계단 '+idx+' · 최고 '+best;$('over').classList.remove('hide');
+}
+addEventListener('keydown',e=>{if(state!=='quiz'||e.repeat)return;const m=/^(Digit|Numpad)([1-4])$/.exec(e.code);if(m){const b=$('qo').children[m[2]-1];if(b)b.click()}});
+function die(why){
+  if(state!=='play')return;state='dead';vy=60;shake=6;overAt=performance.now();
+  try{if(idx>best){best=idx;localStorage.setItem('cr-best',best)}}catch(e){best=Math.max(best,idx)}
+  setTimeout(()=>{if(rv<3)showQuiz(why);else giveUp(why)},650);
+}
+function press(k){
+  if(state==='ready'){state='play';$('start').classList.add('hide');return}
+  if(state==='dead'){if(performance.now()-overAt>900){$('over').classList.add('hide');reset();state='play'}return}
+  if(state!=='play')return;
+  if(k==='turn')face=-face;
+  ensure(idx+2);
+  if(dirs[idx+1]!==face){die('계단 방향이 달랐어요');return}
+  idx++;t=Math.min(1,t+.12);
+  let tr=null,msg='',fin=false;
+  const e=itemAt(idx);
+  if(e){
+    const pl=stage,nl=e===S[3]?1:LOC[e[2]];stage=nl;msg=e[7];if(e[10])spawnFx(e[10]);
+    if(e[8]){nad+=e[8][0];fad+=e[8][1];msg+=' (+'+(e[8][0]?'NADH '+e[8][0]:'FADH₂ '+e[8][1])+')'}
+    if(e===IVE){
+      if(car[ci]==='N'){nad--;dn++}else{fad--;df++}
+      ci++;cur=IVE;
+      if(ci>=car.length)fin=true;else msg+=' · 남은 전달체 '+(nad+fad)+'개';
+    }else if(e[2]===3){if(e===S[13])cur=CAR[car[0]];else if(e===PK.N||e===PK.F)cur=CAR[car[ci]];else if(e===E1||e===E2)cur=EL[car[ci]]}else cur=e;
+    if(pl!==nl)tr=nl;
+  }
+  if(e)setTimeout(()=>{curV=cur;flash=.35;hud()},e[10]&&e[10][0].length?450:200);
+  ensure(idx+14);hud();
+  const nx=itemAt(idx+2);if(nx&&nx[10]&&nx[10][0].length)spawnWait(nx[10][0]);
+  if(fin){state='ending';toast(msg);setTimeout(()=>startEnding(null,true),900);return}
+  if(tr!==null)travel(tr,msg);else if(msg)toast(msg);
+}
+function disc(x,y,r,c){ctx.fillStyle=c;for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r-j*j+r*.3));ctx.fillRect(Math.round(x-w),Math.round(y+j),w*2+1,1)}}
+const FXC={ATP:'#ffd84a',ADP:'#e0b030',Pi:'#f0a040','NAD⁺':'#7fd0ff',NADH:'#4aa8ff',FAD:'#ffb36b','FADH₂':'#ff8a3c','CO₂':'#b8b8c0',조효소A:'#ff8fb8','H₂O':'#9fe0ff','H⁺':'#ff6a6a','O₂':'#66e0d0',DHAP:'#b6e35a','옥살아세트산':'#58c26a'};
+let fxs=[],rv=0,asked=new Set(),stage=0,curV,flash=0;
+const FXR={'옥살아세트산':12,DHAP:10,조효소A:6,ATP:4,ADP:4,Pi:2,'NAD⁺':4,NADH:4,FAD:4,'FADH₂':4,'CO₂':3,'H₂O':3,'H⁺':2,'O₂':5};
+// 효소 2칸 전: 필요한 반응물이 날아와 주인공 곁에서 대기
+function addFx(q){const d=document.createElement('div');d.className='fl';d.textContent=q.n;d.style.display='none';$('els').appendChild(d);q.el=d;fxs.push(q)}
+function spawnWait(ins){
+  ins.forEach((n,k)=>{const sz=FXR[n]||3,sd=k%2?1:-1;
+    addFx({n,k:'wait',i:k,sx:sd*(62+Math.random()*10),sy:-(36+Math.random()*30),ox:sd*(curV[4]+sz+9+(k>>1)*16),oy:-4-(k>>1)*9,t:-k*.15})});
+}
+// 효소를 만나면: 대기하던 반응물은 주인공에게 흡수, 다른 생성물은 날아감
+function spawnFx(f){
+  const w=fxs.filter(q=>q.k==='wait');
+  w.forEach(q=>{q.k='in';q.x=q.ox;q.y=q.oy;q.t=0});
+  if(!w.length)f[0].forEach((n,k)=>addFx({n,k:'in',x:(k%2?1:-1)*(30+Math.random()*14),y:-(8+Math.random()*30),t:-k*.1}));
+  f[1].forEach((n,k)=>addFx({n,k:'out',x:n==='H⁺'?(Math.random()-.5)*24:(Math.random()<.5?-1:1)*(30+Math.random()*14),y:-(40+Math.random()*28),t:-(f[0].length?.45:.2)-k*.1}));
+}
+function fxDraw(bx,by){
+  ctx.font='6px DotGothic16,monospace';ctx.textAlign='center';ctx.lineWidth=2;ctx.strokeStyle='#000';
+  for(const q of fxs){
+    if(q.t<0){if(q.el)q.el.style.display='none';continue}
+    let x,y,a;
+    if(q.k==='wait'){const k=Math.min(1,q.t/.6),m=1-(1-k)*(1-k);x=bx+q.sx+(q.ox-q.sx)*m;y=by+q.sy+(q.oy-q.sy)*m+(k>=1?Math.sin(q.t*4+q.i)*1.5:0);a=Math.min(1,k*2)}
+    else{const inn=q.k==='in',k=q.t/(inn?.45:.9),m=inn?k*k:1-(1-k)*(1-k);x=bx+(inn?q.x*(1-m):q.x*m);y=by+(inn?q.y*(1-m):q.y*m);a=inn?(k>.8?(1-k)*5:1):1-k*k}
+    ctx.globalAlpha=Math.max(0,a);
+    const r=FXR[q.n]||3,col=FXC[q.n]||'#ddd';
+    if(r>=10){disc(x,y,r,'#fff');disc(x,y,r-1,col);face_(x,y,r,1,q.n==='DHAP'?2:3)}else disc(x,y,r,col);
+    const el=q.el;el.style.display='block';el.style.left=(x/W*100)+'%';el.style.top=((y-r-1)/H*100)+'%';el.style.opacity=Math.max(0,a);
+  }
+  ctx.globalAlpha=1;
+}
+function phos(x,y,r,n){
+  if(!n)return;
+  const pts=[];for(let k=0;k<n;k++){const dx=n>1?(k-(n-1)/2)*r*.75:0;pts.push([x+dx,y-Math.sqrt(r*r-dx*dx)-1])}
+  if(n>1){ctx.fillStyle='#3b2300';for(let X=Math.round(pts[0][0]);X<=Math.round(pts[n-1][0]);X++){const dx=X-x;ctx.fillRect(X,Math.round(y-Math.sqrt(r*r-dx*dx))-2,1,3)}}
+  for(const q of pts){disc(q[0],q[1]-2,4,'#fff');disc(q[0],q[1]-2,3,'#ffb02e');ctx.fillStyle='#3b2300';ctx.font='6px DotGothic16,monospace';ctx.textAlign='center';ctx.fillText('P',q[0],q[1])}
+}
+function face_(x,y,r,f,st){
+  const s=r>=10?2:1,e=Math.max(2,Math.round(r*.32)),c=Math.round(x+f*r*.22),ey=Math.round(y-r*.15),my=Math.round(y+r*.38),K='#1b1030',R=(a,b,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(a,b,w,h)};
+  for(const d of[-1,1]){
+    const ex=c+d*e;
+    if(st===1||st===3){R(ex-s,ey-s,s*2+1,s*2+2,'#fff');R(ex-s+(f>0?s:0),ey,s,s*2,K)}
+    else if(st===2){R(ex-s,ey+s,s,s,K);R(ex,ey,s,s,K);R(ex+s,ey+s,s,s,K)}
+    else if(st===4){R(ex-s,ey-s,s*3,s*2,K)}
+    else if(st===5){R(ex-s,ey+s,s*3,s,K)}
+    else R(ex,ey,s,s*2,K);
+  }
+  if(st===0){R(c-s*2,my,s,s,K);R(c-s,my+s,s*3,s,K);R(c+s*2,my,s,s,K)}
+  else if(st===2)R(c-s*2,my,s*5,s*2,K);
+  else if(st===3)R(c-s,my,s*2,s*2,K);
+  else if(st===4){R(c-s,my+s,s*3,s,K);R(c+s*2,my,s,s,K)}
+  else if(st===5)R(c-s,my+s,s*2,s,K);
+  else R(c-s,my+s,s*3,s,K);
+}
+function blob(x,y,w,h,c){ctx.fillStyle=c;const hh=h>>1;for(let dy=-hh;dy<=hh;dy++){const dd=Math.max(0,Math.abs(dy)-(hh-8)),ins=dd?Math.round(8-Math.sqrt(64-dd*dd)):0;ctx.fillRect(x+ins,y+dy,w-ins*2,1)}}
+function prot(x,y,n,c){ // 전자전달 복합체: 울퉁불퉁한 둥근 직사각형
+  x=Math.round(x);y=Math.round(y);
+  const B={1:[[-8,-8,4],[2,-9,3],[11,-5,3],[-12,3,3],[12,4,4]],2:[[-9,-7,3],[-1,-9,4],[9,-8,3],[12,2,3],[-12,4,4]],3:[[-10,-6,4],[0,-8,3],[10,-7,4],[-12,3,3],[11,4,3]],4:[[-8,-8,3],[3,-9,4],[11,-4,3],[-12,2,4],[12,5,3]]}[n];
+  for(const b of B)disc(x+b[0],y+b[1],b[2]+1,'#fff');
+  blob(x-13,y,26,18,'#fff');
+  for(const b of B)disc(x+b[0],y+b[1],b[2],c);
+  blob(x-12,y,24,16,c);
+  ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(x-7,y-4,14,2);
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x-6,y+3,3,2);ctx.fillRect(x+3,y+3,3,2);
+}
+function oval(x,y,rx,ry,c){ctx.fillStyle=c;for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(1-(j*j)/(ry*ry+.01)));ctx.fillRect(Math.round(x-w),Math.round(y+j),w*2+1,1)}}
+function ribo(x,y){ // 큰 소단위(둥근 캡슐) + 작은 소단위(원), 채도 낮은 색
+  x=Math.round(x);y=Math.round(y);const o='#b394af',a='#d3b9cf';
+  disc(x-4,y+3,6,o);disc(x+4,y+3,6,o);ctx.fillStyle=o;ctx.fillRect(x-4,y-3,9,12);
+  disc(x-4,y+3,5,a);disc(x+4,y+3,5,a);ctx.fillStyle=a;ctx.fillRect(x-4,y-2,9,10);
+  disc(x,y-5,5,o);disc(x,y-5,4,'#e6d4e3');
+}
+function bilayer(off){ // 내막: 인지질 이중층 + 막관통·내재성·표재성 단백질
+  const o=Math.round(off%12),hd='rgba(255,150,70,.85)',tl='rgba(255,140,60,.3)',base=Math.floor(off/12);
+  for(let m=0;m<H/12+2;m++){
+    const yy=m*12-12+o,kw=m-base,L1=54+((kw*37)&7),L2=54+((kw*53)&7);
+    ctx.fillStyle=tl;
+    ctx.fillRect(27,yy-3,L1,2);ctx.fillRect(27,yy+1,L1-8,2);
+    ctx.fillRect(W-27-L2,yy-3,L2,2);ctx.fillRect(W-27-(L2-8),yy+1,L2-8,2);
+    disc(20,yy,5,hd);disc(W-20,yy,5,hd);
+  }
+  const pal=['rgba(255,110,150,.4)','rgba(95,150,255,.42)','rgba(255,185,80,.45)','rgba(110,205,140,.42)','rgba(180,130,250,.45)'];
+  const T=[['S'],['I',0],['P',1],['I',1],['P',0],['S'],['I',1]];
+  for(let j=0;j<7;j++){
+    const y=Math.round(((j*60+off)%(H+100))-50),t=T[j],c=pal[j%5];
+    if(t[0]==='S'){ // 막 전체를 가로지르는 막관통 단백질
+      blob(8,y,164,26,c);
+      ctx.fillStyle='rgba(0,0,0,.16)';for(const dy of[-6,0,6])ctx.fillRect(18,y+dy-1,144,2);
+      ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(20,y-10,140,2);
+    }else if(t[0]==='I'){ // 한쪽 층에 박힌 내재성 단백질
+      const w=58,x0=t[1]?W-10-w:10;blob(x0,y,w,32,c);
+      ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x0+8,y-12,w-16,2);
+      ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x0+(w>>1)-2,y-10,4,20);
+    }else{ // 막 표면에 붙은 표재성 단백질
+      const x0=t[1]?W-19:1;blob(x0,y,18,26,c);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(x0+4,y-8,10,2);
+    }
+  }
+}
+function drawBg(ph,time){
+  ctx.fillStyle=WALLS[ph];ctx.fillRect(-10,-10,W+20,H+20);
+  const off=cy*.5;
+  if(ph===0){ // 세포질: 방울방울 + 리보솜
+    const wl='rgba(255,255,255,.42)';
+    for(let k=0;k<26;k++){
+      const y=((k*37+off)%(H+30))-15,x=10+((k*71)%160)+Math.sin(time/2200+k)*3,m=k%5;
+      if(m===0)disc(x,y,2+k%3,wl);
+      else if(m===1){disc(x,y,6+k%3,wl);disc(x,y,4+k%3,WALLS[ph])}
+      else if(m===2){disc(x-2,y,3,wl);disc(x+2,y+1,3,wl);disc(x,y-2,2,wl)}
+      else if(m===3){disc(x,y,1,wl);disc(x+4,y+2,1,wl);disc(x-3,y+4,1,wl);disc(x+2,y-4,1,wl)}
+      else ribo(x,y);
+    }
+  }else if(ph===1){ // 바탕질: 효소·리보솜·고리 DNA + 극단적인 크리스타
+    const wl='rgba(255,255,255,.4)';
+    for(let k=0;k<12;k++){
+      const y=((k*41+off)%(H+30))-15,x=50+((k*67)%80)+Math.sin(time/2200+k)*3,m=k%4;
+      if(m===0)disc(x,y,2+k%2,wl);
+      else if(m===1){disc(x,y,6,wl);disc(x,y,4,WALLS[ph])}
+      else if(m===2){disc(x-2,y,3,wl);disc(x+2,y+1,3,wl);disc(x,y-2,2,wl)}
+      else ribo(x,y);
+    }
+    const f=(y,s)=>6+(.7+.3*Math.sin((y+off)/57+s*1.7))*60*Math.pow(Math.max(0,Math.sin((y+off)/24+s)),.8);
+    for(let y=0;y<H;y++){
+      const a=Math.round(f(y,0)),b=Math.round(W-f(y,2));
+      ctx.fillStyle='rgba(140,70,170,.25)';ctx.fillRect(0,y,a,1);ctx.fillRect(b,y,W-b,1);
+      ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(a,y,2,1);ctx.fillRect(b-2,y,2,1);
+      ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(a-4,y,1,1);ctx.fillRect(b+3,y,1,1);
+    }
+  }else bilayer(off);
+}
+function draw(time){
+  const ph=stage,pc0=curV[2];
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)}
+  drawBg(ph,time);
+  if(ph===2)for(let k=0;k<26;k++){ // 위로 올라가는 H⁺
+    const v=14+(k*13)%22,x=((k*47)%W)+Math.sin(time/600+k)*4,y=H+8-((time/1000*v+k*29)%(H+16));
+    disc(x,y,3,'rgba(255,110,110,.85)');ctx.fillStyle='#fff';ctx.fillRect(Math.round(x-1),Math.round(y),3,1);ctx.fillRect(Math.round(x),Math.round(y-1),1,3);
+  }
+  const sx=w=>SX+(w-cx),sy=w=>SY-(w-cy);
+  let li=0,nxt=idx+1;while(!itemAt(nxt)&&nxt<idx+30)nxt++;
+  for(let i=Math.max(0,idx-4);i<=idx+14;i++){
+    const x=Math.round(sx(xs[i])),y=Math.round(sy(i*DY));
+    ctx.fillStyle='#4a4650';ctx.fillRect(x-18,y,36,11);
+    ctx.fillStyle='#b9b4bc';ctx.fillRect(x-17,y,34,9);
+    ctx.fillStyle='#e6e2e8';ctx.fillRect(x-17,y,34,2);
+    ctx.fillStyle='#7d7882';for(let k=0;k<7;k++)ctx.fillRect(x-15+((k*11+i*7)%30),y+3+((k*5+i)%5),2,2);
+    }
+  for(let i=Math.max(0,idx-4);i<=idx+14;i++){
+    const x=Math.round(sx(xs[i])),y=Math.round(sy(i*DY));
+    const e=itemAt(i);
+    if(e&&i>idx){
+      const bob=Math.sin(time/250+i)*1.5;
+      const ty=TY[e[3]],cn=e===E1?1:e===E2?2:e===E3?3:e===IVE?4:0,pk=e===S[13]||e===PK.N||e===PK.F;
+      if(cn)prot(x,y-10+bob,cn,ty[1]);
+      else if(pk){const r0=e[4],c0=y-r0-2+bob;disc(x,c0,r0,'#fff');disc(x,c0,r0-1,PC[3]);face_(x,c0,r0,1,e[5])}
+      else{disc(x,y-9+bob,6,'#fff');disc(x,y-9+bob,5,ty[1])}
+      
+      if(i===nxt&&y>135&&li<els.length){const el=els[li++];el.textContent=(e[6]?e[6]+' + ':'')+e[1];el.style.background=ty[1];el.style.left=Math.max(24,Math.min(76,x/W*100))+'%';el.style.top=((y-(cn?29:17))/H*100)+'%';el.style.display='block'}
+      ctx.fillStyle='#fff';ctx.font='7px DotGothic16,monospace';ctx.textAlign='center';if(!cn&&!pk)ctx.fillText('E',x,y-6.5+bob);
+    }
+  }
+  for(;li<els.length;li++)els[li].style.display='none';
+  const r=curV[4],bx=sx(px),by=sy(py)-r-1;
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(bx-r*.6),Math.round(sy(py))-1,Math.round(r*1.2),2);
+  const nb=curV[11]||1;
+  for(let q=0;q<nb;q++){const ox=nb>1?(q?1:-1)*r*.95:0;disc(bx+ox,by,r,'#fff');disc(bx+ox,by,r-1,curV[9]||PC[pc0]);disc(bx+ox-r*.3,by-r*.35,Math.max(2,r*.3),'rgba(255,255,255,.45)');face_(bx+ox,by,r,face,curV[5])}phos(bx,by,r,(CP[nm(curV)]||[0,0])[1]);fxDraw(bx,by);
+  if(flash>0){const k=1-flash/.35;ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.globalAlpha=(1-k)*.9;ctx.beginPath();ctx.arc(bx,by,r+2+k*14,0,6.283);ctx.stroke();ctx.restore()}
+  const pn=$('pname');pn.style.left=(sx(px)/W*100)+'%';pn.style.top=((sy(py)+12)/H*100)+'%';pn.style.opacity=state==='dead'?0:1;
+  ctx.restore();
+}
+let last=performance.now();
+function loop(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;
+  if(state==='play'){
+    t-=(cur[2]===3?Math.min(.5,.1+(idx-OX)*.005):Math.min(.9,.1+idx*.006))*Math.pow(.65,rv)*dt;if(t<=0){t=0;die('시간 초과')}
+  }
+  if(state==='dead'||state==='quiz'||state==='quizr'){vy+=500*dt;py-=vy*dt}
+  else{const tx=xs[idx],ty=idx*DY,k=Math.min(1,dt*18);px+=(tx-px)*k;py+=(ty-py)*k;const c=Math.min(1,dt*8);cx+=((cur[2]===3?xs[OX]:px)-cx)*c;cy+=(py-cy)*c}
+  if(shake>0)shake=Math.max(0,shake-dt*30);
+  for(const q of fxs)q.t+=dt;flash=Math.max(0,flash-dt);fxs=fxs.filter(q=>{const keep=q.k==='wait'||q.t<(q.k==='in'?.45:.9);if(!keep&&q.el)q.el.remove();return keep});
+  $('bar').style.width=(t*100)+'%';
+  draw(ts);requestAnimationFrame(loop);
+}
+// 입력: 터치/마우스 + 키보드(D = 왼쪽 버튼, K = 오른쪽 버튼)
+const B={turn:$('turn'),up:$('up')};
+for(const k in B){
+  B[k].addEventListener('pointerdown',e=>{e.preventDefault();B[k].classList.add('on');press(k)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])B[k].addEventListener(ev,()=>B[k].classList.remove('on'));
+}
+const KM={KeyD:'turn',KeyK:'up'};
+addEventListener('keydown',e=>{const k=KM[e.code];if(!k||e.repeat)return;e.preventDefault();B[k].classList.add('on');press(k)});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)B[k].classList.remove('on')});
+$('start').addEventListener('pointerdown',()=>press('up'));
+$('over').addEventListener('pointerdown',()=>press('up'));
+// ===== 엔딩: ATP 합성효소 =====
+const ec=$('ec').getContext('2d');
+function edisc(x,y,r,c){ec.fillStyle=c;for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r-j*j+r*.3));ec.fillRect(Math.round(x-w),Math.round(y+j),w*2+1,1)}}
+function startEnding(why,ok){
+  const tot=Math.floor(dn*2.5+df*1.5);
+  E={tot,made:0,spawned:0,acc:0,rot:0,hs:[],fl:[],ats:[],last:performance.now(),done:false,idle:0};
+  for(let i=0;i<48;i++)E.hs.push({x:10+Math.random()*160,y:48+Math.random()*74,a:Math.random()*6.28});
+  $('et').textContent=ok?'전자 운반체 12개를 모두 산소까지 보냈어요!':why+' · 전자 운반체 '+(dn+df)+'개까지 전달';
+  $('er').classList.add('hide');$('ecnt').textContent='ATP 0 / '+tot;
+  $('end').classList.remove('hide');requestAnimationFrame(endLoop);
+}
+function endLoop(ts){
+  if(!E)return;
+  const dt=Math.min(.05,(ts-E.last)/1000);E.last=ts;
+  const gap=Math.min(.45,5.5/Math.max(1,E.tot))/3;
+  if(E.spawned<E.tot*3){E.acc+=dt;while(E.acc>=gap&&E.spawned<E.tot*3){
+    E.acc-=gap;const p=E.hs.splice(Math.floor(Math.random()*E.hs.length),1)[0];p.st=0;p.last=E.spawned%3===2;E.fl.push(p);E.spawned++;
+    E.hs.push({x:10+Math.random()*160,y:48+Math.random()*30,a:Math.random()*6.28});
+  }}
+  for(const p of E.hs){p.a+=dt*2;p.x=Math.max(8,Math.min(172,p.x+Math.cos(p.a)*10*dt));p.y=Math.max(46,Math.min(122,p.y+Math.sin(p.a*1.3)*10*dt))}
+  for(const p of E.fl){
+    if(p.st===0){const dx=90-p.x,dy=126-p.y,d=Math.hypot(dx,dy)||1,v=75*dt;if(d<=v+1){p.x=90;p.y=126;p.st=1}else{p.x+=dx/d*v;p.y+=dy/d*v}}
+    else if(p.st===1){p.y+=55*dt;if(p.y>=164){p.y=164;p.st=2;if(p.last){E.ats.push({t:0,slot:E.made});E.made++;$('ecnt').textContent='ATP '+E.made+' / '+E.tot}}}
+    else{p.y+=40*dt;p.dx=p.dx||(Math.random()<.5?-1:1);p.x+=18*dt*p.dx}
+  }
+  E.fl=E.fl.filter(p=>!(p.st===2&&p.y>206));
+  for(const a of E.ats)a.t+=dt/.9;
+  if(E.made<E.tot||E.fl.length)E.rot+=dt*7;
+  endDraw();
+  const fin=E.spawned>=E.tot*3&&!E.fl.length&&E.ats.every(a=>a.t>=1)&&(E.tot>0||(E.idle+=dt)>1.5);
+  if(fin&&!E.done){
+    E.done=true;
+    $('er').textContent=(E.tot?'NADH '+dn+'개 × 2.5 + FADH₂ '+df+'개 × 1.5\n= 산화적 인산화로 ATP '+E.tot+'개 합성!':'ATP를 만들지 못했어요')+'\n아무 버튼이나 눌러 다시 시작';
+    $('er').classList.remove('hide');state='dead';overAt=performance.now();
+  }
+  requestAnimationFrame(endLoop);
+}
+function endDraw(){
+  const c=ec;
+  c.fillStyle='#4a2330';c.fillRect(0,0,180,128);c.fillStyle='#14284d';c.fillRect(0,162,180,158);c.fillStyle='#3a2a52';c.fillRect(0,128,180,34);
+  for(let x=4;x<180;x+=8){if(x>74&&x<106)continue;edisc(x,131,3,'#e8c88a');edisc(x,159,3,'#e8c88a');c.fillStyle='#b88a45';c.fillRect(x-1,134,1,22);c.fillRect(x+1,134,1,22)}
+  c.fillStyle='#5b66a8';c.fillRect(76,126,28,38);c.fillStyle='#7b86c9';c.fillRect(77,127,26,3);c.fillStyle='#1c1230';c.fillRect(88,126,4,38);
+  c.fillStyle='#c9d0ff';for(let k=0;k<4;k++){const yy=Math.round(128+((E.rot*5+k*9)%34));c.fillRect(79,yy,5,2);c.fillRect(96,yy,5,2)}
+  c.fillStyle='#d6d9f2';c.fillRect(88,164,4,12);
+  edisc(90,190,14,'#fff');edisc(90,190,13,'#f0b640');
+  c.fillStyle='#b5651d';for(let k=0;k<3;k++){const a=E.rot+k*2.094;for(let q=0;q<12;q++)c.fillRect(Math.round(90+Math.cos(a)*q),Math.round(190+Math.sin(a)*q),2,2)}
+  const hp=(x,y)=>{edisc(x,y,3,'#e8504e');c.fillStyle='#fff';c.fillRect(Math.round(x)-1,Math.round(y),3,1);c.fillRect(Math.round(x),Math.round(y)-1,1,3)};
+  for(const p of E.hs)hp(p.x,p.y);
+  for(const p of E.fl){c.globalAlpha=p.st===2?Math.max(0,1-(p.y-164)/42):1;hp(p.x,p.y);c.globalAlpha=1}
+  for(const a of E.ats){const k=Math.min(1,a.t),e=1-(1-k)*(1-k),x=90+(16+(a.slot%10)*16-90)*e,y=190+(246+Math.floor(a.slot/10)*12-190)*e;edisc(x,y,5,'#fff');edisc(x,y,4,'#ffd84a');c.fillStyle='#5b3b00';c.fillRect(Math.round(x)-1,Math.round(y)-2,2,4)}
+}
+$('end').addEventListener('pointerdown',()=>press('up'));
+const els=[];for(let i=0;i<5;i++){const d=document.createElement('div');d.className='el';$('els').appendChild(d);els.push(d)}
+$('legend').innerHTML=Object.values(TY).filter(v=>v[0]!=='공급').map(v=>'<span style="background:'+v[1]+'">'+v[0]+'</span>').join('');
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

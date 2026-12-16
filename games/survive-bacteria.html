@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>살아남아라 세균</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE 개복치처럼 귀엽고 허무하게, 과학 사실은 정확하게
+   IDEA 도트 육성 게임: 화면을 직접 눌러 먹이고, 줍고, 분열시킨다
+   PICTURE 세로형 픽셀 캔버스: 몸속 조직 배경, 먹이·가짜 먹이·DNA·이웃, 사건 연출
+   COLOUR 분홍 조직 배경, 주황 굵은 테두리 글씨, 진한 남색 외곽선
+   TYPE Jua 하나 / LAYOUT 게임 화면→힌트→창 열기 3개→능력치→최근 소식 */
+:root{color-scheme:light;--ink:#24204a;--soft:#6a5a80;--card:#ffffff;--org:#ff8a2a;--pink:#ff5d8f;--ok:#1f9a55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(#ffc9da,#ffe4ec 45%,#fff3f6);background-attachment:fixed;color:var(--ink);font:17px/1.5 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.out{color:#fff;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink),-2px -2px var(--ink),0 4px var(--ink)}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{text-align:center;margin:2px 0 8px}
+.top h1{margin:0;font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:400;color:var(--org)}
+.top p{margin:2px 0 0;color:var(--soft);font-size:15px}
+.stage{position:relative;border:4px solid var(--ink);border-radius:20px;overflow:hidden;background:#ffdbe5;box-shadow:0 6px 0 var(--ink)}
+.stage.flash{animation:flash .9s ease-out}
+@keyframes flash{0%{filter:brightness(1)}12%{filter:brightness(2.4) saturate(.4)}100%{filter:brightness(1)}}
+#cv{display:block;width:100%;aspect-ratio:120/150;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hud{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none}
+.badge{background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:1px 10px;font-size:15px;white-space:nowrap}
+.badge b{font-weight:400;color:var(--org)}
+.pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(20px,6vw,28px);animation:up 1.6s ease-out forwards}
+.pop.g{color:#7dff9c}.pop.r{color:#ff7aa2}.pop.y{color:#ffe14d;font-size:clamp(26px,8vw,36px)}.pop.w{color:#fff}
+.pop.s{font-size:18px;color:#cfeeff;animation-duration:.9s}
+@keyframes up{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}25%{transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-50px)}}
+.stage.shake{animation:shk .4s linear 2}
+@keyframes shk{25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,-1px)}}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 18px 26px;background:linear-gradient(transparent 45%,rgba(36,32,74,.55));border:0;color:#fff;font-size:26px;text-align:center}
+.start small{font-size:15px;display:block;margin-top:4px;color:#ffe7ef}
+.start[hidden]{display:none}
+.hint{margin:12px 2px 0;font-size:17px;text-align:center;min-height:26px}
+.hint.warn{color:#d1245c;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+</style>
+<header class="top"><h1 class="out">살아남아라 세균</h1><p id="best">숙주 몸속에서 15세대까지 버텨 보자</p></header>
+<div class="stage" id="stage">
+<canvas id="cv" class="px" width="120" height="150" aria-label="게임 화면. 먹이, DNA 조각, 이웃 세균, 세균을 눌러 플레이"></canvas>
+<div class="hud"><span class="badge" id="rank"></span><span class="badge">전투력 <b id="pow">0</b></span></div>
+<div class="pops" id="pops"></div>
+<button class="start out" id="start">화면을 눌러 시작<small>먹이를 콕 누르면 세균이 헤엄쳐 가서 먹어요</small></button>
+</div>
+<p class="hint" id="hint"></p>
+
+<style>
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mb{border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:6px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;min-height:58px}
+.mb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.mb canvas{grid-row:1/3;width:44px;height:33px}
+.mb b{font-weight:400;font-size:17px;line-height:1.15}
+.mb span{font-size:13px;color:var(--soft);line-height:1.2}
+#mEvo{background:#e3f7e6}
+#mEvo.can{animation:glow2 1.2s ease-in-out infinite}
+@keyframes glow2{50%{background:#b9f0c4}}
+#mGene{background:#e7f1ff}#mStage{background:#fff3d6}#mDex{background:#f1ebf8}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.st{background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:5px 10px;text-align:center}
+.st span{font-size:14px;color:var(--soft)}
+.st b{display:block;font-weight:400;font-size:22px;line-height:1.15}
+.st b.bad{color:#e0336b}
+.bar{position:relative;height:10px;border-radius:5px;background:#eee6f0;margin-top:3px;overflow:hidden;border:2px solid var(--ink)}
+.bar i{display:block;height:100%;background:var(--org)}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.need{margin-top:12px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px}
+.need h2{display:flex;justify-content:space-between;gap:8px;font-size:17px;font-weight:400;margin:0 0 4px}
+.need h2 small{font-size:15px;color:var(--ok);white-space:nowrap}.need h2 small.bad{color:#d1245c}
+.nr{display:grid;grid-template-columns:7.6em minmax(0,1fr) 4.6em;gap:8px;align-items:center;padding:3px 0;font-size:16px}
+.nr span em{font-style:normal;font-size:12px;color:var(--soft)}
+.nr b{font-weight:400;text-align:right;font-size:15px;white-space:nowrap}
+.nb{height:12px;border:2px solid var(--ink);border-radius:6px;background:#eee6f0;overflow:hidden}
+.nb i{display:block;height:100%;width:0;background:var(--org);transition:width .2s}
+.nr.ok .nb i{background:#5fd38a}.nr.ok b{color:var(--ok)}
+.nr.off{opacity:.45}
+.nr.low .nb i{background:#e0336b}
+#rR .nb i{background:#7aa8ff}
+.news{margin-top:12px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px}
+.news h2{font-size:15px;font-weight:400;color:var(--soft);margin:0 0 2px}
+.news ol{list-style:none;margin:0;padding:0}
+.news li{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:16px;color:var(--soft)}
+.news li:first-child{font-size:19px;color:var(--ink)}
+.news li i{flex:none;width:10px;height:10px;border-radius:3px;background:#cfc6dc;border:2px solid var(--ink);transform:translateY(1px)}
+.news li.g i{background:#7ee09f}.news li.r i{background:#ff8fb1}
+.news li.g:first-child{color:var(--ok)}.news li.r:first-child{color:#d1245c}
+</style>
+<div class="menu">
+<button class="mb" id="mGene"><canvas class="px" id="icGene" width="32" height="24"></canvas><b>유전자 가방</b><span id="mGeneN">0 / 11</span></button>
+<button class="mb" id="mStage"><canvas class="px" id="icStage" width="32" height="24"></canvas><b>성장 단계</b><span id="mStageN">Lv.1</span></button>
+<button class="mb" id="mEvo"><canvas class="px" id="icEvo" width="32" height="24"></canvas><b>진화 연구소</b><span id="mEvoN">0 P</span></button>
+<button class="mb" id="mDex"><canvas class="px" id="icDex" width="32" height="24"></canvas><b>사망 도감</b><span id="mDexN">0 / 21</span></button>
+</div>
+<section class="need" id="need"><h2><span id="needT">1세대 → 2세대 분열 조건</span><small id="sDna">DNA 정상</small></h2>
+<div class="nr" id="rC"><span>포도당 <em>주황</em></span><div class="nb"><i></i></div><b></b></div>
+<div class="nr" id="rN"><span>아미노산 <em>초록</em></span><div class="nb"><i></i></div><b></b></div>
+<div class="nr" id="rP"><span>인산 <em>보라</em></span><div class="nb"><i></i></div><b></b></div>
+<div class="nr" id="rR"><span>DNA 복제</span><div class="nb"><i></i></div><b></b></div>
+</section>
+<section class="news"><h2>최근 소식</h2><ol id="log"></ol></section>
+
+<style>
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:9;background:#000;opacity:0;transition:opacity .35s}
+.ov.on{display:flex}.ov.vis{opacity:1}
+.ov.soft{background:rgba(40,16,40,.65)}
+.card{max-width:420px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;text-align:center;color:#fff}
+.card .meta{font-size:16px;color:#aaa;margin:0 0 6px}
+.card h2{font-weight:400;font-size:clamp(36px,11vw,56px);line-height:1.05;margin:0 0 14px;color:#fff;text-shadow:0 0 18px #ff2050,3px 3px 0 #b0002e;animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both .2s}
+@keyframes stamp{from{transform:scale(2.4);opacity:0}}
+.card .why{font-size:20px;margin:0 0 14px;animation:fin .5s both .7s}
+.card .fact{font-size:16px;text-align:left;background:#1d1b2e;border:2px solid #3b3760;border-radius:14px;padding:10px 14px;margin:0 0 12px;color:#ddd;animation:fin .5s both 1.1s}
+.card .fact b{color:#ffe14d;font-weight:400}
+.card .new{display:inline-block;font-size:15px;background:var(--pink);color:#fff;border-radius:8px;padding:2px 10px;margin-bottom:10px;animation:fin .4s both}
+@keyframes fin{from{opacity:0;transform:translateY(10px)}}
+.btn{width:100%;min-height:52px;border:3px solid #fff;border-radius:16px;background:var(--org);color:#fff;font-size:22px;box-shadow:0 5px 0 #fff;animation:fin .5s both 1.4s;margin-top:4px}
+.ov.soft .card{background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:22px;padding:18px}
+.ov.soft .card h2{color:var(--org);text-shadow:none;font-size:32px;margin-bottom:4px}
+.ov.soft .fact{background:#fff2f6;border-color:#ead6e0;color:var(--ink);animation-delay:.2s}
+.ov.soft .fact b{color:var(--org)}
+.ov.soft .btn{border-color:var(--ink);box-shadow:0 5px 0 var(--ink);animation-delay:.3s}
+.tag{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:2px 12px;font-size:15px}
+.big{display:block;margin:10px auto 6px;width:192px;height:132px;background:#ffe3eb;border:3px solid var(--ink);border-radius:16px;animation:spin .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes spin{from{transform:scale(.3) rotate(-12deg)}}
+.sub{margin:0 0 4px;color:var(--soft);font-size:15px}
+.eff{display:inline-block;margin:2px 0 12px;background:#e5fbe9;color:var(--ok);border:2px solid var(--ok);border-radius:10px;padding:2px 10px;font-size:16px}
+.evo{background:#fff8d6;border:3px dashed var(--org);border-radius:16px;padding:8px;margin:0 0 12px}
+.evo canvas{width:96px;height:66px;vertical-align:middle}
+.evo b{font-weight:400;color:var(--org);font-size:20px}
+.sheet h2{text-align:left;padding-right:48px}
+.x{position:sticky;z-index:3;top:0;float:right;width:40px;height:40px;border:3px solid var(--ink);border-radius:12px;background:#fff;font-size:20px;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;text-align:left}
+.gi{border:2px solid var(--ink);border-radius:14px;padding:8px;background:#fff}
+.gi .ib{background:#ffe3eb;border-radius:10px;margin-bottom:4px}.gi canvas{display:block;width:100%;aspect-ratio:64/44}
+.gi b{display:block;font-weight:400;font-size:17px;color:var(--org);line-height:1.2}
+.gi span{display:block;font-size:13px;color:var(--soft);line-height:1.35}
+.gi.lock{background:#f3eff6;border-style:dashed}.gi.lock b{color:var(--soft)}
+.gi.lock .ib{background:#e6e0ec}.gi.lock canvas{filter:brightness(0) opacity(.22)}
+.gi .how{color:var(--ink);margin-top:2px}
+.lv{display:flex;gap:10px;align-items:center;border:2px solid var(--ink);border-radius:14px;padding:6px 10px;margin-top:8px;text-align:left;background:#fff}
+.lv .ib{flex:none;background:#ffe3eb;border-radius:10px}.lv canvas{display:block;width:80px;height:55px}
+.lv b{display:block;font-weight:400;font-size:18px}
+.lv span{font-size:14px;color:var(--soft)}
+.lv.now{background:#fff3d6;border-width:3px;border-color:var(--org)}
+.lv.lock .ib{background:#e6e0ec}.lv.lock canvas{filter:brightness(0) opacity(.22)}
+.prog{margin:8px 0 0;font-size:16px;text-align:left}
+details.dd{border:2px solid var(--ink);border-radius:14px;margin-top:8px;text-align:left;background:#fff}
+details.dd summary{padding:8px 12px;font-size:17px;cursor:pointer}
+details.dd p{margin:0;padding:0 12px 10px;font-size:15px}
+details.dd p.f{color:var(--soft)}
+details.dd p.f b{color:var(--org);font-weight:400}
+.dl{border:2px dashed #b9b0c8;border-radius:14px;margin-top:8px;padding:8px 12px;text-align:left;color:#9a92aa;font-size:16px}
+.ep{font-size:30px;color:var(--ok);margin:4px 0 2px;text-align:left}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:2px solid var(--ink);border-radius:14px;padding:8px 10px;margin-top:8px;text-align:left;background:#fff}
+.up b{font-weight:400;font-size:18px}
+.up .pips{display:flex;gap:3px;margin-top:2px}.up .pips i{width:14px;height:8px;border:2px solid var(--ink);border-radius:3px;background:#eee}.up .pips i.on{background:var(--ok)}
+.up span{grid-column:1/-1;font-size:14px;color:var(--soft);line-height:1.35}
+.up button{border:3px solid var(--ink);border-radius:12px;background:#7ee09f;min-height:44px;padding:0 10px;font-size:16px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.up button:disabled{background:#eee;color:#999;box-shadow:none}
+.epg{display:block;font-size:22px;color:#7dff9c;margin:0 0 12px;animation:fin .5s both 1.3s}
+.btn2{width:100%;min-height:48px;border:3px solid #7dff9c;border-radius:16px;background:transparent;color:#7dff9c;font-size:19px;margin-top:10px;animation:fin .5s both 1.5s}
+.foot{margin-top:18px;font-size:14px;color:var(--soft);text-align:center}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="card" id="ovc"></div></div>
+<p class="foot">프로토타입 v0.8 · 15세대까지 버티면 슈퍼버그 엔딩</p>
+</div>
+
+<script>
+{
+const GENES={
+capsule:{n:'협막',it:'물방울 보호막',d:'대식세포·항체에게 안 잡혀요',s:'chr',f:'폐렴구균은 협막이 있어야 병을 일으킨다. 1928년 그리피스는 협막 없는 균이 죽은 협막 균의 DNA를 받아 독해지는 걸 보고 형질전환을 발견했다.'},
+flag:{n:'편모',it:'살랑 꼬리',d:'헤엄이 빨라지고 먹이 영양 +0.5',s:'chr',f:'편모는 세포막에 박힌 작은 모터가 프로펠러처럼 돌리는 구조다. 세균은 이걸로 먹이 냄새를 따라 헤엄친다.'},
+hsp:{n:'열충격 단백질',it:'근성 머리띠',d:'숙주가 열이 나도 버텨요',s:'chr',f:'열충격 단백질(샤페론)은 열로 풀려버린 단백질을 붙잡아 다시 제대로 접히게 돕는다. 사람 몸에도 있다.'},
+acid:{n:'산 저항성',it:'노란 안전모',d:'위산을 버텨요',s:'chr',f:'헬리코박터 파일로리는 요소분해효소로 암모니아를 만들어 주변 위산을 중화하며 위 속에서 산다.'},
+repair:{n:'DNA 수선 효소',it:'선글라스',d:'자외선 방어 · DNA 자동 수리',s:'chr',f:'자외선이 만든 티민 이량체는 수선 효소가 손상 부위를 잘라내고 새로 채워 고친다.'},
+spore:{n:'내생포자',it:'단단한 갑옷',d:'알코올 소독·눈물(리소자임)을 버텨요',s:'chr',f:'클로스트리디움, 바실러스 같은 세균은 환경이 나빠지면 단단한 내생포자를 만들어 아주 오랫동안 버틴다.'},
+crispr:{n:'CRISPR',it:'유전자 가위',d:'파지 DNA를 싹둑',s:'dna',f:'CRISPR는 원래 세균의 면역 시스템이다. 과학자들은 이를 응용해 유전자 가위를 만들었고, 2020년 노벨 화학상을 받았다.'},
+bla:{n:'β-락타마아제',it:'약 방패',d:'페니실린을 분해해요',s:'pla',f:'페니실린 내성의 대표 원인. 그래서 β-락타마아제 억제제(클라불란산)를 섞은 항생제도 쓰인다.'},
+efflux:{n:'유출 펌프',it:'굴뚝 펌프',d:'테트라사이클린을 퍼내요',s:'pla',f:'세포막의 펌프가 약이 쌓이기 전에 밖으로 퍼낸다. 여러 종류의 약을 한꺼번에 퍼내는 펌프도 있다.'},
+biofilm:{n:'바이오필름',it:'끈적 웅덩이',d:'장운동에 안 휩쓸리고, 다른 위협도 25% 회피',s:'pla',f:'세균들이 끈적한 물질을 뿜어 함께 사는 집이다. 치아의 플라크가 대표적인 바이오필름이다.'},
+kat:{n:'카탈레이스',it:'꼬마 소화기',d:'과산화수소를 물과 산소로 분해',s:'chr',f:'상처에 과산화수소를 부으면 거품이 부글부글 나는데, 그 거품이 바로 카탈레이스가 과산화수소를 물과 산소로 쪼개며 생긴 산소다.'}};
+const MECH={
+'접합':'이웃 세균이 <b>성선모</b>라는 가느다란 관을 뻗어 나를 끌어당긴 뒤, 자기 <b>플라스미드</b>를 복사해 넘겨줬어요. 세균끼리 유전자를 직접 주고받는 방법이에요.',
+'형질전환':'죽은 세균이 남긴 <b>DNA 조각</b>을 세포막으로 흡수해서 내 염색체에 끼워 넣었어요.',
+'돌연변이':'분열하며 DNA를 복사하다 생긴 작은 실수가 운 좋게 <b>쓸모 있는 기능</b>이 됐어요.',
+'형질도입':'파지가 다른 세균의 유전자를 실수로 싸 들고 와서 나에게 <b>옮겨 줬어요</b>.'};
+const HOW={chr:'분열할 때 돌연변이로',dna:'DNA 조각을 주워서',pla:'이웃 세균과 접합해서'};
+const DEATHS={
+pen:{n:'페니실린',warn:'페니실린 알약이 떠내려온다',g:'bla',why:'세포벽을 못 만들어 물이 차올라 펑 터졌다.',fact:'페니실린은 세포벽(펩티도글리칸)을 만드는 효소를 막는다. <b>β-락타마아제</b>는 페니실린의 β-락탐 고리를 끊어 무력화한다.'},
+tet:{n:'테트라사이클린',warn:'노란 알약이 다가온다',g:'efflux',why:'리보솜이 막혀 단백질을 하나도 못 만들고 굳었다.',fact:'테트라사이클린은 리보솜 30S 소단위에 붙어 번역을 막는다. <b>유출 펌프</b>는 약이 쌓이기 전에 밖으로 퍼낸다.'},
+mac:{n:'대식세포',warn:'대식세포가 기어온다',g:'capsule',why:'대식세포에게 꿀꺽 먹혔다.',fact:'대식세포는 식세포작용으로 세균을 통째로 삼킨다. 미끌미끌한 다당류 <b>협막</b>이 있으면 붙잡기 어렵다.'},
+fev:{n:'고열',warn:'숙주 체온이 오른다! 피할 곳이 없다',g:'hsp',why:'숙주가 열이 나서 단백질이 익어버렸다.',fact:'발열도 면역 반응의 일부다. <b>열충격 단백질</b>은 열에 풀린 단백질이 다시 제대로 접히도록 돕는다.'},
+aci:{n:'위산',warn:'아래에서 위산이 차오른다',g:'acid',why:'pH 2의 위산에 녹아버렸다.',fact:'위산은 먹은 세균 대부분을 죽이는 1차 방어선이다. 헬리코박터는 요소분해효소로 암모니아를 만들어 주변을 중화한다.'},
+uv:{n:'자외선',warn:'점점 눈부셔진다',g:'repair',why:'햇볕에 DNA가 엉켜 다시는 복제하지 못했다.',fact:'자외선은 이웃한 티민끼리 들러붙게 만든다(티민 이량체). <b>DNA 수선 효소</b>가 이를 잘라내고 고친다.'},
+alc:{n:'손소독제',warn:'투둑… 뭔가 떨어진다',g:'spore',why:'알코올에 막과 단백질이 녹아내렸다.',fact:'알코올은 막을 녹이고 단백질을 변성시킨다. 하지만 <b>내생포자</b>는 버틴다. 그래서 포자 만드는 세균은 비누로 씻어 내야 한다.'},
+pha:{n:'박테리오파지',warn:'바이러스가 내려온다',g:'crispr',why:'파지가 안에서 잔뜩 불어나더니 몸을 터뜨리고 나갔다.',fact:'박테리오파지는 세균만 노리는 바이러스다. <b>CRISPR</b>는 예전에 침입한 파지 DNA를 기억해 두었다가 잘라낸다.'},
+dg:{n:'가짜 포도당',why:'포도당인 줄 알고 먹었는데 2-데옥시포도당이었다. 운 나쁘게 에너지 공장이 그대로 멈췄다.',fact:'2-데옥시포도당(2-DG)은 포도당과 거의 똑같이 생겼지만 2번 탄소의 -OH가 없다. 세포는 속아서 흡수하지만 해당과정을 끝까지 못 가고 막혀버린다. <b>처음엔 포도당과 똑같아 보여요. 진화 연구소에서 수송체 정확도를 3단계까지 올리면 분홍 점(-OH)이 3개뿐인 게 보여요.</b>'},
+xyl:{n:'자일리톨',why:'달콤해 보여서 먹었는데 자일리톨이었다. 분해도 못 하고 헛심만 쓰다 쓰러졌다.',fact:'충치균(뮤탄스균)은 자일리톨을 흡수하지만 에너지로 쓰지 못하고 다시 내보내느라 힘만 뺀다. 그래서 자일리톨 껌이 충치 예방에 쓰인다. <b>처음엔 포도당과 똑같아 보여요. 수송체 정확도 1단계부터는 고리가 아닌 사슬 모양으로 보여요.</b>'},
+sta:{n:'굶주림',why:'영양소가 바닥나 굶어 죽었다.',fact:'세균은 영양소를 분해해 ATP를 만든다. 헤엄도, 분열도, 유전자 유지도 전부 에너지를 쓴다.'},
+ovl:{n:'플라스미드 과적',why:'플라스미드를 잔뜩 짊어지고 다니다 지쳐 쓰러졌다.',fact:'플라스미드를 복제·유지하는 데는 비용이 든다. 항생제가 없는 곳에선 플라스미드 없는 세균이 더 빨리 자라기도 한다.'},
+let:{n:'치명적 돌연변이',why:'신나게 분열하다 필수 유전자가 망가졌다.',fact:'돌연변이는 대부분 중립이거나 해롭다. 아주 드물게 생긴 유리한 변이만 자연선택으로 살아남는다.'},
+salt:{n:'소금 폭탄',warn:'숙주가 젓갈을 먹었다',g:null,why:'소금 때문에 몸속 물이 쪽 빠져 쪼그라들었다.',fact:'바깥이 더 짜면 삼투 현상으로 세포 안의 물이 빠져나간다(원형질 분리). 그래서 소금에 절인 음식은 잘 상하지 않는다. <b>막아주는 유전자는 없다. 빨간 구역을 피하자!</b>'},
+lyso:{n:'눈물',warn:'커다란 눈물방울이 맺혔다',g:'spore',why:'눈물 속 리소자임에 세포벽이 녹아내렸다.',fact:'눈물과 침에는 세포벽(펩티도글리칸)을 끊는 효소 <b>리소자임</b>이 들어 있다. 플레밍이 페니실린보다 먼저(1922년) 발견한 항균 물질이다.'},
+anti:{n:'항체',warn:'Y자 항체 떼가 몰려온다',g:'capsule',why:'항체가 온몸에 덕지덕지 붙더니 보체가 구멍을 뻥 뚫었다.',fact:'항체가 세균에 달라붙으면 보체가 막에 구멍을 내거나 식세포가 더 쉽게 잡아먹는다. <b>협막</b>은 항체와 보체가 달라붙기 어렵게 만든다.'},
+wash:{n:'장운동',warn:'꾸르륵… 장이 꿈틀댄다',g:'biofilm',why:'장운동에 휩쓸려 숙주 몸 밖으로 떠나버렸다.',fact:'장의 연동운동은 내용물을 계속 밀어낸다. 그래서 장 속 세균은 점막에 달라붙거나 <b>바이오필름</b>을 만들어 버틴다. <b>피하는 법: 바닥 융모에 바짝 붙기!</b>'},
+h2o2:{n:'과산화수소',warn:'상처 소독약이 부글부글',g:'kat',why:'과산화수소 거품 속에서 몸이 산화돼 버렸다.',fact:'과산화수소는 활성산소처럼 단백질과 DNA를 망가뜨린다. <b>카탈레이스</b>는 이를 물과 산소로 분해한다.'},
+mgo:{n:'과식',why:'배가 빵빵한데 포도당을 또 먹었다. 넘친 당이 독으로 변했다.',fact:'대장균은 당을 너무 빨리 들이면 <b>메틸글리옥살</b>이라는 독성 물질이 쌓여 스스로 다칠 수 있다. <b>볼이 빵빵한 표정일 때 더 먹으면 위험해요. 그만 먹고 분열!</b>'},
+bac:{n:'박테리오신',why:'친한 척 다가갔더니 독을 쏘았다.',fact:'세균은 경쟁자를 죽이는 단백질 독 <b>박테리오신</b>을 만든다. 같은 동네 세균이라고 다 친구는 아니다. <b>구별법: 초록빛에 눈썹이 치켜 올라간 이웃.</b>'},
+jun:{n:'삽입 사고',why:'주운 DNA가 하필 내 필수 유전자 한가운데 끼어들었다.',fact:'형질전환은 주변 DNA 조각을 흡수해 염색체와 재조합하는 것이다. 엉뚱한 곳에 끼면 유전자가 망가진다.'}};
+const THREATS=['pen','tet','mac','fev','aci','uv','alc','pha','salt','lyso','anti','wash','h2o2'];
+const ZT={pen:'c',tet:'c',pha:'c',lyso:'c',anti:'c',h2o2:'c',mac:'s',uv:'s',aci:'b',wash:'t',alc:'col',salt:'col',fev:'a'};
+function mkZone(k){const t=ZT[k];
+if(t==='c')return{t,x:Math.round(S.x),y:Math.round(S.y),r:k==='pha'?17:21};
+if(t==='s')return{t,left:S.x<W/2};
+if(t==='b')return{t,y:Math.round(H*.5)};
+if(t==='t')return{t,y:H-46};
+if(t==='col'){const w=46,x0=Math.round(Math.max(0,Math.min(W-w,S.x-w/2)));return{t,x0,x1:x0+w}}
+return{t:'a'}}
+function inZ(z,x,y){switch(z.t){case 'c':return Math.hypot(x-z.x,y-z.y)<z.r;case 's':return z.left?x<W/2:x>=W/2;case 'b':return y>z.y;case 't':return y<z.y;case 'col':return x>=z.x0&&x<=z.x1;default:return true}}
+function zc(z){switch(z.t){case 'c':return[z.x,z.y];case 's':return[z.left?W*.25:W*.75,H*.5];case 'b':return[W/2,(z.y+H)/2];case 't':return[W/2,z.y/2+12];case 'col':return[(z.x0+z.x1)/2,H/2];default:return[W/2,H/2]}}
+const FOODS={glu:{w:46,c:2,n:'포도당'},ami:{w:27,n2:1.5,c:.3,n:'아미노산'},pho:{w:15,p:1,n:'인산'},dg:{w:5,die:'dg'},xyl:{w:4,die:'xyl'}};
+const STAGES=[
+{n:'아기 세균',c:['#ffb3c8','#f07fa0','#ffe3ec'],d:'갓 태어난 맨몸 세균. 뭐든 무섭다.'},
+{n:'꼬마 병원균',c:['#ffc98a','#ee9d4c','#ffe8c8'],d:'장비 몇 개로 조금 버틸 만해졌다.'},
+{n:'질긴 내성균',c:['#b8ec70','#7cc13c','#e6ffc4'],d:'웬만한 공격은 튕겨낸다.'},
+{n:'다제내성균',c:['#7fe0f0','#38aecb','#d2f8ff'],d:'여러 약이 안 듣는 골칫덩이.'},
+{n:'슈퍼버그 후보',c:['#c3a0ff','#8c64e0','#ebdfff'],d:'병원이 긴장하기 시작한다.'},
+{n:'전설의 슈퍼버그',c:['#ffe066','#e2ad1c','#fff7c8'],d:'모든 장비를 두른 최종 형태.'}];
+const GOAL=15,CMAX=20,NMAX=12,PMAX=8,OL='#24204a',W=120,H=150;
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const now=()=>performance.now();
+const josa=w=>{const c=w.charCodeAt(w.length-1)-44032;if(c<0||c>11171)return '로';const j=c%28;return j===0||j===8?'로':'으로'};
+let dex={},best=0,META={ep:0,lv:{tr:0,mem:0,rib:0,dna:0,start:0}};
+try{const m=JSON.parse(localStorage.getItem('bug_meta')||'null');if(m&&m.lv)META={ep:m.ep||0,lv:Object.assign(META.lv,m.lv)}}catch(e){}
+const saveM=()=>{try{localStorage.setItem('bug_meta',JSON.stringify(META))}catch(e){}};
+const UPS={
+tr:{n:'수송체 정확도',max:5,cost:[4,8,14,22,32],d:l=>'가짜 먹이를 뱉어낼 확률 '+l*15+'%'+(l>=1?' · 자일리톨이 사슬로 보임':'')+(l>=3?' · 2-DG의 빠진 점이 보임':''),f:'세균은 먹이를 눈이 아니라 세포막의 수송체로 집어 먹는다. 수송체가 정확할수록 비슷한 가짜 분자에 덜 속는다.'},
+mem:{n:'세포막 두께',max:3,cost:[6,12,22],d:l=>'구역에 맞아도 버틸 확률 '+l*12+'%'},
+rib:{n:'리보솜 증식',max:3,cost:[5,10,18],d:l=>'먹이 영양 +'+l*15+'%'},
+dna:{n:'DNA 안정성',max:3,cost:[5,10,18],d:l=>'치명적 변이·복제 오류 -'+l*30+'%'},
+start:{n:'조상의 유산',max:2,cost:[12,26],d:l=>'태어날 때 유전자 '+l+'개 물려받기'}};
+const LV=k=>META.lv[k]||0;
+try{dex=JSON.parse(localStorage.getItem('bug_dex')||'{}');best=+localStorage.getItem('bug_best')||0}catch(e){}
+const save=()=>{try{localStorage.setItem('bug_dex',JSON.stringify(dex));localStorage.setItem('bug_best',best)}catch(e){}};
+let S,logs,parts=[],taps=[],drops=[];
+const stageFor=n=>Math.min(5,Math.floor(n/2));
+const stageOf=()=>stageFor(S.genes.size);
+const power=()=>S.genes.size*12+S.gen*3;
+const plaN=()=>[...S.genes].filter(g=>GENES[g].s==='pla').length;
+const req=g=>({c:4+Math.ceil(g*.6),n:1+Math.floor(g*.5),p:g<3?0:1+Math.floor((g-3)*.35),t:2.5+g*.45});
+const lack=()=>{if(S.repOn)return '';const q=req(S.gen),a=[];if(S.nut<q.c)a.push('포도당');if(S.N<q.n)a.push('아미노산');if(S.P<q.p)a.push('인산');return a.length?a.join('·')+' 부족…':''};
+const haveReq=()=>{const q=req(S.gen);return S.nut>=q.c&&S.N>=q.n&&S.P>=q.p};
+const canDiv=()=>S.repOn&&S.rep>=1&&!S.dmg;
+const size=()=>{const r=9+Math.min(5,Math.floor(S.gen/3));return{r,L:Math.round(r*.35+Math.min(S.nut,14)*.5)}};
+function reset(run){S={run,gen:1,nut:4,N:1,P:0,rep:0,repOn:false,dmg:false,genes:new Set(),alive:true,paused:false,lock:0,x:60,y:82,tx:60,ty:82,goal:null,foods:[],nb:null,frag:null,warn:null,atk:null,tNext:25,tFood:.3,tNb:8,tFrag:6,face:'norm',faceT:0,split:-9e9,dying:null,act:null,tuk:0};
+logs=[];parts=[];drops=[];Q.length=0;say('숙주 몸속에서 세균 한 마리가 태어났다.');for(let i=0;i<LV('start');i++){const c=Object.keys(GENES).filter(g=>GENES[g].s==='chr'&&!S.genes.has(g));const g=rnd(c);S.genes.add(g);say('조상에게 「'+GENES[g].it+'」을 물려받았다.','g')}for(let i=0;i<3;i++)spawnFood(true);draw()}
+function say(t,c=''){logs.unshift({t,c});logs=logs.slice(0,4)}
+function pop(t,c='g',left){if(!t)return;const d=document.createElement('div');d.className='pop out '+c;d.textContent=t;
+if(left!=null){d.style.left=left+'%';d.style.top=(30+Math.random()*30)+'%'}else d.style.top=(20+($('pops').children.length%3)*13)+'%';$('pops').appendChild(d);setTimeout(()=>d.remove(),1700)}
+function mood(f,ms=1200){S.face=f;S.faceT=now()+ms}
+
+/* ---------- 창(모달) 줄 세우기: 열려 있는 동안 게임 일시정지 ---------- */
+const Q=[];let modalOn=false;
+function modal(html,cls,onOpen){Q.push({html,cls,onOpen});if(!modalOn)nextModal()}
+function nextModal(){const o=$('ov'),m=Q.shift();if(!m){o.className='ov';modalOn=false;if(S)S.paused=false;return}
+modalOn=true;if(S)S.paused=true;$('ovc').innerHTML=m.html;$('ovc').scrollTop=0;o.className='ov on '+(m.cls||'');requestAnimationFrame(()=>o.classList.add('vis'));if(m.onOpen)m.onOpen();const b=$('ovc').querySelector('.btn,.x');if(b)b.focus()}
+$('ovc').addEventListener('click',e=>{const u=e.target.closest('[data-buy]');if(u){buy(u.dataset.buy);return}const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='again'){Q.length=0;reset(true)}if(b.dataset.a==='evo'){Q.length=0;reset(true);nextModal();evoSheet();return}nextModal()});
+
+function gain(pool,how){const c=pool.filter(g=>!S.genes.has(g));if(!c.length){say(how+'을 했지만 새로운 유전자는 없었다.');pop('이미 가진 유전자…','w');return}
+const st=stageOf(),g=rnd(c),G=GENES[g];S.genes.add(g);say(how+'로 「'+G.it+'」 획득!','g');sparkle(18,S.x,S.y);mood('happy',2500);
+const blocks=Object.values(DEATHS).filter(d=>d.g===g).map(d=>d.n);const up=stageOf()>st;
+modal('<span class="tag">'+how+'로 새 유전자 획득!</span><canvas class="big px" id="bigIc" width="64" height="44"></canvas><h2>'+G.it+'</h2><p class="sub">'+G.n+' 유전자 · '+(G.s==='pla'?'플라스미드에 실려 있음':'염색체에 새겨짐')+'</p><span class="eff">'+G.d+(blocks.length?' · 막는 위협: '+blocks.join(', '):'')+'</span>'+
+(up?'<div class="evo"><canvas class="px" id="evoIc" width="64" height="44"></canvas><br><b>진화! Lv.'+(stageOf()+1)+' '+STAGES[stageOf()].n+'</b></div>':'')+
+'<div class="fact"><b>어떻게 얻었나?</b><br>'+MECH[how]+'</div><div class="fact"><b>알고 있었나요?</b><br>'+G.f+'</div><button class="btn" data-a="ok">장착!</button>','soft',
+()=>{icon($('bigIc'),[g],stageOf(),'happy');if(up)icon($('evoIc'),[...S.genes],stageOf(),'happy')});draw()}
+function lose(g){const st=stageOf();S.genes.delete(g);say('변이로 「'+GENES[g].it+'」을 잃어버렸다…','r');pop(GENES[g].it+' 잃어버림','r');mood('sad');if(stageOf()<st)setTimeout(()=>pop('퇴화… '+STAGES[stageOf()].n,'r'),700);draw()}
+function die(k){if(!S.alive)return;S.alive=false;S.dying={k,t0:now()};S.goal=null;const isNew=!dex[k];dex[k]=1;best=Math.max(best,S.gen);save();
+$('stage').classList.add('shake');setTimeout(()=>$('stage').classList.remove('shake'),850);draw();
+const d=DEATHS[k],g=S.gen,p=power(),ep=g*2+S.genes.size+(isNew?5:0);META.ep+=ep;saveM();
+setTimeout(()=>modal((isNew?'<span class="new">사망 도감 신규 등록</span>':'')+'<p class="meta">'+g+'세대 · 전투력 '+p+'</p><h2>'+d.n+josa(d.n)+'<br>사망</h2><p class="why">'+d.why+'</p><p class="fact">'+d.fact+'</p><span class="epg">+'+ep+' 진화 포인트 (보유 '+META.ep+' P)</span><button class="btn" data-a="again">다시 태어나기</button><button class="btn2" data-a="evo">진화 연구소 들르기</button>',''),2900)}
+function win(){S.alive=false;best=Math.max(best,S.gen);save();META.ep+=30+S.gen*2;saveM();draw();sparkle(80,S.x,S.y);pop('슈퍼버그 탄생!','y');
+setTimeout(()=>modal('<h2>슈퍼버그 탄생!</h2><canvas class="big px" id="winIc" width="64" height="44"></canvas><p class="why">'+GOAL+'세대를 버티고 장비 '+S.genes.size+'개를 두른 세균이 되었다.</p><p class="fact">실제 병원에서도 여러 내성 유전자를 플라스미드로 주고받은 <b>다제내성균</b>이 큰 문제다. 항생제를 처방대로 끝까지 먹어야 하는 이유이기도 하다.</p><p class="sub">+'+(30+S.gen*2)+' 진화 포인트</p><button class="btn" data-a="again">새 세균 키우기</button>','soft',()=>icon($('winIc'),[...S.genes],stageOf(),'happy')),1400)}
+
+/* ---------- 정보 창 3개 ---------- */
+function geneSheet(){const ks=Object.keys(GENES);
+modal('<button class="x" data-a="x" aria-label="닫기">✕</button><h2>유전자 가방</h2><p class="sub" style="text-align:left">'+S.genes.size+' / '+Object.keys(GENES).length+' · 유전자 하나가 장비 하나</p><div class="grid">'+ks.map(k=>{const G=GENES[k],has=S.genes.has(k),bl=Object.values(DEATHS).filter(d=>d.g===k).map(d=>d.n);
+return '<div class="gi'+(has?'':' lock')+'"><div class="ib"><canvas class="px" data-ic="'+k+'" width="64" height="44"></canvas></div><b>'+(has?G.it:'???')+'</b><span>'+(has?G.n+(G.s==='pla'?' · 플라스미드':''):'아직 없음')+'</span><span class="how">'+(has?G.d:(bl.length?bl.join(', ')+' 대비용':'쓸모 있는 장비'))+'</span><span>'+(has?'':'얻는 법: '+HOW[G.s])+'</span></div>'}).join('')+'</div>','soft sheet',
+()=>{document.querySelectorAll('[data-ic]').forEach(c=>icon(c,[c.dataset.ic],stageOf(),'norm'))})}
+function stageSheet(){const cur=stageOf(),n=S.genes.size,next=cur<5?(cur+1)*2-n:0;
+modal('<button class="x" data-a="x" aria-label="닫기">✕</button><h2>성장 단계</h2><p class="prog">지금 <b style="color:var(--org);font-weight:400">Lv.'+(cur+1)+' '+STAGES[cur].n+'</b> · '+S.gen+'세대 / 목표 '+GOAL+'세대<br>'+(cur<5?'다음 진화까지 유전자 '+next+'개 더':'최종 단계 도달!')+'</p>'+
+STAGES.map((s,i)=>'<div class="lv'+(i===cur?' now':'')+(i>cur?' lock':'')+'"><div class="ib"><canvas class="px" data-lv="'+i+'" width="64" height="44"></canvas></div><div><b>Lv.'+(i+1)+' '+(i>cur?'???':s.n)+'</b><span>유전자 '+(i*2)+'개 이상'+(i<=cur?' · '+s.d:'')+'</span></div></div>').join(''),'soft sheet',
+()=>{document.querySelectorAll('[data-lv]').forEach(c=>{const i=+c.dataset.lv;icon(c,i===cur?[...S.genes]:[],i,i===cur?'happy':'norm')})})}
+function dexSheet(){const ks=Object.keys(DEATHS),got=ks.filter(k=>dex[k]).length;
+modal('<button class="x" data-a="x" aria-label="닫기">✕</button><h2>사망 도감</h2><p class="sub" style="text-align:left">'+got+' / '+ks.length+' · 죽을 때마다 하나씩 열려요</p>'+
+ks.map(k=>dex[k]?'<details class="dd"><summary>'+DEATHS[k].n+'</summary><p>'+DEATHS[k].why+'</p><p class="f">'+DEATHS[k].fact+'</p></details>':'<div class="dl">??? 아직 이렇게 죽어보지 않았다</div>').join(''),'soft sheet')}
+function evoHTML(){return '<button class="x" data-a="x" aria-label="닫기">✕</button><h2>진화 연구소</h2><p class="ep">'+META.ep+' P</p><p class="sub" style="text-align:left">죽은 세균들이 남긴 경험으로 종 전체가 진화해요. 살아남은 쪽이 자손을 남기는 <b style="font-weight:400;color:var(--ok)">자연선택</b>이에요.</p>'+
+Object.keys(UPS).map(k=>{const U=UPS[k],l=LV(k),mx=l>=U.max,c=mx?0:U.cost[l];return '<div class="up"><div><b>'+U.n+'</b><div class="pips">'+Array.from({length:U.max},(_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div><button data-buy="'+k+'"'+(mx||META.ep<c?' disabled':'')+'>'+(mx?'최대':'진화 '+c+'P')+'</button><span>지금: '+(l?U.d(l):'없음')+(mx?'':'<br>다음: '+U.d(l+1))+(U.f&&k==='tr'?'<br>'+U.f:'')+'</span></div>'}).join('')+'<button class="btn" data-a="x">돌아가기</button>'}
+function evoSheet(){modal(evoHTML(),'soft sheet')}
+function buy(k){const U=UPS[k],l=LV(k);if(l>=U.max||META.ep<U.cost[l])return;META.ep-=U.cost[l];META.lv[k]=l+1;saveM();sparkle(20,S.x,S.y);$('ovc').innerHTML=evoHTML();draw()}
+$('mEvo').onclick=evoSheet;
+$('mGene').onclick=geneSheet;$('mStage').onclick=stageSheet;$('mDex').onclick=dexSheet;
+
+/* ---------- 화면 속 물건들 ---------- */
+function spawnFood(first){let tot=0;for(const k in FOODS)tot+=FOODS[k].w;let r=Math.random()*tot,kind='glu';
+for(const k in FOODS){r-=FOODS[k].w;if(r<0){kind=k;break}}if(FOODS[kind].die&&S.t<20)kind='glu';if(first)kind=Math.random()<.7?'glu':'ami';
+const a=Math.random()*6.28;S.foods.push({kind,x:12+Math.random()*(W-24),y:30+Math.random()*(H-58),vx:Math.cos(a)*3,vy:Math.sin(a)*3,life:11+Math.random()*4,p:Math.random()*6})}
+function update(dt){if(!S.run||S.paused)return;S.t=(S.t||0)+dt;
+const{r,L}=size();
+const dk=S.atk?S.atk.k:S.warn&&!S.warn.hidden?S.warn.k:null,dz=S.atk?S.atk.z:S.warn&&S.warn.z;
+if(dk==='alc'||dk==='salt'){const rate=S.atk?(S.atk.t0+700>now()?70:0):1.2+(5-S.warn.left)*1.6;
+if(Math.random()<rate*dt)drops.push({x:dz.x0+2+Math.random()*(dz.x1-dz.x0-4),y:24,vy:70+Math.random()*40,kind:dk})}
+const alcW=S.warn&&!S.warn.hidden&&(S.warn.k==='alc'||S.warn.k==='salt');
+if(alcW){S.tuk-=dt;if(S.tuk<=0){S.tuk=.8+Math.random()*.6;pop(S.warn.k==='salt'?rnd(['사르르','솔솔','후두둑']):rnd(['투둑','톡','투둑투둑']),'s',15+Math.random()*70)}}
+if(!S.alive)return;
+if(!S.repOn&&haveReq()&&!S.dmg){const q=req(S.gen);S.nut-=q.c*.6;S.N-=q.n;S.P-=q.p;S.repOn=true;pop('재료 투입! DNA 복제 시작','g');say('포도당·아미노산'+(q.p?'·인산':'')+'을 써서 DNA 복제를 시작했다.','g');sparkle(10,S.x,S.y)}
+if(S.repOn&&!S.dmg&&S.rep<1){S.rep=Math.min(1,S.rep+dt/req(S.gen).t);if(S.rep>=1){pop('DNA 복제 완료! 눌러서 분열','y');say('분열 준비 끝! 세균을 눌러 주세요.','g');sparkle(12,S.x,S.y)}}
+S.nut-=dt*(.13+.06*plaN());if(S.nut<=0){S.nut=0;die(plaN()>=3?'ovl':'sta');return}
+S.tFood-=dt;if(S.tFood<=0){S.tFood=1.3+Math.random()*1.3;if(S.foods.length<6)spawnFood()}
+for(const f of S.foods){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.x<10||f.x>W-10)f.vx*=-1;if(f.y<30||f.y>H-20)f.vy*=-1;f.x=Math.max(10,Math.min(W-10,f.x));f.y=Math.max(30,Math.min(H-20,f.y));f.life-=dt}
+S.foods=S.foods.filter(f=>f.life>0||(S.goal&&S.goal.o===f));
+const con=S.act&&S.act.t==='con';
+S.tNb-=dt;if(!S.nb&&S.tNb<=0){const l=Math.random()<.5;S.nb={x:l?-8:W+8,y:40+Math.random()*(H-70),tx:l?14:W-14,life:10,evil:S.gen>2&&Math.random()<.15};S.tNb=20+Math.random()*10}
+if(S.nb&&!con){const n=S.nb;n.life-=dt;if(n.life<0)n.tx=n.tx<W/2?-14:W+14;n.x+=(n.tx-n.x)*Math.min(1,dt*1.5);if(n.life<-3&&!(S.goal&&S.goal.o===n))S.nb=null}
+S.tFrag-=dt;if(!S.frag&&S.tFrag<=0){S.frag={x:16+Math.random()*(W-32),y:34+Math.random()*(H-70),life:10};S.tFrag=16+Math.random()*10}
+if(S.frag){const f=S.frag;f.life-=dt;f.x+=Math.sin(f.life)*dt*4;if(f.life<0&&!(S.goal&&S.goal.o===f))S.frag=null}
+if(!S.dmg&&Math.random()<dt*.013*(1-LV('dna')*.25)){if(S.genes.has('repair'))say('복제 오류가 났지만 선글라스(수선 효소)가 바로 고쳤다.','g');else{S.dmg=true;say('복제 오류! DNA가 끊어졌다.','r');pop('DNA 손상!','r');mood('sad');draw()}}
+if(!S.warn&&!S.atk){S.tNext-=dt;if(S.tNext<=0){const k=rnd(THREATS);S.warn={k,hidden:Math.random()<.15,left:5,z:mkZone(k)};S.tuk=0;draw()}}
+else if(S.warn){S.warn.left-=dt;if(S.warn.hidden&&S.warn.left<1.6){S.warn.hidden=false;S.warn.z=mkZone(S.warn.k);pop('기습! '+DEATHS[S.warn.k].n,'r')}if(S.warn.left<=0)attack()}
+if(S.lock>0){S.lock-=dt;return}
+if(S.goal)({x:S.tx,y:S.ty}=S.goal.o);
+const sp=S.genes.has('flag')?36:22,dx=S.tx-S.x,dy=S.ty-S.y,d=Math.hypot(dx,dy);
+if(d>.5){const m=Math.min(d,sp*dt);S.x+=dx/d*m;S.y+=dy/d*m}
+S.x=Math.max(L+r+4,Math.min(W-L-r-4,S.x));S.y=Math.max(30+r,Math.min(H-16-r,S.y));
+if(S.goal&&Math.hypot(S.goal.o.x-S.x,S.goal.o.y-S.y)<L+r+(S.goal.t==='nb'?24:0))reach(S.goal)}
+function reach(g){let F2;S.goal=null;S.tx=S.x;S.ty=S.y;
+if(g.t==='food'){const f=g.o,F=FOODS[f.kind];S.foods=S.foods.filter(x=>x!==f);
+if(f.kind==='glu'&&S.nut>=18&&Math.random()<.5)F2='mgo';else F2=F.die;if(F.die&&Math.random()>=LV('tr')*.15&&Math.random()>=.45*(1-LV('tr')*.12)){S.nut=Math.max(.3,S.nut-2);say('윽, 가짜 '+(f.kind==='dg'?'포도당(2-DG)':'당(자일리톨)')+'이었다… 배탈로 영양소 -2','r');pop('윽… 배탈','r');mood('sad',900);draw();return}
+if(F.die&&Math.random()<LV('tr')*.15){say('퉤! 수송체가 가짜 '+(f.kind==='dg'?'포도당(2-DG)':'당(자일리톨)')+'을 걸러냈다.','g');pop('퉤! 가짜였다','g');mood('sad',600);draw();return}if(F2){mood('happy',500);pop('냠… 어라?','w');S.lock=9;setTimeout(()=>die(F2),600);return}
+const m=1+LV('rib')*.15;S.nut=Math.min(CMAX,S.nut+((F.c||0)+(f.kind==='glu'&&S.genes.has('flag')?.5:0))*m);S.N=Math.min(NMAX,S.N+(F.n2||0)*m);S.P=Math.min(PMAX,S.P+(F.p||0)*m);pop((f.kind==='glu'?'포도당':f.kind==='ami'?'아미노산':'인산')+' +'+(((F.c&&f.kind==='glu'?F.c:F.n2||F.p))*m).toFixed(1),'g');mood('happy',700);sparkle(6,f.x,f.y);
+draw()}
+if(g.t==='nb'&&S.nb.evil){S.lock=9;S.act={t:'bac',t0:now(),nx:S.nb.x,ny:S.nb.y};pop('안녕~?','w');setTimeout(()=>pop('뿅뿅뿅!','r'),500);setTimeout(()=>die('bac'),900);return}
+if(g.t==='nb'){const n=S.nb,side=n.x<S.x?-1:1;S.lock=2.6;S.act={t:'con',t0:now(),nx:n.x,ny:n.y,side};S.nut=Math.max(.2,S.nut-.5);say('이웃 세균이 성선모를 뻗었다!');pop('성선모 연결!','w');
+setTimeout(()=>{if(!S.alive)return;pop('플라스미드 전달 중…','w')},1100);
+setTimeout(()=>{if(!S.alive)return;if(Math.random()<.5){say('접합 다리가 중간에 끊어졌다…','r');pop('뚝! 끊어졌다','r');mood('sad')}else gain(Object.keys(GENES).filter(x=>GENES[x].s==='pla'),'접합');if(S.nb){S.nb.life=0;S.nb.x=S.act.nx}},2300)}
+if(g.t==='frag'){S.frag=null;S.lock=1;S.act={t:'tra',t0:now()};const r=Math.random();pop('DNA 흡수 중…','w');
+setTimeout(()=>{if(!S.alive)return;if(r<.04){die('jun');return}
+if(r<.3){S.dmg=true;say('주운 DNA가 꼬여 DNA가 손상됐다!','r');pop('DNA 손상!','r');mood('sad')}
+else if(r<.7){say('주운 DNA는 쓸모없는 조각이었다.');pop('꽝…','r');mood('sad')}else gain(Object.keys(GENES),'형질전환');draw()},900)}}
+function divide(){const q=req(S.gen);S.lock=.9;S.split=now();S.rep=0;S.repOn=false;S.gen++;const gp=.2/(1+S.genes.size*.3);const lp=(S.genes.has('repair')?.01:.03)*(1-LV('dna')*.3),r=Math.random();
+if(r<lp){setTimeout(()=>die('let'),700);return}
+setTimeout(()=>{if(!S.alive)return;if(r<lp+gp)gain(Object.keys(GENES).filter(g=>GENES[g].s==='chr'),'돌연변이');
+else if(r<lp+gp+.1){const own=[...S.genes].filter(g=>GENES[g].s==='chr');if(own.length)lose(rnd(own));else{say(S.gen+'세대 탄생! 뽀옹!');pop('뽀옹!','g')}}
+else{say(S.gen+'세대 탄생! 뽀옹!');pop('뽀옹!','g')}
+if(S.gen>=GOAL)win();draw()},750);draw()}
+function repair(){S.lock=1;S.act={t:'rep',t0:now()};S.nut=Math.max(.1,S.nut-.5);setTimeout(()=>{if(!S.alive)return;S.dmg=false;say('끊어진 DNA를 이어 붙였다.','g');pop('DNA 수리 완료!','g');sparkle(14,S.x,S.y);draw()},1000)}
+function attack(){const{k,z}=S.warn,d=DEATHS[k];S.warn=null;let out;
+if(!inZ(z,S.x,S.y))out='dodge';else if(d.g&&S.genes.has(d.g))out='block';else if(S.genes.has('biofilm')&&Math.random()<.25)out='hide';else if(k==='pha'&&Math.random()<.25)out='trans';else if(k==='fev'&&Math.random()<.5)out='endure';else if(Math.random()<LV('mem')*.12)out='mem';else out='die';
+S.atk={k,z,t0:now(),out};S.lock=1.3;S.goal=null;
+if(k==='uv'){const s=$('stage');s.classList.remove('flash');void s.offsetWidth;s.classList.add('flash')}
+if(k==='alc')pop('투둑투둑투둑!','s',50);if(k==='salt')pop('후두두둑!','s',50);if(k==='wash')pop('꾸르르륵!','s',50);if(k==='h2o2')pop('부글부글!','s',50);draw();
+setTimeout(()=>{if(!S.alive)return;if(out==='die'){die(k);return}
+if(out==='dodge'){say(d.n+'을(를) 휙 피했다!','g');pop('휙! 피했다','g');mood('happy')}
+if(out==='block'){say(d.n+'! '+GENES[d.g].it+' 덕분에 버텼다.','g');pop(GENES[d.g].it+'로 막았다!','g');mood('happy')}
+if(out==='hide'){say(d.n+'! 끈적 웅덩이에 숨어 겨우 살았다.','g');pop('휴, 숨었다!','g')}
+if(out==='mem'){S.nut=Math.max(.5,S.nut-1.5);say(d.n+'에 맞았지만 두꺼운 세포막으로 버텼다!','g');pop('막이 두꺼워서 살았다!','g')}
+if(out==='endure'){S.nut=Math.max(.5,S.nut-2);say('끙… 열을 겨우 버텼다. 영양소 -2','r');pop('끙… 버텼다','w');mood('sad')}
+if(out==='trans'){say('파지가 들어왔는데… 불량품이었다!','g');gain(Object.keys(GENES),'형질도입')}
+setTimeout(()=>{S.atk=null;S.tNext=Math.max(8,12+Math.random()*5-S.gen*.3);draw()},700)},1300)}
+
+/* ---------- 터치 ---------- */
+$('cv').addEventListener('pointerdown',e=>{if(!S.run||S.paused)return;const b=e.currentTarget.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W,py=(e.clientY-b.top)/b.height*H;
+taps.push({x:px,y:py,l:12});if(!S.alive||S.lock>0)return;const{r,L}=size(),near=(o,rad)=>o&&Math.hypot(o.x-px,o.y-py)<rad;
+if(S.dmg&&near({x:S.x,y:S.y-r-13},10)){repair();return}
+if(Math.abs(px-S.x)<L+r+2&&Math.abs(py-S.y)<r+3){if(canDiv())divide();else if(S.dmg)repair();else{pop(lack()||'DNA 복제 중… '+Math.floor(S.rep*100)+'%','r');mood('sad',600)}return}
+let pick=null,bd=11;for(const f of S.foods){const d=Math.hypot(f.x-px,f.y-py);if(d<bd){bd=d;pick={t:'food',o:f}}}
+if(near(S.frag,12))pick={t:'frag',o:S.frag};if(near(S.nb,12))pick={t:'nb',o:S.nb};
+if(pick){S.goal=pick;return}S.goal=null;S.tx=px;S.ty=py});
+$('start').onclick=()=>{$('start').hidden=true;S.run=true;draw()};
+
+/* ---------- 픽셀 렌더러 ---------- */
+let X=$('cv').getContext('2d');
+let fade=0;const cache={};
+function C(h){if(!fade)return h;const k=h+fade;if(cache[k])return cache[k];
+const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,l=(r*.3+g*.59+b*.11)*.75+30;
+const m=v=>Math.round(v+(l-v)*fade);return cache[k]='rgb('+m(r)+','+m(g)+','+m(b)+')'}
+const R=(x,y,w,h,c)=>{X.fillStyle=C(c);X.fillRect(Math.round(x),Math.round(y),w,h)};
+const P=(x,y,c)=>R(x,y,1,1,c);
+const A=(x,y,w,h,c)=>{X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),w,h)};
+function ell(cx,cy,rx,ry,c,top){for(let y=-ry;y<=ry;y++){if(top&&y>0)break;const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));R(cx-w,cy+y,w*2+1,1,c)}}
+const oell=(x,y,rx,ry,c)=>{ell(x,y,rx+1,ry+1,OL);ell(x,y,rx,ry,c)};
+function spr(x,y,rows,pal){const h=rows.length,w=rows[0].length;x=Math.round(x-w/2);y=Math.round(y-h/2);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=pal[rows[j][i]];if(c)P(x+i,y+j,c)}}
+function inPill(x,y,cx,cy,L,r){const dx=Math.max(0,Math.abs(x-cx)-L),dy=y-cy;return dx*dx+dy*dy<=r*r+r*.6}
+function pill(cx,cy,L,r,cols){for(let y=-r-1;y<=r+1;y++)for(let x=-L-r-1;x<=L+r+1;x++){const X0=cx+x,Y0=cy+y;
+if(inPill(X0,Y0,cx,cy,L,r)){let c=cols[0];if(y>r*.45)c=cols[1];if(y<-r*.4&&x<0&&x>-L-r*.5)c=cols[2];P(X0,Y0,c)}
+else if(inPill(X0,Y0,cx,cy,L,r+1))P(X0,Y0,OL)}}
+const lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+const ring=(x,y,c)=>{R(x-1,y-2,3,1,c);R(x-1,y+2,3,1,c);R(x-2,y-1,1,3,c);R(x+2,y-1,1,3,c)};
+const tis=[[14,26,13],[64,20,15],[110,44,14],[30,72,12],[102,96,13],[18,122,11],[72,130,12]];
+const dots=[...Array(12)].map(()=>({x:Math.random()*W,y:Math.random()*H,s:.05+Math.random()*.15}));
+function sparkle(n,x,y,cols){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=.6+Math.random()*1.6;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.5,l:40+Math.random()*30,c:rnd(cols||['#fff36b','#ffffff','#ff9ac0','#8dffb5'])})}}
+function bg(t){for(let y=0;y<H;y++){const k=y/H;R(0,y,W,1,k<.3?'#ffd3df':k<.6?'#ffdce6':'#ffe5ec')}
+for(const[x,y,r]of tis){const xx=x+Math.sin(t*.3+y)*2;ell(xx,y,r+1,r,'#f8bccd');ell(xx,y,r,r-1,'#ffe3eb');ell(xx-r*.3,y+2,r*.35,r*.3,'#fcc7d5')}
+for(const d of dots){d.x+=d.s;if(d.x>W+2)d.x=-2;P(d.x,d.y,'#ffffff')}
+R(0,H-11,W,11,'#ff9fb9');for(let x=-2;x<W;x+=10){ell(x+5,H-11,4,6,'#ff9fb9');P(x+3,H-15,'#ffc4d4');P(x+4,H-16,'#ffc4d4')}}
+/* 먹이 */
+const HEX=['..#####..','.#ooooo#.','#ooohooo#','#oohhhoo#','#ooohooo#','.#ooooo#.','..#####..'];
+const PAL={'#':OL,o:'#ffb84d',h:'#fff4d6'};
+function sFood(f,t){if(f.life<2.5&&Math.floor(t*8)%2)return;const x=f.x,y=f.y+Math.round(Math.sin(t*2+f.p)),tr=LV('tr');let kind=f.kind;if(kind==='xyl'&&tr<1)kind='glu';if(kind==='dg'&&tr<3)kind='glu';f={kind};
+if(f.kind==='glu'||f.kind==='dg'){spr(x,y,HEX,PAL);[[-6,-3],[6,-3],[6,3],[-6,3]].forEach(([a,b],i)=>{if(f.kind==='dg'&&i===3)return;R(x+a-1,y+b-1,2,2,'#ff5d8f')})}
+if(f.kind==='xyl'){for(let i=0;i<5;i++){const xx=x-8+i*4,yy=y+(i%2?2:-2);R(xx-2,yy-2,4,4,OL);R(xx-1,yy-1,2,2,'#ffb84d');if(i<4)P(xx+2,yy+(i%2?-1:1),OL);R(xx-1,yy+(i%2?2:-4),2,2,'#ff5d8f')}}
+if(f.kind==='pho'){spr(x,y,['...#...','..#p#..','.#ppp#.','#ppwpp#','.#ppp#.','..#p#..','...#...'],{'#':OL,p:'#b388ff',w:'#ffffff'});P(x-4,y-4,'#ff5d8f');P(x+4,y-4,'#ff5d8f');P(x-4,y+4,'#ff5d8f');P(x+4,y+4,'#ff5d8f')}
+if(f.kind==='ami'){spr(x,y,['.###.','#ggg#','#gwg#','#ggg#','.#.#.'],{'#':OL,g:'#7ad66a',w:'#e4ffd8'});R(x-1,y-5,2,2,'#4f8cff')}}
+/* 위협 스프라이트 */
+function sPill(x,y){R(x-5,y-2,11,5,OL);R(x-4,y-1,5,3,'#ff4d6a');R(x+1,y-1,4,3,'#ffffff');P(x-3,y-1,'#ffa3b1')}
+function sTab(x,y){oell(x,y,3,3,'#ffe066');R(x-2,y,5,1,'#d8a800');P(x-1,y-2,'#fff6c0')}
+function sMac(x,y,t,d=1){const w=Math.round(Math.sin(t*5)*2);oell(x+12*d,y+5+w,4,3,'#c9b3ff');oell(x+10*d,y-7-w,3,3,'#c9b3ff');oell(x,y,14,11,'#c9b3ff');ell(x-5*d,y+3,4,3,'#a68ae8');
+const e1=x+(d>0?3:-4),e2=x+(d>0?8:-9);R(e1,y-4,2,3,OL);R(e2,y-4,2,3,OL);R(e1-1,y-6,2,1,OL);R(e2,y-6,2,1,OL);R(x+(d>0?4:-8),y+1,5,3,OL);R(x+(d>0?5:-7),y+2,3,1,'#ff6b8e')}
+function sTear(x,y){spr(x,y,['...#...','..#b#..','.#bbb#.','#bbwbb#','#bbbbb#','#bbbbb#','.#bbb#.','..###..'],{'#':OL,b:'#8fd0ff',w:'#ffffff'})}
+function sY(x,y,c){P(x-2,y-2,c);P(x+2,y-2,c);P(x-1,y-1,c);P(x+1,y-1,c);P(x,y,c);P(x,y+1,c);P(x,y+2,c)}
+function sShaker(x,y,tilt){R(x-4,y-2,9,11,OL);R(x-3,y-1,7,9,'#ffffff');R(x-3,y+2,7,2,'#7fb0ff');R(x-3-tilt,y-5,9,3,OL);R(x-2-tilt,y-4,7,1,'#c9c9d6');P(x-1-tilt,y-6,OL);P(x+2-tilt,y-6,OL)}
+function sThermo(x,y,lv){R(x-2,y-16,5,18,OL);R(x-1,y-15,3,16,'#ffffff');R(x-1,y+1-Math.round(lv*15),3,Math.round(lv*15),'#ff3d3d');oell(x,y+3,3,3,'#ff3d3d');for(let i=0;i<3;i++)P(x-4,y-14+i*5,OL)}
+function sSun(x,y,t,big){const on=Math.floor(t*4)%2,R0=big?11:9;for(let i=0;i<8;i++){const a=i*.785+t*.5,d=R0+((i+on)%2);for(let e=0;e<(big?3:2);e++)P(x+Math.round(Math.cos(a)*(d+e)),y+Math.round(Math.sin(a)*(d+e)),'#ffb800')}
+oell(x,y,6,6,'#ffd23f');R(x-3,y-1,2,2,OL);R(x+2,y-1,2,2,OL);R(x-2,y+3,5,1,OL);P(x-3,y+2,OL);P(x+3,y+2,OL);R(x-5,y+1,2,1,'#ff9a4d');R(x+4,y+1,2,1,'#ff9a4d')}
+function sBottle(x,y,tilt){R(x-5,y-4,11,14,OL);R(x-4,y-3,9,12,'#bfe8ff');R(x-4,y+1,9,4,'#ffffff');R(x-2,y+2,5,1,'#4f8cff');R(x-1,y-8,3,4,OL);R(x-6-tilt,y-9,7,2,OL);P(x-6-tilt,y-8,OL);P(x-3,y-2,'#e8f8ff')}
+function sPhage(x,y,t){R(x-4,y-6,9,9,OL);R(x-3,y-5,7,7,'#b7a6e8');P(x,y-7,OL);P(x-2,y-4,'#dcd0ff');R(x-2,y-2,1,2,OL);R(x+2,y-2,1,2,OL);R(x,y+3,1,6,OL);P(x-1,y+4,'#8f80c0');P(x+1,y+4,'#8f80c0');
+const k=Math.round(Math.sin(t*10));P(x-1,y+9,OL);P(x-2,y+10+k,OL);P(x-3,y+11,OL);P(x+1,y+9,OL);P(x+2,y+10-k,OL);P(x+3,y+11,OL)}
+function sCloud(x,y,t){const b=Math.round(Math.sin(t*3));oell(x,y+b,11,5,'#8f7fae');oell(x-7,y+2+b,5,4,'#8f7fae');oell(x+8,y+2+b,5,4,'#8f7fae');
+R(x-1,y-3+b,4,1,'#ffffff');P(x+3,y-2+b,'#ffffff');R(x+1,y-1+b,2,1,'#ffffff');R(x+1,y+1+b,2,1,'#ffffff');R(x+1,y+3+b,2,1,'#ffffff')}
+function sNeighbor(x,y,t,f,evil){const b=Math.round(Math.sin(t*2.5+1));pill(x,y+b,3,5,evil?['#a8de8a','#6fb04a','#dcffc8']:['#9fc2ff','#6f95e0','#d6e6ff']);if(evil){P(x-3,y-3+b,OL);P(x-2,y-3+b,OL);P(x-1,y-2+b,OL);P(x+1,y-2+b,OL);P(x+2,y-3+b,OL);P(x+3,y-3+b,OL)}
+if(f==='happy'){P(x-3,y-1+b,OL);P(x-2,y-2+b,OL);P(x-1,y-1+b,OL);P(x+1,y-1+b,OL);P(x+2,y-2+b,OL);P(x+3,y-1+b,OL)}else{R(x-2,y-1+b,1,2,OL);R(x+2,y-1+b,1,2,OL)}
+P(x,y+2+b,OL);R(x-5,y+1+b,2,1,'#ff8fb1');R(x+4,y+1+b,2,1,'#ff8fb1');ring(x+1,y+3+b,'#ff4f8b')}
+function sFrag(x,y,t,k=1){const n=Math.max(3,Math.round(15*k));for(let i=0;i<n;i++){const s=Math.round(Math.sin(i*.7+t*3)*3*k),xx=x-Math.round(n/2)+i;if(i%2===0)R(xx,y-Math.abs(s),1,Math.abs(s)*2+1,'#ffffff');R(xx,y+s-1,1,2,OL);R(xx,y-s-1,1,2,OL);P(xx,y+s,'#4f8cff');P(xx,y-s,'#ff5d8f')}}
+/* 위험 구역: 예고 동안 빨갛게 깜빡인다. 공격 순간 구역 밖이면 피한 것 */
+function drawZone(z,t,a){if(z.t==='a')return;const c='rgba(255,50,90,'+a+')',on=Math.floor(t*8);const dash=(x,y)=>{if(((x+y+on)%4)<2)A(x,y,1,1,'rgba(230,20,70,.95)')};
+if(z.t==='c'){for(let y=-z.r;y<=z.r;y++){const w=Math.round(Math.sqrt(z.r*z.r-y*y));A(z.x-w,z.y+y,2*w+1,1,c);dash(z.x-w,z.y+y);dash(z.x+w,z.y+y)}return}
+let x0=0,y0=22,x1=W,y1=H;if(z.t==='s'){if(z.left)x1=W/2;else x0=W/2}if(z.t==='b')y0=z.y;if(z.t==='t')y1=z.y;if(z.t==='col'){x0=z.x0;x1=z.x1}
+A(x0,y0,x1-x0,y1-y0,c);for(let x=x0;x<x1;x++){dash(x,y0);dash(x,y1-1)}for(let y=y0;y<y1;y++){dash(x0,y);dash(x1-1,y)}}
+function threat(k,t,z,ph,w,B){const back=S.atk&&S.atk.out!=='die'&&!S.dying;const q=ph<0?0:back?(ph<.55?ease(ph/.55):1-ease((ph-.55)/.45)):ease(Math.min(1,ph/.55));
+const bob=Math.round(Math.sin(t*3)*1.5),[cx,cy]=zc(z);
+if(ph<0)drawZone(z,t,.1+.1*Math.abs(Math.sin(t*6))+w*.08);else if(ph<.6)drawZone(z,t,.22);
+if(k==='pen'||k==='tet'){const f=k==='pen'?sPill:sTab,sx=cx<W/2?W-20:20;for(let i=0;i<3;i++){const ox=sx+(i-1)*8,oy=34+(i%2)*6+bob;f(lerp(ox,cx+(i-1)*6,q),lerp(oy,cy-2+(i-1)*3,q))}}
+if(k==='mac'){const d=z.left?1:-1,y=Math.max(40,Math.min(H-30,B.by));sMac(lerp(z.left?-16:W+16,W/2-d*16,ph<0?w*.25:q),y-2+bob,t,d)}
+if(k==='fev'){sThermo(W-8,70,.35+(ph<0?w*.3:q*.65));A(0,0,W,H,'rgba(255,40,40,'+(ph<0?.04+w*.08:q*.3)+')');
+if(q>.3)for(let i=0;i<4;i++){const hx=B.bx-12+i*8,hy=B.by-B.r-6-((t*20+i*5)%10);P(hx+Math.round(Math.sin(hy)),hy,'#ff6b6b')}}
+if(k==='aci'){const lv=Math.round(ph<0?10+w*8:lerp(18,H-z.y,q));A(0,H-lv,W,lv,'rgba(150,235,90,.62)');A(0,H-lv,W,1,'rgba(230,255,180,.9)');for(let i=0;i<6;i++){const bxx=(i*23+Math.floor(t*10)*3)%W,byy=H-((t*25+i*13)%lv);P(bxx,byy,'#e9ffd0')}}
+if(k==='uv'){const glow=ph<0?w:1,x0=z.left?0:W/2;A(x0,22,W/2,H-22,'rgba(255,248,200,'+(ph<0?w*.4:Math.max(.3,.9-ph*.7))+')');A(z.left?W/2:0,22,W/2,H-22,'rgba(70,40,90,'+(.06+glow*.1)+')');
+for(let i=0;i<3;i++){const xs=x0+10+i*18+Math.sin(t+i)*2;for(let y=30;y<H-11;y++)if((y+i*3)%9<5)A(xs+(y-30)*.12*(z.left?1:-1),y,2,1,'rgba(255,255,230,'+(.2+glow*.4)+')')}
+sSun(z.left?18:W-18,40+bob,t,glow>.6)}
+if(k==='alc')sBottle(cx,34+bob,ph<0?Math.round(w*2):3);
+if(k==='salt')sShaker(cx,32+bob,ph<0?Math.round(w*2):3);
+if(k==='pha')sPhage(lerp(W-22,cx,q),lerp(36,cy-12,q)+(q<1?bob:0),t);
+if(k==='lyso'){const ty=lerp(28,cy,ph<0?0:Math.min(1,ph/.45));if(ph<.5)sTear(cx,ty+(ph<0?Math.round(w*3):0));else if(ph<.9){const rr=Math.round((ph-.5)*40);for(let a=0;a<6.28;a+=.4)P(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.6,'#8fd0ff')}}
+if(k==='anti')for(let i=0;i<7;i++){const a=i*.9+t*.4,d=lerp(44,z.r*.5,q)+Math.sin(t*4+i)*2;sY(cx+Math.cos(a)*d,cy+Math.sin(a)*d,i%2?'#ffffff':OL)}
+if(k==='wash'){const sp=ph<0?20+w*30:90;for(let y=26;y<z.y;y+=7)for(let x=0;x<W;x+=14){const xx=((x-t*sp+y*3)%W+W)%W;A(xx,y,6,1,'rgba(255,255,255,'+(ph<0?.4:.85)+')');P(xx-1,y-1,'#ffffff');P(xx-1,y+1,'#ffffff')}}
+if(k==='h2o2'){const n=ph<0?3+Math.round(w*5):14;for(let i=0;i<n;i++){const a=i*2.4,rr=(i*7%z.r),yy=cy+z.r-((t*20+i*9)%(z.r*2)),xx=cx+Math.cos(a)*rr*.8;const sz=1+i%2;A(xx-sz,yy,sz*2+1,1,'#ffffff');A(xx-sz,yy-sz*2,sz*2+1,1,'#ffffff');A(xx-sz-1,yy-sz,1,sz,'#ffffff');A(xx+sz+1,yy-sz,1,sz,'#ffffff')}}
+if(S.atk&&S.atk.out==='block'&&ph>.45&&ph<.8){const rx=B.L+B.r+6,ry=B.r+6;for(let a=0;a<6.28;a+=.12)P(B.bx+Math.cos(a)*rx,B.by+Math.sin(a)*ry,Math.floor(t*20)%2?'#ffffff':'#fff36b')}}
+function face(bx,by,f){const e=OL;
+if(f==='dead'){for(const ex of[-5,4]){P(bx+ex,by-2,e);P(bx+ex+2,by-2,e);P(bx+ex+1,by-1,e);P(bx+ex,by,e);P(bx+ex+2,by,e)}R(bx-1,by+3,3,1,e);return}
+if(f==='happy'){for(const ex of[-5,4]){P(bx+ex,by-1,e);P(bx+ex+1,by-2,e);P(bx+ex+2,by-1,e)}R(bx-1,by+2,3,1,e);R(bx-1,by+3,3,1,'#ff6b8e');P(bx-2,by+2,e);P(bx+2,by+2,e)}
+else{for(const ex of[-5,4]){R(bx+ex,by-2,2,3,e);P(bx+ex,by-2,'#ffffff')}
+if(f==='scared'||f==='sad'){R(bx-1,by+3,3,1,e);P(bx-2,by+4,e);P(bx+2,by+4,e);R(bx-5,by+1,1,3,'#5ab8ff');R(bx+5,by+1,1,3,'#5ab8ff')}
+else if(f==='chomp'){R(bx-2,by+2,5,3,e);R(bx-1,by+3,3,1,'#ff6b8e')}
+else if(f==='full'){R(bx-6,by-1,3,1,e);R(bx+4,by-1,3,1,e);R(bx-1,by+2,3,3,e);R(bx-11,by,4,3,'#ff8fb1');R(bx+8,by,4,3,'#ff8fb1')}
+else if(f==='blush'){R(bx-1,by+2,3,1,e);R(bx-10,by,4,2,'#ff6b8e');R(bx+7,by,4,2,'#ff6b8e')}
+else{P(bx-1,by+2,e);P(bx+1,by+2,e);P(bx,by+3,e)}}
+R(bx-9,by+1,3,1,'#ff8fb1');R(bx+7,by+1,3,1,'#ff8fb1')}
+/* 몸 + 장비: 게임 화면과 창 속 아이콘이 함께 쓴다 */
+function body(g,bx,by,r,L,cols,f,t,pn,swim){
+if(g.has('biofilm')){ell(bx,by+r+4,L+r+8,3,'#6cc95a');for(let i=0;i<5;i++)P(bx-L-r+i*8+(Math.round(t*4)%3),by+r+3,'#a6f08f')}
+if(g.has('flag')){const sw=swim?18:8;for(let k=0;k<2;k++)for(let i=0;i<12;i++)P(bx+L+r+1+i,by+1+k*4+Math.round(Math.sin(i*.8-t*sw+k)*1.6),OL)}
+if(g.has('efflux')){const cx=bx+L+Math.round(r*.55),cy=by-Math.round(r*.83)-5;R(cx-2,cy,5,8,OL);R(cx-1,cy+1,3,7,'#9aa6c4');R(cx-3,cy,7,2,OL);for(let i=0;i<3;i++){const q=(t*1.2+i/3)%1;if(!fade)P(cx+Math.round(Math.sin(q*9)*2),cy-2-q*14,'#ffffff')}}
+pill(bx,by,L,r,cols);
+if(g.has('spore'))for(let x=bx-L-r+4;x<=bx+L+r-5;x+=5){R(x,by+r-4,4,3,OL);R(x+1,by+r-3,2,1,'#c3cad9')}
+if(g.has('hsp')){for(let x=bx-L-r;x<=bx+L+r;x++)for(let y=by-r+4;y<by-r+6;y++)if(inPill(x,y,bx,by,L,r))P(x,y,'#ff3d5a');P(bx-L-r-1,by-r+5,'#ff3d5a');P(bx-L-r-2,by-r+5+Math.round(Math.sin(t*8)),'#ff3d5a');P(bx-L-r-3,by-r+6+Math.round(Math.sin(t*8)),'#ff3d5a')}
+if(g.has('acid')){const hy=by-r+1;ell(bx,hy,r-2,7,OL,1);ell(bx,hy,r-3,6,'#ffd23f',1);R(bx-1,hy-6,3,6,'#ffb800');R(bx-r,hy,2*r+1,2,OL);R(bx-r+1,hy,2*r-1,1,'#ffb800');P(bx-5,hy-4,'#fff6b0');P(bx-4,hy-5,'#fff6b0')}
+face(bx,by,f);
+if(g.has('repair')&&f!=='dead'){R(bx-7,by-3,6,4,OL);R(bx+2,by-3,6,4,OL);R(bx-1,by-2,3,1,OL);P(bx-6,by-2,'#8a8ab0');P(bx+3,by-2,'#8a8ab0')}
+if(g.has('capsule')){const rx=L+r+4,ry=r+4;for(let y=-ry-1;y<=ry+1;y++)for(let x=-rx-1;x<=rx+1;x++){const d=(x*x)/(rx*rx)+(y*y)/(ry*ry);if(d>.88&&d<1.08)P(bx+x,by+y,(x<0&&y<0)?'#ffffff':'#bfeaff')}}
+if(g.has('crispr')){const x=bx-L-r-7,y=by+3;R(x,y,3,3,OL);P(x+1,y+1,'#ff7aa2');R(x,y+4,3,3,OL);P(x+1,y+5,'#ff7aa2');R(x+3,y+2,5,1,'#b7bdd1');R(x+3,y+4,5,1,'#b7bdd1')}
+if(g.has('bla')){const x=bx+L+r-3,y=by+2;R(x,y,9,7,OL);R(x+1,y+7,7,1,OL);R(x+2,y+8,5,1,OL);R(x+3,y+9,3,1,OL);R(x+1,y+1,7,6,'#4f8cff');R(x+2,y+7,5,1,'#4f8cff');R(x+2,y+3,2,2,'#ffffff');R(x+4,y+3,2,2,'#ff5d6c')}
+if(g.has('kat')){const x=bx-L-r-4,y=by-r+2;R(x,y,5,8,OL);R(x+1,y+1,3,6,'#ff3d3d');P(x+1,y+2,'#ffb0b0');R(x+1,y-2,3,2,OL);R(x-2,y-2,3,1,OL);P(x-3,y-1,OL)}
+for(let i=0;i<pn;i++){const a=t*1.5+i*6.28/pn;ring(bx+Math.cos(a)*(L+r+9),by+Math.sin(a)*(r+7),'#ff4f8b')}}
+function icon(c,genes,st,f){if(!c)return;const old=X;X=c.getContext('2d');const w=c.width,h=c.height;X.clearRect(0,0,w,h);
+const g=new Set(genes),pn=genes.filter(k=>GENES[k].s==='pla').length,sm=w<40;
+body(g,Math.round(w/2)-(g.has('flag')&&!sm?3:0),Math.round(h/2)+(g.has('acid')?2:1),sm?6:9,sm?3:4,STAGES[st].c,f,1.3,pn,false);X=old}
+function drawBug(t,ts){const g=S.genes,st=STAGES[stageOf()];let{r,L}=size();
+let bx=Math.round(S.x),by=Math.round(S.y)+Math.round(Math.sin(t*3)*1.2);
+const sp=(ts-S.split)/800;let daughter=null;
+if(sp>=0&&sp<1){if(sp<.35)L+=Math.round(sp/.35*6);else{const k=ease((sp-.35)/.65);const dir=bx<W/2?1:-1;daughter={x:bx+dir*Math.round(6+k*60),a:1-k};bx-=dir*Math.round(6*(1-k))}}
+const nearFood=S.goal&&S.goal.t==='food'&&Math.hypot(S.goal.o.x-S.x,S.goal.o.y-S.y)<L+r+10;
+const an=S.act&&ts-S.act.t0<2600?S.act:null;
+let f=ts<S.faceT?S.face:nearFood?'chomp':(S.warn?'scared':S.nut>=16?'full':'norm');if(an&&an.t==='con')f='blush';
+if(S.dying){const p=(ts-S.dying.t0)/1000;if(p<.8)bx+=Math.round((Math.random()-.5)*4);fade=Math.min(1,Math.max(0,(p-.5)/1.3));by+=Math.round(fade*5);f=p<1.8?'scared':'dead'}
+if(daughter){X.globalAlpha=daughter.a;pill(daughter.x,by,Math.round(r*.35+2),r,st.c);face(daughter.x,by,'happy');X.globalAlpha=1}
+/* 접합: 성선모가 뻗고 → 당겨 붙고 → 플라스미드 고리가 건너오고 → 이웃이 떠난다 */
+if(an&&an.t==='con'&&S.nb){const p=(ts-an.t0)/2300,n=S.nb,side=an.side,cx=bx+side*(L+r+17);
+const pull=ease((p-.25)/.2);n.x=lerp(an.nx,cx,pull);n.y=lerp(an.ny,by,pull);
+const ext=ease(p/.25)*(1-pull);if(p<.45){for(let s=0;s<=ext;s+=.03){const x=lerp(n.x,bx+side*(L+r),s),y=lerp(n.y,by,s)+Math.round(Math.sin(s*12+t*10)*1.2);P(x,y,'#ffffff');P(x,y+1,'#ff8fb1')}
+if(ext>.95&&Math.floor(t*10)%2)sparkle(1,bx+side*(L+r),by,['#ffffff'])}
+else if(p<.9){R(Math.min(n.x,bx+side*(L+r)),by-2,Math.abs(n.x-(bx+side*(L+r)))+1,4,'#ffc4d4');R(Math.min(n.x,bx+side*(L+r)),by-3,Math.abs(n.x-(bx+side*(L+r)))+1,1,OL);R(Math.min(n.x,bx+side*(L+r)),by+2,Math.abs(n.x-(bx+side*(L+r)))+1,1,OL);
+const k=ease((p-.5)/.35);if(p>.5)ring(lerp(n.x,bx+side*(L*.5),k),by,'#ff4f8b');if(Math.floor(t*3)%2){const hx=lerp(n.x,bx,.5),hy=by-r-4-((t*12)%6);spr(hx,hy,['#.#','###','.#.'],{'#':'#ff5d8f'})}}}
+body(g,bx,by,r,L,st.c,f,t,plaN(),!!(S.goal||Math.hypot(S.tx-S.x,S.ty-S.y)>1));
+if(S.alive&&S.dmg&&!(an&&an.t==='rep')){const y=by-r-13+Math.round(Math.sin(t*4));R(bx-7,y-5,15,11,OL);R(bx-6,y-4,13,9,'#ffffff');for(let i=0;i<5;i++){P(bx-5+i,y+Math.round(Math.sin(i)),'#4f8cff');P(bx+1+i,y+1+Math.round(Math.sin(i)),'#ff5d8f')}R(bx,y-3,1,4,'#e0336b');P(bx,y+2,'#e0336b');R(bx-1,y+6,3,1,OL);P(bx,y+7,OL)}
+if(an&&an.t==='rep'&&Math.floor(t*10)%2)for(let i=0;i<4;i++)P(bx-6+Math.random()*12,by-r-4-Math.random()*8,'#fff36b');
+if(S.alive&&S.rep>0&&S.rep<1&&!S.dmg){const rx=L+r+4,ry=r+4;for(let a=0;a<S.rep*6.28;a+=.14)P(bx+Math.cos(a-1.57)*rx,by+Math.sin(a-1.57)*ry,Math.floor(a*7)%2?'#7aa8ff':'#ffffff')}
+if(S.alive&&canDiv()&&ts-S.split>900&&!S.lock){const y=by-r-9+Math.round(Math.sin(t*6)*2);if(Math.floor(t*3)%3)spr(bx,y,['.#.#.','#p#p#','#ppp#','.#p#.','..#..'],{'#':OL,p:'#ff5d8f'});
+const rx=L+r+3+Math.round(Math.sin(t*6)),ry=r+3;for(let a=0;a<6.28;a+=.3)if((a*10+t*8|0)%3===0)P(bx+Math.cos(a)*rx,by+Math.sin(a)*ry,'#ffffff')}
+if(an&&an.t==='bac'&&S.nb){const p=(ts-an.t0)/900;if(p>.5)for(let i=0;i<4;i++){const k=((p-.5)*2+i*.25)%1;spr(lerp(S.nb.x,bx,k),lerp(S.nb.y,by,k)+Math.sin(i*2)*3,['.#.','###','.#.'],{'#':'#4cd137'})}}
+/* 형질전환: DNA 조각이 빙글 돌며 줄어들어 몸속으로 */
+if(an&&an.t==='tra'){const k=ease((ts-an.t0)/800);if(k<1){const a=k*8;sFrag(bx+Math.cos(a)*(1-k)*14,by+Math.sin(a)*(1-k)*10,t,1-k*.8);if(Math.random()<.4)sparkle(1,bx,by,['#4f8cff','#ff5d8f'])}}
+if(S.atk)threat(S.atk.k,t,S.atk.z,S.dying?.6:(ts-S.atk.t0)/1300,1,{bx,by,r,L});
+fade=0;
+if(S.dying){const p=(ts-S.dying.t0)/1000;if(p>1.8){const gy=by-6-(p-1.8)*22,gx=bx+Math.round(Math.sin(p*5)*3);X.globalAlpha=Math.max(0,1-(p-1.8)/1.1);
+ell(gx,gy,6,6,'#ffffff');R(gx-6,gy,13,5,'#ffffff');for(let i=0;i<4;i++)P(gx-5+i*3,gy+5,'#ffffff');R(gx-3,gy-1,2,2,OL);R(gx+2,gy-1,2,2,OL);X.globalAlpha=1}}
+return{bx,by,r,L}}
+let last=0,hudT=0;
+function frame(ts){const t=ts/1000,dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);bg(t);
+if(S){if(S.frag)sFrag(S.frag.x,S.frag.y+Math.round(Math.sin(t*2)),t);
+const con=S.act&&S.act.t==='con'&&ts-S.act.t0<2600;if(S.nb&&!con)sNeighbor(S.nb.x,S.nb.y,t,null,S.nb.evil);
+for(const f of S.foods)sFood(f,t);
+const{r,L}=size();if(S.warn&&!S.atk){if(S.warn.hidden)sCloud(W/2,34,t);else threat(S.warn.k,t,S.warn.z,-1,1-S.warn.left/5,{bx:S.x,by:S.y,r,L})}
+const B=drawBug(t,ts);if(S.nb&&con)sNeighbor(S.nb.x,S.nb.y,t,'happy');
+const dtt=S.paused?0:dt;drops=drops.filter(d=>{d.y+=d.vy*dtt;const hit=inPill(d.x,d.y,B.bx,B.by,B.L,B.r+1);if(d.y>=H-12||hit){for(let i=0;i<6;i++)parts.push({x:d.x,y:d.y,vx:(Math.random()-.5)*2.2,vy:-Math.random()*1.5,l:8+Math.random()*8,c:d.kind==='salt'?'#ffffff':rnd(['#cfeeff','#ffffff','#8cc8ff'])});return false}
+if(d.kind==='salt'){A(d.x-1,d.y-1,3,3,OL);A(d.x,d.y,1,1,'#ffffff')}else{A(d.x,d.y-4,2,4,'rgba(110,180,255,.95)');A(d.x,d.y,2,1,'#ffffff');A(d.x,d.y-4,1,1,'#ffffff')}return true});
+if(S.goal&&S.alive){const o=S.goal.o;if(Math.floor(t*4)%2){P(o.x-6,o.y-6,'#ffffff');P(o.x+6,o.y-6,'#ffffff');P(o.x-6,o.y+6,'#ffffff');P(o.x+6,o.y+6,'#ffffff')}}}
+taps=taps.filter(p=>p.l-->0);for(const p of taps){const rr=Math.round((12-p.l)/2)+1;for(let a=0;a<6.28;a+=.5)P(p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr,'#ffffff')}
+parts=parts.filter(p=>p.l-->0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.03;P(p.x,p.y,p.c)}
+if(ts-hudT>200){hudT=ts;hud()}
+requestAnimationFrame(frame)}
+
+function hud(){if(!S)return;const n=Math.max(0,S.nut);
+const q=req(S.gen),row=(id,v,need,txt)=>{const e=$(id),off=need<=0;e.className='nr'+(off?' off':v>=need?' ok':'')+(id==='rC'&&n<2?' low':'');e.querySelector('i').style.width=(off?0:Math.min(100,v/need*100))+'%';e.querySelector('b').textContent=off?'필요 없음':txt||(v.toFixed(1)+'/'+need)};
+if(S.repOn){row('rC',1,1,'투입 완료');row('rN',1,1,'투입 완료');row('rP',q.p?1:0,q.p,'투입 완료')}else{row('rC',n,q.c);row('rN',S.N,q.n);row('rP',S.P,q.p)}row('rR',S.rep,1,S.dmg?'멈춤':S.repOn?Math.floor(S.rep*100)+'%':'재료 대기');
+$('needT').textContent=(S.gen+1)+'세대로 분열하려면 ('+S.gen+'/'+GOAL+')';
+const h=$('hint');let m='',w=false;
+if(!S.run||!S.alive)m='';
+else if(S.warn){m=(S.warn.hidden?'??? 뭔가 다가온다':DEATHS[S.warn.k].warn+(S.warn.z.t==='a'?'':' · 빨간 곳을 피해!'))+' '+Math.ceil(S.warn.left)+'초';w=true}
+else if(S.act&&S.act.t==='con'&&now()-S.act.t0<2400)m='접합 중… 이웃이 플라스미드를 복사해 주고 있어요';
+else if(S.dmg)m='머리 위 끊어진 DNA를 눌러 수리하세요';
+else if(canDiv())m='DNA 복제 완료! 세균을 눌러 분열';
+else if(S.nut>=16)m='배가 빵빵해요… 당은 그만!';
+else if(S.repOn)m='재료 투입 완료! DNA 복제 중… '+Math.floor(S.rep*100)+'%';
+else if(S.nut<2){m='배고파요! 먹이를 눌러 주세요';w=true}
+else if(lack()&&!S.frag&&!S.nb)m=(w=>w+(((w.charCodeAt(w.length-1)-44032)%28)?'이':'가'))(lack().replace(' 부족…',''))+' 부족해요. '+(S.N<req(S.gen).n?'초록색':S.P<req(S.gen).p?'보라색':'주황색')+' 먹이를 찾아요';
+else if(S.frag)m='떠다니는 DNA 조각을 주워 볼까요? (도박)';
+else if(S.nb)m='이웃 세균을 누르면 다가가서 접합해요';
+else m=LV('tr')<1?'먹이를 콕! 가끔 가짜 당이 섞여 있어요… 운에 맡기자':LV('tr')<3?'먹이를 콕! 사슬 모양 당은 가짜예요':'먹이를 콕! 분홍 점 3개짜리는 가짜예요';
+h.textContent=m;h.className='hint'+(w?' warn':'')}
+function draw(){const st=stageOf(),ks=Object.keys(DEATHS);
+$('rank').innerHTML='Lv.'+(st+1)+' <b>'+STAGES[st].n+'</b>';$('pow').textContent=power();
+
+$('sDna').textContent=S.dmg?'DNA 손상!':'DNA 정상';$('sDna').className=S.dmg?'bad':'';
+$('best').textContent=best?'최고 기록 '+best+'세대':'숙주 몸속에서 15세대까지 버텨 보자';
+$('mGeneN').textContent=S.genes.size+' / '+Object.keys(GENES).length;$('mStageN').textContent='Lv.'+(st+1)+' '+STAGES[st].n;$('mDexN').textContent=ks.filter(k=>dex[k]).length+' / '+ks.length;
+icon($('icGene'),[...S.genes],st,'norm');icon($('icStage'),[],st,'happy');icon($('icDex'),[],0,'dead');$('mEvoN').textContent=META.ep+' P 보유';const cheap=Object.keys(UPS).some(k=>LV(k)<UPS[k].max&&META.ep>=UPS[k].cost[LV(k)]);$('mEvo').classList.toggle('can',cheap);{const c=$('icEvo'),o=X;X=c.getContext('2d');X.clearRect(0,0,32,24);sFrag(16,12,1.1,1);X=o}
+$('log').innerHTML=logs.map(l=>'<li class="'+l.c+'"><i></i><span>'+l.t+'</span></li>').join('');hud()}
+reset(false);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>생명 머지 프로토타입</title>
+<style>
+/* VOICE: 프로토타입 — 단순한 도형, 최소한의 글
+   IDEA: 세포를 합쳐 조직을, 넣어서 계통을, 생명의 가루로 실제 생물을 발견해 생태계로 보내기
+   PICTURE: 실험실 보드가 주인공, 홈은 서식지마다 생물이 움직이는 생태계
+   COLOUR and TYPE: 웜그레이 바탕, 종류별 색(세포 초록, 구조 주황, 형질 보라, 가루 금색, 계통 파랑, 생물 청록) / 시스템 글꼴
+   LAYOUT: 한 화면, 스크롤 없음 */
+:root{color-scheme:light;--bg:#f5f4ef;--card:#fff;--ink:#2b2a27;--mute:#77746b;--line:#e2ded3;--acc:#d97757}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.bar{height:10px;border-radius:6px;background:#e2ded3;overflow:hidden}.bar i{display:block;height:100%;background:#e6b23a;transition:width .3s}
+.ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.m{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#faf9f6;cursor:pointer}
+.m small{display:block;color:var(--mute);font-size:12px}.m b{font-size:14px;line-height:1.2;display:block}
+.m{position:relative}.mp{float:right;width:30px;height:30px;margin:-2px -2px 2px 4px}.mp svg{width:100%;height:100%}
+.m.ev{border:2px solid var(--acc);background:#fdf1ec}.evb{background:var(--acc);color:#fff;border-radius:6px;padding:0 5px;font-weight:700}
+.tm{display:block;height:4px;border-radius:3px;background:#ece9e0;margin-top:5px;overflow:hidden}.tm i{display:block;height:100%;background:#e6b23a;transition:width 1s linear}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#coach{position:fixed;inset:0;z-index:90;pointer-events:none}
+#cring{position:fixed;border-radius:14px;box-shadow:0 0 0 3px var(--acc),0 0 0 9999px #0000002a;transition:all .25s;animation:cpulse 1.4s ease-in-out infinite}
+@keyframes cpulse{50%{box-shadow:0 0 0 6px var(--acc),0 0 0 9999px #0000002a}}
+#cbub{position:fixed;background:#fff;border-radius:16px;padding:12px 14px 10px;box-shadow:0 6px 24px #0003;pointer-events:auto;transition:top .25s,left .25s}
+#cbub b{display:block;font-size:15px;margin-bottom:3px}#cbub p{margin:0;font-size:14px;line-height:1.5}
+.cbt{display:flex;align-items:center;gap:8px;margin-top:8px}.cbt span{font-size:12px;color:var(--mute);margin-right:auto}
+.cbt button{border:0;font:inherit;cursor:pointer;border-radius:10px;padding:5px 12px;font-size:13px}.cbt .skip{background:none;color:var(--mute);padding:5px 0;order:-1;margin-right:8px}.cbt .nx{background:var(--acc);color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<style>
+.app{height:100vh;height:100dvh;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+.eco{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:8px 10px;display:grid;gap:6px;transition:border-color .15s,background .15s}
+.eco.hot{border-color:var(--acc);background:#fdf1ec}
+.eh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+#ms .m{padding:6px 8px}#ms .m small:first-of-type{display:none}#ms .mp{width:24px;height:24px}#ms .m b{font-size:13px}
+#lev .m small:last-of-type{display:none}
+.bwrap{container-type:size;display:grid;place-items:center;min-height:0}
+.board{width:min(100cqw,100cqh*6/7);aspect-ratio:6/7;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(7,1fr);gap:4px;padding:5px;background:#e8e5db;border-radius:16px;touch-action:none}
+.cell{background:#dcd8cc;border-radius:10px;position:relative;display:grid;place-items:center;min-height:0}
+.cell.ok{outline:3px solid var(--acc);outline-offset:-3px}
+@keyframes tw{50%{filter:brightness(1.25)}}
+.it.k-sp.ready::after{content:"";position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#ffd34d;box-shadow:0 0 0 2px #fff}
+.it.gen.lock{background:#9b978c}
+.it.new{animation:pop .25s ease-out}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:60px;height:60px;container-type:size;transform:translate(-50%,-50%) scale(1.1);opacity:.92}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.en{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.trash{min-height:44px;min-width:56px;border-radius:12px;border:2px dashed #c9c4b6;display:grid;place-items:center;font-size:13px;color:var(--mute)}
+.trash.hot{border-color:#c0392b;color:#c0392b}
+.tip{grid-column:1/-1;font-size:12px;color:var(--mute);margin:0}
+.toast{z-index:80;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2a27;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:min(92vw,420px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}.toast.good{background:#2f7d4a}
+
+.it{width:92%;height:92%;border-radius:22%;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;padding:6% 4% 5%;color:var(--ink);font-weight:700;cursor:grab;box-shadow:0 2px 0 #00000018;position:relative;text-align:center}
+.it .pic{width:78%;height:100%;min-height:0;display:grid;place-items:center;position:relative}
+.it .pic svg{width:100%;height:100%;display:block}
+.it .nm{font-size:clamp(7px,1.9cqmin,10.5px);line-height:1.05;word-break:keep-all;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.it.k-cell{background:#e6f6ec}.it.k-trait{background:#efe8ff}.it.k-dust{background:#fff4cf}
+.it.k-tdust{background:#ece4ff;animation:tw 1.6s ease-in-out infinite}
+.it.k-taxon{background:#e3ecff}
+.it.k-sp{background:#def3f4}
+.it.k-sp.p2{background:#d0edf0}.it.k-sp.p3{background:#c2e7eb}
+.it.k-sp.p4{background:#ffefc2}
+.it.gen{background:#33354a;color:#fff;width:94%;height:94%}
+.it.gen .lv{position:absolute;left:6%;top:4%;font-size:9px;background:#ffd23f;color:#3a2a00;border-radius:6px;padding:0 4px;z-index:1}
+.it.k-taxon::after,.dot.taxon::after{content:"계통";position:absolute;right:-2px;top:-5px;font-size:8px;font-weight:800;color:#fff;background:#3c6fd1;border-radius:6px;padding:1px 4px}
+.dot{position:relative}
+.stk{position:relative;width:100%;height:100%;display:block}.stk>span{position:absolute;width:56%;height:56%}.stk svg{width:100%;height:100%}
+</style>
+<div id="coach" style="display:none"><div id="cring"></div><div id="cbub"></div></div>
+<div class="app">
+<section class="eco" id="eco">
+  <div class="eh"><button class="btn sm" id="homeBtn">← 생태계</button><span>완성한 생물을 여기로 끌어 보내요</span></div>
+  <div id="lev"></div>
+  <div class="ms" id="ms"></div>
+</section>
+<div class="bwrap"><div class="board" id="board"></div></div>
+<div class="bot">
+  <div class="en"><span>에너지 <b id="enT"></b></span><div class="bar"><i id="enB"></i></div></div>
+  <button class="btn" id="recBtn">도감</button>
+  <div class="trash" id="trash">버리기</div>
+  <p class="tip">길게 누르면 정보 · 보라 가루는 눌러서 열기 · 노란 점 생물은 눌러서 번식, 같은 생물끼리 합치면 무리</p>
+</div>
+</div>
+
+<style>
+.home{position:fixed;inset:0;z-index:40;background:linear-gradient(#eef6f4,var(--bg) 40%);display:none;overflow:hidden}
+.home.on{display:block}
+.hw{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:10px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.hh{display:grid;gap:6px}.hh .t{display:flex;justify-content:space-between;align-items:baseline}
+.hh h1{margin:0;font-size:22px}.hh span{font-size:13px;color:var(--mute)}.hh .bar i{background:var(--acc)}
+.e3w{min-height:0;display:grid}.e3w>*{min-height:0}
+.e3{position:relative;min-height:0;border-radius:18px;overflow:hidden;background:linear-gradient(#d9eef6,#eef6f0);touch-action:none}
+.e3 canvas{width:100%!important;height:100%!important;display:block}
+.e3h{position:absolute;left:10px;bottom:8px;font-size:11px;color:#55708a;background:#ffffffb0;border-radius:8px;padding:2px 8px;pointer-events:none;z-index:1}
+.habs{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;min-height:0}
+.hab{border-radius:16px;padding:10px 12px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;min-height:0;overflow:hidden}
+.hab.pond{background:#d7ecf5}.hab.sea{background:#c4dcf2}.hab.land{background:#e7dcc3}.hab.lock{background:#e4e1d8;color:#9b978c}
+.hab h3{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.hab h3 small{font-weight:400;font-size:12px;color:var(--mute);text-align:right}
+.stage{position:relative;min-height:0;overflow:hidden}
+.hab{position:relative;isolation:isolate;box-shadow:inset 0 0 0 1px #0000000d}
+.hab.pond,.hab.sea,.hab.land,.hab.grass,.hab.lock{background:#eee}
+.scn{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}.scn>*{position:absolute}.scn .bg{inset:0;width:100%;height:100%}
+.hab.lock .scn{filter:grayscale(.9) opacity(.45) blur(1px)}.hab.lock h3 small{display:none}
+.lkb{display:none;position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);background:#fffffff0;color:#6f6b62;font-size:13px;font-weight:700;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px #0001;white-space:nowrap}.hab.lock .lkb{display:block}
+.hab h3{align-items:center}.hn{background:#ffffffd9;border-radius:999px;padding:3px 11px 3px 9px;font-size:14px;box-shadow:0 1px 3px #0001}
+.hab h3 small{background:#ffffffb8;border-radius:8px;padding:2px 7px;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4c4a44}
+.hab.pond.bloom .scn .bg{filter:hue-rotate(-70deg) saturate(1.4)}
+.rip{width:46px;height:14px;border:2px solid #ffffffb0;border-radius:50%;animation:rip 5s ease-out infinite;opacity:0}
+@keyframes rip{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.pad{width:38px}.reed{bottom:0;width:30px;height:70%}
+.tuft{top:1px;width:26px}.peb{width:12px;height:8px;border-radius:50%;background:#b79d72;box-shadow:inset -2px -2px 0 #0001}.root{top:10%;width:34px;height:40%;opacity:.7}
+.ray{top:-10%;width:26px;height:120%;background:linear-gradient(#ffffff70,#fff0);transform:skewX(-14deg);animation:ray 6s ease-in-out infinite}
+@keyframes ray{50%{opacity:.25}}
+.bub{bottom:0;width:7px;height:7px;border-radius:50%;border:1.5px solid #ffffffc0;animation:bub 5s linear infinite}
+@keyframes bub{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(-120px);opacity:0}}
+.weed{bottom:2px;width:22px;height:55%;transform-origin:bottom;animation:sway 4s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(7deg)}}
+.sun{right:8%;top:8%;width:26px;height:26px;border-radius:50%;background:#ffe28a;box-shadow:0 0 0 6px #ffe28a44}
+.cloud{width:46px;height:14px;border-radius:10px;background:#fff;box-shadow:12px -6px 0 -1px #fff;animation:cloud 40s linear infinite}
+@keyframes cloud{to{transform:translateX(160px)}}
+.blades{left:0;right:0;bottom:0;width:100%;height:16px;transform-origin:bottom;animation:sway2 3.5s ease-in-out infinite}@keyframes sway2{50%{transform:skewX(4deg)}}
+.flw{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px #fff8}
+
+
+.habs.world{display:block;position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(#d6eefa,#eef8f0 45%);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.habs.world.grab{cursor:grabbing}
+.wsky,.whill,.wd{position:absolute;left:0;top:0;transform-origin:0 0}.wsky{width:200%;height:40%}
+.wd,.whill{width:1200px;height:700px}.glide{transition:transform .6s cubic-bezier(.3,.8,.3,1)}
+.wd svg,.whill svg{position:absolute;left:0;top:0;display:block}
+.wsky .sun{position:absolute;left:62%;top:10%;width:34px;height:34px;border-radius:50%;background:#ffe28a;box-shadow:0 0 0 9px #ffe28a40}
+.wsky .cloud{position:absolute;width:60px;height:18px;border-radius:12px;background:#fff;box-shadow:16px -8px 0 -2px #fff;animation:cloud 50s linear infinite}
+.world .hab{position:absolute;display:block;padding:0;overflow:visible;border-radius:24px;background:none!important;box-shadow:none}
+.world .hab h3{position:absolute;left:50%;top:-34px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;z-index:2000;pointer-events:none;white-space:nowrap}
+.world .hab.pond h3{top:-30px}.world .hab{z-index:2}.world .hab.lock{z-index:1}
+.world .hn{font-size:17px;padding:4px 14px 4px 11px}
+.world .hab h3 small{font-size:12px;max-width:260px}
+.world .stage{position:absolute;inset:0;overflow:visible}
+.world .hab.lock::before{content:"";position:absolute;inset:-8px;border-radius:32px;background:#efede7c8;backdrop-filter:grayscale(1) blur(2px);-webkit-backdrop-filter:grayscale(1) blur(2px)}
+.world .lkb{font-size:15px;padding:8px 16px;z-index:2001}
+.world .hab.pond.bloom::after{content:"";position:absolute;inset:-8px -20px;border-radius:50%;background:#7fbf4a66;pointer-events:none}
+.world .cr{transform-origin:50% 100%}
+.world .cr i{width:38px;height:38px}.world .cr{width:60px}
+.world .lmw span{width:80px;height:80px}
+.znav{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:5}
+.znav button{border:0;border-radius:999px;background:#ffffffe0;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;color:#4c4a44;box-shadow:0 1px 4px #0002;cursor:pointer}
+.whint{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:12px;background:#ffffffd0;border-radius:999px;padding:3px 12px;color:#55708a;pointer-events:none;z-index:5;animation:hintf 2.4s ease-in-out infinite}
+@keyframes hintf{50%{opacity:.55}}
+.foam{animation:foam 3s ease-in-out infinite}@keyframes foam{50%{opacity:.25}}
+
+.cr i{animation:bob 2.6s ease-in-out infinite}.cr:nth-child(2n) i{animation-delay:-1.3s}@keyframes bob{50%{transform:translateY(-3px)}}
+.cr i svg{filter:drop-shadow(0 2px 2px #0002)}
+
+.cr{position:absolute;left:0;top:0;width:54px;display:grid;justify-items:center;gap:1px;will-change:transform}
+.cr i{width:30px;height:30px;display:block}.cr i svg{width:100%;height:100%;filter:drop-shadow(0 1px 0 #0003)}
+.cr small{font-size:10px;line-height:1.1;color:#2b2a27;background:#ffffffa0;border-radius:4px;padding:0 3px;white-space:nowrap}
+.cr.fresh i{border-radius:50%;background:radial-gradient(#fff9 40%,#fff0 70%)}.cr.fresh small{background:#fff;color:var(--acc);font-weight:700}
+#hms{grid-template-columns:repeat(3,minmax(0,1fr))}#hms .m small:first-of-type{font-size:11px}
+.hint{margin:-4px 0 0;font-size:12px;color:var(--mute);text-align:center}
+.go{min-height:56px;border:0;border-radius:16px;background:var(--acc);color:#fff;font-weight:800;font-size:18px;box-shadow:0 5px 0 #a9512f}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a9512f}
+</style>
+<section class="home on" id="home" aria-label="생태계 홈">
+ <div class="hw">
+  <div class="hh"><div class="t"><h1>생태계 <span id="lvT"></span></h1><span>포인트 <b id="pts">0</b> · <span id="roles"></span></span></div><div class="bar"><i id="lvB"></i></div><span id="lvN"></span></div>
+  <div class="e3w">  <div class="habs" id="habs"></div></div>
+  <div id="hev"></div>
+  <div class="ms" id="hms"></div>
+  <p class="hint">미션을 누르면 만드는 법이 나와요</p>
+  <button class="go" id="labBtn">실험실 들어가기</button>
+ </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:70;background:#2b2a2766;display:none;place-items:center;padding:16px}
+.ov.on{display:grid}
+.pn{background:var(--card);border-radius:20px;width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:18px}
+.pn h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}.pn>p{margin:0 0 10px;color:var(--mute);font-size:13px}
+.rc{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #f0ede5;font-size:14px;flex-wrap:wrap}
+.chip{padding:3px 8px;border-radius:8px;background:#f1efe8}.chip.sil{background:#2b2a27;color:#2b2a27}
+.rc i{font-style:normal;color:var(--mute)}
+
+#pv{z-index:75}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:6px 0 4px}.mb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;border-radius:12px;background:#f3f1ec;font:inherit;cursor:pointer}.mb .mt{width:46px;height:46px}.mb b{font-size:12.5px}.mb small{font-size:10.5px;opacity:.6}.mb.un b{opacity:.5}
+.rst{border:0;background:none;color:var(--mute);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;justify-self:center}
+.pn.dex{width:min(560px,100%);height:min(86dvh,760px);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:6px}
+.pn.dex #recList{overflow:auto;padding-right:2px}
+.dtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#efede6;padding:4px;border-radius:12px}
+.dtabs button{min-height:38px;border:0;padding:0 2px;font-size:13.5px;white-space:nowrap;border-radius:9px;background:transparent;font-weight:700;color:var(--mute)}
+.dtabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0001}
+.rh span{font-weight:400;margin-left:4px}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.dg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.dc{border:0;background:#faf9f6;border-radius:14px;padding:8px 6px 10px;display:grid;justify-items:center;gap:3px;text-align:center;cursor:pointer}
+.dc:hover{background:#f3f1ea}
+.dc b{font-size:13px;line-height:1.2;word-break:keep-all}.dc small{font-size:11px;color:var(--mute);line-height:1.2}
+.dp{width:62px;height:62px;border-radius:16px;padding:6px;display:block}.dp svg{width:100%;height:100%}
+.dp.cell{background:#e6f6ec}.dp.trait{background:#efe8ff}.dp.dust,.dp.tdust{background:#fff4cf}.dp.taxon{background:#e3ecff}.dp.sp{background:#def3f4}
+.dc.un .dp{background:#ebe8e0}.dc.un svg,.mt.un svg{filter:brightness(0) opacity(.25)}.dc.un b{color:#a19d92}
+.sps{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+.mt{width:28px;height:28px;border-radius:8px;padding:3px;display:inline-block;background:#f1efe8}.mt svg{width:100%;height:100%}
+.mt.cell{background:#e6f6ec}.mt.trait{background:#efe8ff}.mt.dust,.mt.tdust{background:#fff4cf}.mt.taxon{background:#e3ecff}.mt.sp{background:#def3f4}.mt.un{background:#ebe8e0}
+.sm2{margin-top:4px;font-size:12px;font-weight:700;color:#fff;background:var(--acc);border-radius:8px;padding:4px 8px}
+.rr{display:flex;align-items:center;gap:5px;padding:7px 0;border-bottom:1px solid #f0ede5;flex-wrap:wrap}
+.rr .mt{width:34px;height:34px}.rr i{font-style:normal;color:var(--mute);font-weight:700}
+.rr .rn{font-size:13px;margin-left:4px;color:var(--ink)}
+
+.dot.big{width:72px!important;height:72px!important;border-radius:18px;padding:8px}
+.nb{display:block;font-size:12px;color:#fff;background:var(--acc);border-radius:8px;padding:2px 8px;width:max-content;margin-bottom:2px}
+.tg{display:inline-block;font-size:12px;font-weight:700;color:#3c6fd1;background:#e3ecff;border-radius:8px;padding:2px 8px;margin-right:4px}
+.desc{font-size:15px;line-height:1.55;background:#f7f5ef;border-radius:12px;padding:10px 12px}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:6px}.feat>div{background:#f6f4ef;border-radius:10px;padding:7px 9px;display:grid;gap:2px}.feat small{font-size:11px;font-weight:700;color:var(--acc)}.feat span{font-size:12.5px;line-height:1.45}.feat>div:nth-child(n+3){grid-column:1/-1}
+.facts{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}.facts b{color:var(--ink)}
+.lad{display:flex;align-items:flex-start;gap:2px;overflow-x:auto}.lad>i{font-style:normal;color:#b9b4a6;align-self:center;margin-top:-14px}
+.ls{display:grid;justify-items:center;gap:2px;width:58px;flex:none}.ls .mt{width:44px;height:44px}.ls small{font-size:10.5px;text-align:center;line-height:1.15;word-break:keep-all}
+.ls.un small{color:#a19d92}
+.dots{display:flex;gap:3px;margin-top:2px}.dots i{width:7px;height:7px;border-radius:50%;background:#dcd8cc}.dots i.on{background:#2f8f9a}.dots i.lm.on{background:#e6b23a}
+.lmw{position:absolute;right:4px;bottom:0;display:flex;gap:4px;pointer-events:none}.lmw span{width:56px;height:56px;display:block}.lmw svg{width:100%;height:100%}
+.hab.pond.bloom{background:#b9dca2}
+.it.k-sp.p5{background:#ffe6a3}
+.sumr{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.map{position:relative;padding-left:4px}.mr{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:8px;align-items:start;position:relative;padding-bottom:14px}
+.mr::before{content:"";position:absolute;left:26px;top:30px;bottom:0;width:3px;background:#e4dfd4;border-radius:2px}.mr:last-child::before{display:none}
+.mn{display:flex;gap:7px;align-items:flex-start;border:0;background:#faf9f6;border-radius:12px;padding:6px;font:inherit;text-align:left;cursor:pointer;position:relative;width:100%}
+.mn .dp{width:40px;height:40px;flex:none}.mn .mx{display:grid;gap:2px;min-width:0}.mn b{font-size:12.5px;line-height:1.25}.mn.un b{color:var(--mute)}
+.mn.side{background:#f4f2ec}.mn.side .dp{width:32px;height:32px}.mb2{display:grid;gap:6px;padding-left:10px;border-left:2px dashed #ddd6c8}
+.via{display:flex;align-items:center;gap:3px;font-size:10.5px;color:var(--mute)}.via .mt{width:18px;height:18px;padding:1px}.via em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn .sps{justify-content:flex-start}.mn .sps .mt{width:20px;height:20px;padding:1px}.mn.un .dp{background:#ebe8e0}.mn.un .dp svg{filter:brightness(0) opacity(.25)}.mn.hl{outline:3px solid var(--acc);outline-offset:1px}
+.mhint{font-size:12px;color:var(--mute);margin:4px 0 10px}.need.hint{background:#fff5df}
+.rh{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 2px}
+.sec{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.need{font-size:14px;background:#f7f5ef;border-radius:12px;padding:8px 12px;margin-top:6px}
+.trw{overflow-x:auto;padding-bottom:6px}
+.tr,.tr ul{list-style:none;margin:0;padding:0}
+.tr{display:flex;justify-content:center;min-width:max-content;margin:0 auto}
+.tr ul{display:flex;justify-content:center;padding-top:18px;position:relative}
+.tr li{position:relative;padding:18px 3px 0;display:flex;flex-direction:column;align-items:center}
+.tr>li{padding-top:0}
+.tr li::before,.tr li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:18px;border-top:2px solid #cfcabd}
+.tr li::after{right:auto;left:50%;border-left:2px solid #cfcabd}
+.tr li:only-child::before,.tr li:only-child::after{display:none}.tr li:only-child{padding-top:0}
+.tr li:first-child::before,.tr li:last-child::after{border:0}
+.tr li:last-child::before{border-right:2px solid #cfcabd;border-radius:0 8px 0 0}.tr li:first-child::after{border-radius:8px 0 0 0}
+.tr ul::before{content:"";position:absolute;top:0;left:50%;border-left:2px solid #cfcabd;height:18px}
+.tr>li::before,.tr>li::after{display:none}
+.nd{display:grid;justify-items:center;gap:3px;width:64px}
+.dot{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:10.5px;line-height:1.05;text-align:center;padding:3px;word-break:keep-all}
+
+.dot svg{width:100%;height:100%}
+.dot{padding:4px}.dot.cell{background:#e6f6ec}.dot.trait{background:#efe8ff}.dot.dust,.dot.tdust{background:#fff4cf}.dot.taxon{background:#e3ecff}.dot.sp{background:#def3f4}
+.dot.sil{background:#e4e1d8!important;box-shadow:none}.dot.sil svg,.chip.sil svg{filter:brightness(0) opacity(.28)}
+.chip{display:inline-flex;align-items:center;gap:4px}.chip svg{width:22px;height:22px}.chip.sil{background:#ece9e0;color:#ece9e0}
+.pk{display:flex;align-items:center;gap:8px;justify-content:center}.pk svg{width:34px;height:34px}
+.nd small{font-size:10.5px;color:var(--mute);line-height:1.15;text-align:center}
+.nd .tn{font-size:10.5px;line-height:1.15;text-align:center;word-break:keep-all}
+.nd.nlink{cursor:pointer}.nd.nlink:hover .dot{outline:2px solid var(--acc)}.nd .more{color:var(--acc)}
+.nd{width:62px}.nd .dot{width:40px;height:40px}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+</style>
+<div class="ov" id="pv"><div class="pn"><button class="btn sm" id="pvBack" style="display:none;margin-bottom:8px">← 뒤로</button><h2 id="pvT"></h2><p id="pvS"></p><div id="pvB"></div><button class="btn" id="pvClose" style="width:100%;margin-top:14px">닫기</button></div></div>
+<div class="ov" id="ov"><div class="pn dex"><h2>도감</h2><p id="dexSum"></p><div class="dtabs" id="dtabs"></div><div id="recList"></div><button class="btn" id="recClose" style="width:100%;margin-top:12px">닫기</button><button id="resetBtn" class="rst">처음부터 다시 하기</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ── 일러스트 (viewBox 0 0 100 100) ── */
+const B=(x,y,r,f,s,w=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="${w}"`:""}/>`;
+const HL=(x,y,rx,ry,o=.55)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity="${o}"/>`;
+const P=(d,f="none",s="none",w=0,ex="")=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
+const E=(x,y,rx,ry,f,s,w=2,rot=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"${s?` stroke="${s}" stroke-width="${w}"`:""}${rot?` transform="rotate(${rot} ${x} ${y})"`:""}/>`;
+const L=(a,b,c,d,s,w=3)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
+const RR=(x,y,w,h,r,f,s,sw=2,rot=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="${sw}"`:""}${rot?` transform="rotate(${rot} ${x+w/2} ${y+h/2})"`:""}/>`;
+const G=(x,y,s,inner,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s}) translate(-50 -50)">${inner}</g>`;
+const star=(x,y,r,f)=>P(`M${x} ${y-r}Q${x+r*.18} ${y-r*.18} ${x+r} ${y}Q${x+r*.18} ${y+r*.18} ${x} ${y+r}Q${x-r*.18} ${y+r*.18} ${x-r} ${y}Q${x-r*.18} ${y-r*.18} ${x} ${y-r}Z`,f);
+const bolt=(x,y,s,f="#ffcc33")=>G(x,y,s,P("M56 10L30 54H48L42 90L72 42H54Z",f,"#c98a00",3));
+const rod=(x,y,l,w,rot,f,s)=>RR(x-l/2,y-w/2,l,w,w/2,f,s,2.5,rot);
+const mito=(x,y,s)=>G(x,y,s,E(50,50,34,18,"#ffb27a","#e0783c",4)+P("M24 50q6-12 12 0t12 0t12 0t12 0","none","#fff",3));
+const leaf=(x,y,s,rot=0)=>G(x,y,s,P("M20 80C20 40 50 15 85 15C85 50 60 80 20 80Z","#58c26a","#2f8f45",4)+L(20,80,70,30,"#2f8f45",3),rot);
+const sun=(x,y,s)=>G(x,y,s,[...Array(8)].map((_,i)=>{const a=i*Math.PI/4;return L(50+30*Math.cos(a),50+30*Math.sin(a),50+44*Math.cos(a),50+44*Math.sin(a),"#ffb800",6)}).join("")+B(50,50,22,"#ffd23f","#ffb800",3)+HL(43,42,7,5));
+const tent=(x,y,len,c,w=3,dir=1)=>P(`M${x} ${y}q${6*dir} ${len/3} 0 ${len/1.6}t0 ${len/2.4}`,"none",c,w);
+
+const ART={
+/* 세포 */
+proto:()=>B(50,52,34,"#e3f5ea","#7cc79a",5)+B(38,46,4,"#f3b0c3")+B(58,40,3,"#9fd0ff")+B(62,62,4,"#ffd27a")+B(44,64,3,"#c3a6ff")+HL(38,32,10,6),
+prok:()=>RR(14,30,72,42,21,"#c3ecd0","#43a466",4)+P("M30 52q6-10 12 0t12 0t12 0","none","#2b7d4c",3.5)+B(26,42,2.5,"#2b7d4c")+B(70,62,2.5,"#2b7d4c")+B(74,40,2.5,"#2b7d4c")+HL(34,38,12,4),
+eeuk:()=>B(50,52,36,"#d6f1df","#43a466",4.5)+mito(56,58,.42)+B(34,40,3,"#2b7d4c")+B(36,66,3,"#2b7d4c")+HL(36,32,11,6),
+euk:()=>B(50,52,36,"#d6f1df","#43a466",4.5)+B(42,46,13,"#c3a9f2","#7c5cd6",3)+B(45,48,4,"#5b3db3")+mito(66,64,.34)+B(64,34,2.5,"#2b7d4c")+HL(34,30,10,5),
+epi:()=>RR(24,24,52,52,10,"#fbd1dc","#d9667f",4)+B(50,52,9,"#b85a76")+HL(38,34,9,4),
+epit:()=>[[14,22],[50,22],[14,54],[50,54]].map(([x,y])=>RR(x,y,34,30,7,"#fbd1dc","#d9667f",3)+B(x+17,y+15,5,"#b85a76")).join(""),
+neu:()=>L(34,40,12,20,"#f2a93b",3.5)+L(34,40,10,50,"#f2a93b",3.5)+L(34,40,22,70,"#f2a93b",3.5)+L(34,40,44,16,"#f2a93b",3.5)+L(36,44,84,78,"#f2a93b",5)+L(84,78,94,70,"#f2a93b",3)+L(84,78,90,92,"#f2a93b",3)+B(34,42,13,"#ffc861","#e08c1a",3)+B(34,42,4.5,"#9a5a0c"),
+neut:()=>L(24,30,74,26,"#f2a93b",3)+L(24,30,50,62,"#f2a93b",3)+L(74,26,50,62,"#f2a93b",3)+L(50,62,22,82,"#f2a93b",3)+L(50,62,80,80,"#f2a93b",3)+[[24,30],[74,26],[50,62],[22,82],[80,80]].map(([x,y])=>B(x,y,8,"#ffc861","#e08c1a",2.5)+B(x,y,3,"#9a5a0c")).join(""),
+/* 형질 카드 */
+nuc:()=>B(50,50,34,"#d7c8f7","#7c5cd6",4)+B(50,50,27,"none","#a38be6",2)+[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3;return B(50+34*Math.cos(a),50+34*Math.sin(a),3,"#fff")}).join("")+P("M38 44q6-8 12 0t12 0M36 58q6 6 12 0t14 0","none","#5b3db3",3)+B(56,50,6,"#5b3db3"),
+flag:()=>E(30,50,18,14,"#c3ecd0","#43a466",3)+P("M48 50c8-14 14 14 22 0s14-14 20 0","none","#43a466",4),
+cilia:()=>E(50,50,26,18,"#c3ecd0","#43a466",3)+[...Array(16)].map((_,i)=>{const a=i*Math.PI/8,x=50+26*Math.cos(a),y=50+18*Math.sin(a);return L(x,y,50+36*Math.cos(a),50+27*Math.sin(a),"#43a466",2.5)}).join(""),
+adh:()=>RR(8,30,34,40,10,"#fbd1dc","#d9667f",3)+RR(58,30,34,40,10,"#fbd1dc","#d9667f",3)+[38,50,62].map(y=>L(42,y,58,y,"#7c5cd6",3)+B(50,y,3.5,"#7c5cd6")).join(""),
+filt:()=>RR(14,18,72,64,16,"#f4dca8","#c49a3a",4)+[[34,40],[60,36],[42,62],[66,62]].map(([x,y])=>B(x,y,7,"#fff","#c49a3a",2)).join("")+P("M6 50h14M80 50h16","none","#4a9be0",4)+P("M92 44l6 6-6 6M16 44l6 6-6 6","none","#4a9be0",3),
+cnid:()=>E(42,58,20,28,"#e6dcff","#7c5cd6",3,0)+P("M42 70c-10-6 10-12 0-18s10-12 0-16","none","#7c5cd6",2.5)+L(48,32,80,8,"#7c5cd6",3)+P("M74 8l8 0-2 8","none","#7c5cd6",3),
+anaer:()=>B(50,54,32,"#d9c7a8","#9b7c4e",4)+P("M30 70q20-12 40 0","none","#9b7c4e",3)+bolt(50,50,.5)+P("M70 18l14 14M84 18L70 32","none","#c0392b",4)+`<text x="66" y="16" font-size="11" fill="#9b7c4e" font-weight="700">O₂</text>`,
+resp:()=>B(36,40,15,"#bfe2ff","#4a9be0",3)+B(56,34,15,"#bfe2ff","#4a9be0",3)+`<text x="38" y="44" font-size="13" fill="#1f6fb8" font-weight="800">O₂</text>`+bolt(62,66,.42)+mito(30,74,.36),
+chemo:()=>P("M50 18L74 32V60L50 74L26 60V32Z","#ffe066","#c9a400",4)+P("M50 18V46L74 32M50 46L26 32M50 46V74","none","#c9a400",2,'opacity=".6"')+bolt(74,72,.4),
+photo:()=>sun(32,32,.55)+leaf(60,60,.62),
+/* 가루 */
+d1:()=>B(50,56,30,"#ffe9a8")+P("M22 76q28-26 56 0Z","#f2c14e","#d39a1f",3)+star(36,40,9,"#ffd23f")+star(62,30,12,"#ffe680")+star(70,56,7,"#fff3b0")+star(46,60,6,"#fff"),
+d2:()=>P("M50 12L78 40L50 90L22 40Z","#ffd95a","#c98a00",4)+P("M22 40H78M50 12L38 40L50 90L62 40Z","none","#c98a00",2)+HL(40,30,6,3,.8),
+d3:()=>P("M50 12C66 36 76 52 76 64A26 26 0 0 1 24 64C24 52 34 36 50 12Z","#ffcf3f","#c98a00",4)+HL(40,58,7,10,.6)+star(62,40,7,"#fff"),
+d4:()=>B(50,50,40,"#fff3c4",null)+B(50,50,26,"#ffd23f","#e0a400",4)+E(50,50,40,12,"none","#e0a400",2.5,-25)+B(50,50,9,"#fff")+star(80,20,8,"#ffd23f"),
+tdust:()=>P("M30 40q20-10 40 0l6 40q-26 10-52 0Z","#a88cf2","#6a4fcf",4)+P("M30 40q4-12 20-12t20 12","none","#6a4fcf",4)+star(50,62,10,"#fff")+star(68,26,8,"#e3d6ff")+star(28,24,6,"#e3d6ff"),
+/* 생물: 세균 */
+sred:()=>rod(36,40,40,16,-25,"#c9a27a","#8a6239")+rod(62,60,40,16,15,"#c9a27a","#8a6239")+B(70,30,4,"#ffd23f")+B(28,70,4,"#ffd23f")+B(80,78,3,"#ffd23f"),
+denit:()=>rod(40,56,44,16,-15,"#c9b089","#8a6f3f")+rod(64,40,36,14,30,"#c9b089","#8a6f3f")+B(76,70,5,"#fff","#8ab4d8",2)+B(84,58,3.5,"#fff","#8ab4d8",2)+B(24,30,4,"#fff","#8ab4d8",2),
+sulf:()=>RR(10,40,80,20,10,"#f6e7b0","#c4a43a",3)+[22,38,54,70].map(x=>B(x+4,50,5,"#ffd23f","#c9a400",1.5)).join(""),
+nitr:()=>E(36,44,20,15,"#d3c4ef","#7c64c2",3,-15)+E(64,60,20,15,"#d3c4ef","#7c64c2",3,20)+P("M30 44h12M58 60h12","none","#7c64c2",2.5),
+anab:()=>[16,30,44,58,72,86].map((x,i)=>B(x,50+(i%2?4:-4),i===3?9:7,i===3?"#d9f2c4":"#5fbf8f",i===3?"#5a9e3a":"#2f8f6a",2.5)).join(""),
+spir:()=>P("M10 50c8-22 16 22 24 0s16 22 24 0 16 22 24 0 12 18 14 0","none","#2f9f8a",9)+P("M10 50c8-22 16 22 24 0s16 22 24 0 16 22 24 0 12 18 14 0","none","#7fd6c0",3),
+bacil:()=>rod(48,50,62,24,-10,"#a9d7a0","#4f9a43")+E(70,46,7,6,"#fff8d6","#c9a400",2,-10)+L(18,58,8,64,"#4f9a43",2)+L(80,40,92,34,"#4f9a43",2),
+pseu:()=>rod(42,54,46,20,0,"#9fd0e6","#3f8fb3")+P("M65 54c6-10 10 10 16 0s8-8 12-4","none","#3f8fb3",2.5),
+chlo:()=>B(50,50,30,"#8fd36a","#3f9a2e",4)+P("M32 52a20 20 0 0 0 36 0","none","#2f7a22",8)+HL(40,38,8,5),
+spiro:()=>RR(8,34,84,32,16,"#e3f6d8","#5aa84a",3)+P("M14 50c6-12 12 12 18 0s12 12 18 0 12 12 18 0 12 12 18 0","none","#3f9a2e",5),
+para:()=>P("M20 54C20 30 50 22 70 30C88 38 86 62 72 70C54 80 20 76 20 54Z","#e8dcc8","#a88b5c",3.5)+[...Array(14)].map((_,i)=>{const t=i/14*Math.PI*2;return L(52+33*Math.cos(t),52+24*Math.sin(t),52+38*Math.cos(t),52+28*Math.sin(t),"#a88b5c",2)}).join("")+P("M46 50q8 8 16 2","none","#a88b5c",2.5)+B(60,58,5,"#c9a77a"),
+stent:()=>P("M36 86L44 40C40 26 46 16 62 14C78 14 84 26 74 36L52 86Z","#9ed6d0","#3f9a92",3.5)+E(64,22,16,8,"#c9eeea","#3f9a92",2.5)+[...Array(9)].map((_,i)=>L(50+i*3.6,16,49+i*3.6,9,"#3f9a92",1.8)).join(""),
+vort:()=>P("M50 92c-6-8 6-12 0-20s6-12 0-20","none","#9b8a6a",3)+P("M34 40C34 24 66 24 66 40L58 52H42Z","#f0e2c0","#a88b5c",3)+E(50,30,18,5,"#fff3d6","#a88b5c",2)+[...Array(7)].map((_,i)=>L(36+i*4.6,28,35+i*4.6,21,"#a88b5c",1.6)).join(""),
+/* 생물: 동물 */
+bath:()=>P("M18 82C10 60 20 30 40 26C56 14 80 24 82 46C90 64 78 86 58 84C44 90 26 92 18 82Z","#e6b45a","#a87420",4)+[[40,42],[62,38],[34,64],[58,62],[72,56]].map(([x,y])=>B(x,y,5.5,"#a87420")).join("")+HL(36,34,8,4,.4),
+glass:()=>P("M34 88L30 20Q50 10 70 20L66 88Z","#e7f3fb","#7fb0d6",3.5)+[30,44,58,72].map(y=>L(31,y,69,y,"#7fb0d6",1.8)).join("")+[40,50,60].map(x=>L(x,16,x,88,"#7fb0d6",1.8)).join(""),
+jelly:()=>P("M18 50Q18 18 50 18Q82 18 82 50Q70 56 50 52Q30 56 18 50Z","#f7c6e0","#d96aa6",3.5)+[26,38,50,62,74].map((x,i)=>tent(x,52,38,"#d96aa6",2.5,i%2?1:-1)).join("")+HL(38,30,10,5,.55),
+anem:()=>RR(36,52,28,36,8,"#ff9f6e","#d9622d",3)+[...Array(9)].map((_,i)=>{const a=-Math.PI+i*Math.PI/8;return P(`M50 52Q${50+22*Math.cos(a)} ${40+16*Math.sin(a)} ${50+34*Math.cos(a)} ${46+30*Math.sin(a)}`,"none","#ff7aa2",4)}).join("")+E(50,52,16,5,"#ffd0b5","#d9622d",2),
+coral:()=>P("M50 90V60M50 70L30 48M30 48L24 30M30 48L40 32M50 60L70 42M70 42L66 24M70 42L82 30M50 76L62 70","none","#ff7f6b",8)+P("M50 90V60M50 70L30 48M30 48L24 30M30 48L40 32M50 60L70 42M70 42L66 24M70 42L82 30M50 76L62 70","none","#ffb3a3",3),
+hydra:()=>P("M44 90Q42 66 46 44L54 44Q58 66 56 90Z","#9fd87a","#4f9a33",3)+[-60,-30,0,30,60].map(a=>{const r=a*Math.PI/180;return P(`M50 44Q${50+14*Math.sin(r)} ${30} ${50+30*Math.sin(r)} ${20+10*Math.abs(Math.sin(r))}`,"none","#6fb84a",3.5)}).join("")+E(50,46,6,4,"#4f9a33"),
+/* 계통 전용 */
+choano:()=>E(50,62,16,14,"#c3ecd0","#43a466",3)+P("M36 52L32 24M42 50L40 22M50 48V20M58 50L60 22M64 52L68 24","none","#43a466",2.2)+P("M50 48c6-10-6-16 0-26s-4-12 2-16","none","#43a466",3),
+multi:()=>[[50,30],[30,44],[70,44],[36,66],[64,66],[50,50]].map(([x,y])=>B(x,y,12,"#c3ecd0","#43a466",3)+B(x,y,3,"#2b7d4c")).join(""),
+tis:()=>E(50,54,38,20,"#ffd0a8","#d98a4a",4)+E(50,50,30,13,"#ffe3c8")+[30,42,54,66].map(x=>B(x,50,2.5,"#d98a4a")).join(""),
+net:()=>E(50,54,38,22,"#e8f0ff","#7f9ad6",3.5)+[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3;return L(50,54,50+30*Math.cos(a),54+17*Math.sin(a),"#f2a93b",2)}).join("")+E(50,54,18,10,"none","#f2a93b",2)+[0,2,4].map(i=>{const a=i*Math.PI/3;return B(50+30*Math.cos(a),54+17*Math.sin(a),3,"#e08c1a")}).join(""),
+/* 발생기 */
+g_prim:()=>P("M30 30h40v10l14 40q2 10-10 10H26q-12 0-10-10l14-40Z","#4a5a8a","#8fa6e0",3)+P("M22 66h56l4 14q0 6-8 6H26q-8 0-8-6Z","#7cc79a")+B(40,62,5,"#e3f5ea")+B(58,54,4,"#e3f5ea")+B(50,44,3,"#e3f5ea")+RR(30,24,40,8,3,"#8fa6e0"),
+g_spring:()=>E(50,78,36,12,"#3a6fb0","#9cc4f0",3)+P("M50 70V34","none","#9cc4f0",6)+P("M50 36q-14-12-22 4M50 36q14-12 22 4","none","#9cc4f0",4)+star(30,22,7,"#ffd23f")+star(70,18,8,"#c9b6ff")+star(50,14,5,"#fff")+B(36,48,3,"#ffd23f")+B(64,50,3,"#c9b6ff"),
+g_cata:()=>G(50,52,.95,E(50,50,38,22,"#ff9b5c","#ffd0b0",4)+P("M18 50q8-14 16 0t16 0t16 0t16 0","none","#fff",4))+bolt(76,22,.34),
+g_ana:()=>sun(30,30,.5)+G(58,60,.7,E(50,50,34,22,"#5fbf6f","#c8f2cf",4)+[34,50,66].map(x=>RR(x-6,40,12,20,4,"#2f8f45")).join("")),
+g_anim:()=>B(50,50,32,"#ffe1ea","#ffb0c4",4)+B(50,50,12,"#c3a9f2","#e8dcff",3)+star(76,22,8,"#fff")+star(24,74,6,"#ffd0dc")
+};
+ART.lm_strom=()=>P("M10 86Q50 40 90 86Z","#c8a77a","#8a6a3f",3)+P("M18 80Q50 48 82 80","none","#5fbf8f",4)+P("M26 74Q50 54 74 74","none","#8a6a3f",3)+P("M34 68Q50 58 66 68","none","#5fbf8f",4)+P("M4 88H96","none","#6aa6c9",4);
+ART.lm_bloom=()=>E(50,60,44,26,"#6fbf5a","#3f8f30",3)+[[30,54,8],[52,48,10],[70,60,7],[42,68,6],[62,70,5]].map(([x,y,r])=>B(x,y,r,"#9fe07f")).join("")+HL(36,48,10,4,.4)+P("M70 20q4 8 0 14M80 24q4 8 0 14","none","#8fb8d8",3);
+ART.lm_reef=()=>P("M6 90Q50 62 94 90Z","#d9c4a0","#a8895a",3)+G(30,58,.5,ART.coral())+G(62,52,.55,P("M50 90V60M50 70L30 48M30 48L24 30M30 48L40 32M50 60L70 42M70 42L66 24","none","#c77dff",8))+G(80,66,.36,ART.anem())+B(46,70,5,"#ffd23f");
+ART.lm_sreef=()=>P("M6 92Q50 70 94 92Z","#c9d6e0","#8aa0b3",3)+G(28,58,.55,ART.glass())+G(56,50,.65,ART.glass())+G(80,62,.45,ART.glass());
+ART.lm_mat=()=>RR(8,40,84,14,6,"#5fbf8f")+RR(8,54,84,12,4,"#b58ad8")+RR(8,66,84,12,4,"#e8a45a")+RR(8,78,84,12,6,"#8a6a3f")+HL(30,44,16,3,.5);
+const TXA={tAnaer:"sred",tChemo:"sulf",tCyano:"anab",tAero:"bacil",tAlgae:"chlo",tCil:"para",tAnim:"choano",tMulti:"multi",tSponge:"bath",tTis:"tis",tNet:"net",tCnid:"jelly"};
+/* ── 동물 계통 일러스트 ── */
+const eye=(x,y,r=3.4)=>B(x,y,r,"#fff","#333",1.2)+B(x+r*.2,y+r*.15,r*.55,"#222");
+const dot=(x,y,r=2.4)=>B(x,y,r,"#222");
+Object.assign(ART,{
+/* 세포·조직 */
+mus:()=>P("M8 50Q50 24 92 50Q50 76 8 50Z","#f7b0a8","#c9534a",3.5)+[30,38,46,54,62,70].map(x=>L(x,42,x,58,"#e0857c",2)).join("")+E(50,50,8,4.5,"#8f2f2a")+HL(36,42,10,3,.5),
+must:()=>[28,50,72].map(y=>P(`M8 ${y}Q50 ${y-14} 92 ${y}Q50 ${y+14} 8 ${y}Z`,"#f7b0a8","#c9534a",2.5)+[30,42,54,66].map(x=>L(x,y-6,x,y+6,"#e0857c",1.6)).join("")+E(50,y,5,3,"#8f2f2a")).join(""),
+bone:()=>[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4+.2;return P(`M${50+14*Math.cos(a)} ${50+10*Math.sin(a)}q${10*Math.cos(a+.6)} ${10*Math.sin(a+.6)} ${30*Math.cos(a)} ${30*Math.sin(a)}`,"none","#b89f6a",2.5)}).join("")+E(50,50,20,14,"#f3e9d2","#b89f6a",3)+E(50,50,8,6,"#8a6f3f"),
+bonet:()=>B(50,50,40,"#f3e9d2","#b89f6a",3)+[30,22,14].map(r=>B(50,50,r,"none","#d8c49a",2.5)).join("")+B(50,50,6,"#e7a0a0","#b86060",2)+[[22,30],[76,32],[30,76],[74,72],[50,16]].map(([x,y])=>E(x,y,3,2,"#8a6f3f")).join(""),
+gang:()=>L(30,40,70,38,"#f2a93b",3.5)+L(30,40,50,68,"#f2a93b",3.5)+L(70,38,50,68,"#f2a93b",3.5)+L(50,68,50,92,"#f2a93b",4)+L(30,40,12,24,"#f2a93b",3)+L(70,38,88,22,"#f2a93b",3)+B(50,52,26,"#fff1d6",null)+[[30,40],[70,38],[50,68],[50,46]].map(([x,y])=>B(x,y,10,"#ffc861","#e08c1a",2.5)+B(x,y,3.5,"#9a5a0c")).join(""),
+brain:()=>P("M50 22C30 16 14 30 18 48C10 62 24 80 42 74Q50 82 58 74C76 80 90 62 82 48C86 30 70 16 50 22Z","#ffc3cf","#d9667f",4)+P("M50 24V74M30 34q8 6 2 14t6 14M70 34q-8 6-2 14t-6 14M24 52q8-2 12 4M76 52q-8-2-12 4","none","#d9667f",2.5)+HL(34,32,9,4,.5),
+/* 새 형질 */
+seg:()=>[16,32,48,64].map((x,i)=>RR(x,36,18,28,8,i%2?"#f2b4a6":"#f7c7bb","#c96a55",2.5)).join("")+B(86,50,10,"#f7c7bb","#c96a55",2.5)+dot(88,47,1.8),
+mant:()=>E(50,70,36,12,"#f3d6a2","#b08440",3)+P("M16 66C16 30 84 30 84 66Z","#c9a7e8","#7c5cd6",3.5)+P("M28 60C30 42 70 42 72 60","none","#a98ad8",2.5)+HL(38,44,10,4,.5),
+exo:()=>[24,40,56,72].map(x=>RR(x-9,30,18,34,6,"#ffb27a","#c9602a",3)).join("")+[24,40,56,72].map(x=>L(x-4,64,x-10,82,"#c9602a",3)+L(x+4,64,x+10,82,"#c9602a",3)).join("")+HL(28,38,4,8,.5),
+noto:()=>P("M10 50C20 30 70 30 90 50C70 70 20 70 10 50Z","#e9f2fb","#7fa6cc",3)+L(18,50,84,50,"#3f7fc0",6)+P("M84 50l8-6v12Z","#3f7fc0"),
+limb:()=>P("M18 88L34 60L60 46","none","#3f8f30",17)+P("M18 88L34 60L60 46","none","#8fd06a",11)+B(34,60,5,"#7fc05a")+[[-70,"a"],[-40,"b"],[-10,"c"],[20,"d"],[50,"e"]].map(([a])=>{const r=a*Math.PI/180;return P(`M66 42L${66+22*Math.cos(r)} ${42+22*Math.sin(r)}`,"none","#3f8f30",8)+P(`M66 42L${66+22*Math.cos(r)} ${42+22*Math.sin(r)}`,"none","#8fd06a",4)}).join("")+B(66,42,11,"#8fd06a","#3f8f30",3),
+amn:()=>E(50,54,32,38,"#fff7e6","#d8b87a",3.5)+E(50,56,22,26,"#d8f0ff","#8ab4d8",2.5)+P("M44 64c-8-4-6-18 4-20 8-2 12 6 8 12q-2 6-6 6","#ffc3cf","#d9667f",2)+HL(38,34,8,5,.7),
+scale:()=>[[30,30],[50,30],[70,30],[20,48],[40,48],[60,48],[80,48],[30,66],[50,66],[70,66]].map(([x,y])=>P(`M${x-11} ${y}Q${x} ${y+20} ${x+11} ${y}Q${x} ${y+8} ${x-11} ${y}Z`,"#8fd0a0","#3f8f5a",2.5)).join(""),
+feath:()=>P("M22 86C30 50 54 20 84 14C80 44 56 76 22 86Z","#bfe0ff","#4a8fd0",3.5)+L(22,86,78,20,"#4a8fd0",3)+[30,40,50,60].map((y,i)=>L(40+i*8,70-i*12,30+i*8,58-i*12,"#7fb3e6",2)).join(""),
+fur:()=>[20,32,44,56,68,80].map((x,i)=>P(`M${x} 80Q${x-6} 50 ${x+4} 26`,"none",i%2?"#c99a6a":"#a8784a",6)).join("")+P("M74 30c6 10 10 16 10 22a10 10 0 0 1-20 0c0-6 4-12 10-22Z","#fff","#9ec1de",3),
+/* 중간 계통 */
+vert:()=>[18,34,50,66,82].map(x=>RR(x-7,40,14,20,5,"#f3e9d2","#b89f6a",3)+L(x,40,x,28,"#b89f6a",3)).join("")+L(10,50,90,50,"#ffc861",3),
+amnio:()=>E(50,56,30,36,"#fff7e6","#d8b87a",4)+P("M30 44l8 6 6-8 8 8 6-6","none","#d8b87a",3)+HL(40,40,7,5,.7)+P("M44 68c-8-4-6-16 4-18s10 6 6 12","#ffc3cf","#d9667f",2),
+/* 생물: 좌우대칭·환형 */
+planar:()=>P("M14 54C14 40 30 34 52 36C70 30 84 34 88 44C92 50 86 60 70 62C50 68 24 66 14 54Z","#c8b4a0","#7a5f45",3)+P("M78 36l6-10M84 40l10-6","none","#7a5f45",3)+B(74,44,4,"#fff")+B(82,44,4,"#fff")+dot(74,44,2)+dot(82,44,2),
+earthw:()=>P("M10 64C24 40 40 76 56 54S82 40 90 46","none","#c96a6a",14)+[22,34,46,58,70].map((x,i)=>L(x,46+(i%2?14:0)+6,x,46+(i%2?14:0)-6,"#a54a4a",2)).join("")+P("M10 64C24 40 40 76 56 54S82 40 90 46","none","#f0a0a0",4,'opacity=".6"')+dot(88,44,2),
+ragw:()=>P("M10 50C30 36 50 64 70 48S88 44 92 50","none","#e08a6a",10)+[18,28,38,48,58,68,78].map((x,i)=>{const y=50+(i%2?6:-4);return L(x,y-5,x-3,y-14,"#c9602a",2.5)+L(x,y+5,x-3,y+14,"#c9602a",2.5)}).join("")+dot(90,48,2),
+leech:()=>P("M14 58C18 40 50 36 74 44C88 48 90 58 82 62C60 70 24 72 14 58Z","#5a4a3a","#2f2418",3)+[30,42,54,66].map(x=>L(x,46,x,64,"#7a6650",1.5)).join("")+E(84,56,6,5,"#7a6650")+HL(40,46,12,3,.3),
+/* 연체 */
+snail:()=>RR(10,62,70,16,8,"#d8c7a0","#9a8250",3)+B(48,48,24,"#f2b46a","#b8742a",3.5)+P("M48 48m-4 0a4 4 0 1 1 8 0a9 9 0 1 1-18 0a15 15 0 1 1 30 0","none","#b8742a",3)+L(76,64,82,44,"#9a8250",3)+L(80,64,90,46,"#9a8250",3)+B(82,43,3,"#5a4a3a")+B(90,45,3,"#5a4a3a"),
+clam:()=>P("M14 60C14 30 86 30 86 60Z","#f2d4c4","#c08a72",3.5)+P("M14 62C24 78 76 78 86 62Z","#e8c0ae","#c08a72",3.5)+[26,38,50,62,74].map(x=>L(50,58,x,36,"#d8a890",2)).join("")+HL(40,42,8,4,.6),
+octo:()=>[20,32,44,56,68,80].map((x,i)=>P(`M${44+i*2} 58Q${x-6} 76 ${x} 90`,"none","#e06a8a",7)).join("")+E(50,40,28,26,"#f08aa6","#c04a6a",3.5)+eye(40,44)+eye(60,44)+HL(42,26,9,5,.5),
+/* 절지 */
+crab:()=>[0,1,2].map(i=>L(30,60+i*6,12,66+i*8,"#c9402a",3.5)+L(70,60+i*6,88,66+i*8,"#c9402a",3.5)).join("")+P("M30 44l-14-18M70 44l14-18","none","#c9402a",4)+B(14,24,8,"#f2704a","#c9402a",2.5)+B(86,24,8,"#f2704a","#c9402a",2.5)+E(50,60,26,18,"#f2704a","#c9402a",3.5)+L(42,42,40,34,"#c9402a",2.5)+L(58,42,60,34,"#c9402a",2.5)+eye(40,32,3.5)+eye(60,32,3.5),
+daphnia:()=>P("M30 30C50 20 78 34 76 60C74 80 50 86 38 74C26 62 22 40 30 30Z","#d8f0f8","#5aa6c8",3)+P("M30 32L20 18M30 32L14 28M20 18l-6 4M20 18l2-8","none","#5aa6c8",2.5)+B(32,36,5,"#222")+E(54,58,10,8,"#a6d88a","#5a9e3a",2)+P("M70 74l8 12","none","#5aa6c8",3),
+ant:()=>B(22,50,11,"#4a3426")+B(46,52,9,"#5a3e2e")+E(72,54,16,12,"#4a3426")+[38,46,54].map(x=>L(x,56,x-8,76,"#4a3426",3)+L(x,48,x-10,30,"#4a3426",2.5)).join("")+L(16,42,8,28,"#4a3426",2.5)+L(22,40,26,26,"#4a3426",2.5)+B(18,48,2.5,"#fff"),
+butter:()=>P("M50 50C30 20 6 20 12 44C16 58 36 58 50 50Z","#ffb347","#c9762a",3)+P("M50 50C70 20 94 20 88 44C84 58 64 58 50 50Z","#ffb347","#c9762a",3)+P("M50 52C34 60 20 76 32 84C42 88 48 70 50 52Z","#ffd27a","#c9762a",3)+P("M50 52C66 60 80 76 68 84C58 88 52 70 50 52Z","#ffd27a","#c9762a",3)+RR(47,34,6,40,3,"#4a3426")+P("M48 34Q42 20 36 16M52 34Q58 20 64 16","none","#4a3426",2)+B(28,38,4,"#fff")+B(72,38,4,"#fff"),
+dfly:()=>E(30,40,22,7,"#d8f0ffcc","#7fb3e6",2,-12)+E(70,40,22,7,"#d8f0ffcc","#7fb3e6",2,12)+E(30,52,20,6,"#d8f0ffcc","#7fb3e6",2,10)+E(70,52,20,6,"#d8f0ffcc","#7fb3e6",2,-10)+RR(46,30,8,62,4,"#3fa6a0","#2a7a74",2)+B(50,28,8,"#3fa6a0","#2a7a74",2)+B(46,26,3.5,"#2a3a8a")+B(54,26,3.5,"#2a3a8a"),
+/* 척삭 */
+ascid:()=>P("M30 88C20 60 26 28 50 24C74 28 80 60 70 88Z","#f2a06a","#c9662a",3.5)+P("M42 26l-4-12h10ZM60 28l6-10 4 10Z","#f2a06a","#c9662a",2.5)+[[40,50],[60,60],[46,72]].map(([x,y])=>B(x,y,3,"#ffd0a8")).join("")+HL(40,38,6,8,.4),
+lancel:()=>P("M8 50C30 40 70 40 92 50C70 60 30 60 8 50Z","#f2ece0","#a8987a",3)+L(14,50,86,50,"#7fa6cc",3)+[30,40,50,60,70].map(x=>P(`M${x} 44l4 6-4 6`,"none","#c9b89a",1.8)).join(""),
+/* 어류·양서 */
+carp:()=>P("M14 50C30 26 66 26 80 50C66 74 30 74 14 50Z","#f2a640","#b8701a",3.5)+P("M80 50l14-14v28Z","#f2a640","#b8701a",3)+P("M40 34q10 16 0 32","none","#d88a2a",2)+eye(26,46,4)+P("M16 54q4 2 8 0","none","#8a5010",2)+L(18,56,10,64,"#b8701a",1.8),
+mack:()=>P("M10 50C30 32 68 32 82 50C68 68 30 68 10 50Z","#cfe0ea","#5a7a8a",3)+P("M14 48C30 36 66 36 80 48","#5a8ab0","none")+[30,40,50,60].map(x=>P(`M${x} 38q4 4 0 8`,"none","#2a4a6a",2)).join("")+P("M82 50l12-12v24Z","#5a8ab0","#3a5a7a",2.5)+eye(22,48,3.5),
+seah:()=>P("M52 16C70 16 72 36 58 42C50 48 64 58 60 70C56 84 40 90 40 78C40 70 50 72 48 78","none","#f2b640",10)+P("M52 16L34 22","none","#f2b640",7)+eye(54,24,3.5)+P("M66 46l10 4-8 6","#ffd27a","#c98a1a",2),
+frog:()=>E(50,62,32,22,"#7fd06a","#3f8f30",3.5)+B(34,38,10,"#7fd06a","#3f8f30",3)+B(66,38,10,"#7fd06a","#3f8f30",3)+eye(34,38,5)+eye(66,38,5)+P("M36 64q14 10 28 0","none","#2f6f22",3)+P("M20 78l-8 8h14M80 78l8 8H74","#7fd06a","#3f8f30",2.5),
+sala:()=>P("M14 56C20 44 40 44 52 48S78 50 92 40","none","#2a2a2a",14)+P("M14 56C20 44 40 44 52 48S78 50 92 40","none","#3a3a3a",10)+[[30,46],[48,50],[66,46],[80,42]].map(([x,y])=>B(x,y,3.5,"#ffd23f")).join("")+L(30,52,22,64,"#2a2a2a",4)+L(60,52,66,64,"#2a2a2a",4)+B(16,52,2.5,"#fff"),
+/* 파충·조류·포유 */
+lizard:()=>P("M10 54C24 44 46 46 62 50S86 58 94 74","none","#7fb966",12)+E(18,52,12,9,"#7fb966","#4f8a3a",2.5)+L(36,56,28,70,"#4f8a3a",4)+L(36,48,28,36,"#4f8a3a",4)+L(60,56,66,70,"#4f8a3a",4)+L(60,48,68,36,"#4f8a3a",4)+B(14,48,2.5,"#222")+[40,50,60].map(x=>B(x,50,2,"#a6d88a")).join(""),
+seaturt:()=>E(50,54,30,22,"#8fbf6a","#4f7a3a",3.5)+P("M30 46q20-12 40 0M30 62q20 12 40 0M50 32v44","none","#4f7a3a",2.5)+E(86,50,9,7,"#b6d89a","#4f7a3a",2.5)+P("M24 38L8 26M24 70L8 82M70 34l12-12M70 74l12 12","none","#b6d89a",7)+dot(89,48,1.8),
+snake:()=>P("M12 74C12 50 40 50 40 64S70 80 70 56S50 30 70 24","none","#9fc25a",12)+P("M12 74C12 50 40 50 40 64S70 80 70 56S50 30 70 24","none","#6f9a3a",3,'stroke-dasharray="3 7"')+E(74,22,9,7,"#9fc25a","#6f9a3a",2.5)+dot(76,20,1.8)+P("M82 24l8 2-6 4","none","#d9403a",2),
+sparrow:()=>E(46,56,28,20,"#c9a07a","#8a6040",3)+B(70,40,14,"#b88a60","#8a6040",3)+P("M82 40l10 3-10 4Z","#e0a030","#a87010",1.5)+P("M28 52C36 44 54 48 58 60C46 64 34 62 28 52Z","#8a6040")+P("M20 58L6 50l4 14Z","#8a6040")+eye(72,38,3.2)+E(50,64,14,8,"#f0e0c8"),
+penguin:()=>E(50,56,26,34,"#2a3440")+E(50,62,17,26,"#fff")+B(50,28,16,"#2a3440")+P("M46 34l4 6 4-6Z","#f2a640")+eye(44,26,3)+eye(56,26,3)+P("M26 52l-8 16M74 52l8 16","none","#2a3440",6)+E(42,90,6,3,"#f2a640")+E(58,90,6,3,"#f2a640"),
+duck:()=>E(46,62,32,18,"#fff","#c9c0b0",3)+B(72,38,13,"#3f9a5a","#2a6a3a",2.5)+P("M82 40l12 2-12 6Z","#f2b640","#c98a1a",1.5)+eye(74,36,3)+P("M24 58C34 50 52 52 56 62C44 68 30 66 24 58Z","#d8d0c0")+L(66,48,64,52,"#fff",4),
+rabbit:()=>E(36,22,6,18,"#f2ece4","#b8a898",2.5,-12)+E(54,22,6,18,"#f2ece4","#b8a898",2.5,10)+E(36,22,2.5,12,"#f6c6cc",null,0,-12)+E(54,22,2.5,12,"#f6c6cc",null,0,10)+E(50,66,30,22,"#f2ece4","#b8a898",3)+B(46,46,16,"#f2ece4","#b8a898",3)+B(80,64,7,"#fff","#b8a898",2)+eye(40,44,3)+eye(52,44,3)+B(46,52,2.5,"#e88a9a"),
+deer:()=>P("M44 22l-8-12M44 22l-14-4M58 22l8-12M58 22l14-4","none","#8a6040",3)+E(50,66,30,16,"#c98a50","#8a5a30",3)+B(51,34,13,"#c98a50","#8a5a30",3)+L(28,78,26,94,"#8a5a30",4)+L(40,80,40,94,"#8a5a30",4)+L(62,80,62,94,"#8a5a30",4)+L(74,78,76,94,"#8a5a30",4)+[[36,62],[50,58],[64,62]].map(([x,y])=>B(x,y,2.5,"#f6e6cc")).join("")+eye(46,32,2.8)+eye(57,32,2.8)+B(51,41,2.5,"#3a2a1a"),
+whale:()=>P("M8 56C10 36 46 30 70 40C82 44 86 54 84 58L96 48L94 70L82 62C70 74 20 76 8 56Z","#5a8ac0","#355a8a",3)+P("M12 60C30 70 60 70 80 62","#c8dcef","none")+eye(24,52,3)+P("M30 30q-4-10 2-14M30 30q4-10 10-12","none","#8ab4e8",3),
+mole:()=>E(50,60,32,22,"#5a4a4a","#2f2424",3)+P("M80 58l12-2-10 8Z","#f2a6b0","#c86a7a",2)+B(74,52,1.8,"#111")+[22,32].map(x=>P(`M${x} 76l-6 10h14Z`,"#f2c6b0","#c87a6a",2)).join("")+P("M70 76l-4 10h12Z","#f2c6b0","#c87a6a",2)+HL(40,48,12,4,.25),
+/* 랜드마크 */
+lm_soil:()=>P("M6 90Q50 44 94 90Z","#7a5a3a","#4a3420",3)+[[30,78],[50,66],[68,80],[42,84]].map(([x,y])=>B(x,y,3,"#a8845a")).join("")+G(50,60,.36,ART.earthw())+[20,50,80].map(x=>P(`M${x} ${x===50?44:62}l-4-12M${x} ${x===50?44:62}l5-10`,"none","#5fbf5a",3)).join(""),
+lm_hill:()=>P("M14 90Q50 20 86 90Z","#c9a06a","#8a6a3f",3)+P("M44 42h12l-2 10h-8Z","#4a3426")+[[30,80],[66,74],[40,66],[60,56]].map(([x,y])=>G(x,y,.16,ART.ant())).join("")
+});
+Object.assign(TXA,{tBil:"planar",tAnn:"earthw",tMoll:"snail",tArth:"ant",tChord:"lancel",tVert:"vert",tFish:"carp",tAmph:"frog",tAmn:"amnio",tRept:"lizard",tBird:"sparrow",tMamm:"rabbit"});
+const _ac={};
+const art=(t,cls="")=>{const k=TXA[t]||t;return _ac[k+cls]||(_ac[k+cls]=`<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true">${ART[k]?ART[k]():""}</svg>`)};
+const genArt=g=>art("g_"+g);
+
+/* ── 데이터 ── */
+const I={
+ proto:{n:"원시세포",k:"cell"},prok:{n:"원핵세포",k:"cell"},eeuk:{n:"초기 진핵세포",k:"cell"},euk:{n:"진핵세포",k:"cell"},
+ epi:{n:"상피세포",k:"cell"},epit:{n:"상피 조직",k:"cell"},neu:{n:"신경세포",k:"cell"},neut:{n:"신경 조직",k:"cell"},
+ nuc:{n:"핵막",k:"trait"},flag:{n:"편모",k:"trait"},cilia:{n:"섬모",k:"trait"},adh:{n:"접착 단백질",k:"trait"},filt:{n:"수류·여과 구조",k:"trait"},
+ tdust:{n:"형질의 가루",k:"tdust"},anaer:{n:"무산소 호흡",k:"trait"},chemo:{n:"화학합성",k:"trait"},photo:{n:"광합성",k:"trait"},resp:{n:"산소 호흡",k:"trait"},cnid:{n:"자포",k:"trait"},
+ d1:{n:"생명의 가루",k:"dust"},d2:{n:"생명의 결정",k:"dust"},d3:{n:"생명의 정수",k:"dust"},d4:{n:"생명의 핵",k:"dust"},
+ tAnaer:{n:"혐기성 세균",k:"taxon"},tChemo:{n:"화학합성 세균",k:"taxon"},tCyano:{n:"남세균",k:"taxon"},tAero:{n:"호기성 세균",k:"taxon"},tAlgae:{n:"광합성 진핵생물",k:"taxon"},
+ tCil:{n:"섬모충류",k:"taxon"},tAnim:{n:"동물 계통",k:"taxon"},tMulti:{n:"다세포 동물",k:"taxon"},tSponge:{n:"해면동물",k:"taxon"},
+ tTis:{n:"조직을 가진 동물",k:"taxon"},tNet:{n:"신경망을 가진 몸체",k:"taxon"},tCnid:{n:"자포동물",k:"taxon"},
+ mus:{n:"근육세포",k:"cell"},must:{n:"근육 조직",k:"cell"},bone:{n:"뼈세포",k:"cell"},bonet:{n:"뼈 조직",k:"cell"},gang:{n:"신경절",k:"cell"},brain:{n:"뇌",k:"cell"},
+ seg:{n:"체절",k:"trait"},mant:{n:"외투막",k:"trait"},exo:{n:"외골격",k:"trait"},noto:{n:"척삭",k:"trait"},limb:{n:"네 다리",k:"trait"},amn:{n:"양막",k:"trait"},scale:{n:"단단한 비늘",k:"trait"},feath:{n:"깃털",k:"trait"},fur:{n:"털·젖샘",k:"trait"},
+ tBil:{n:"좌우대칭동물",k:"taxon"},tAnn:{n:"환형동물",k:"taxon"},tMoll:{n:"연체동물",k:"taxon"},tArth:{n:"절지동물",k:"taxon"},tChord:{n:"척삭동물",k:"taxon"},tVert:{n:"척추동물",k:"taxon"},
+ tFish:{n:"어류",k:"taxon"},tAmph:{n:"양서류",k:"taxon"},tAmn:{n:"양막류",k:"taxon"},tRept:{n:"파충류",k:"taxon"},tBird:{n:"조류",k:"taxon"},tMamm:{n:"포유류",k:"taxon"}
+};
+/* 최종 생물: 계통 + 생명의 가루 */
+const SP={
+ tAnaer:[["sred","황산염 환원 세균","분해자",["pond","land"]],["denit","탈질 세균","분해자",["land"]]],
+ tChemo:[["sulf","황세균","생산자",["pond","sea"]],["nitr","질화세균","생산자",["land"]]],
+ tCyano:[["anab","아나베나","생산자",["pond"]],["spir","스피룰리나","생산자",["pond"]]],
+ tAero:[["bacil","고초균","분해자",["land"]],["pseu","슈도모나스","분해자",["pond","land"]]],
+ tAlgae:[["chlo","클로렐라","생산자",["pond"]],["spiro","해캄","생산자",["pond"]]],
+ tCil:[["para","짚신벌레","소비자",["pond"]],["stent","나팔벌레","소비자",["pond"]],["vort","종벌레","소비자",["pond"]]],
+ tSponge:[["bath","목욕해면","소비자",["sea"]],["glass","유리해면","소비자",["sea"]]],
+ tCnid:[["jelly","해파리","소비자",["sea"]],["anem","말미잘","소비자",["sea"]],["coral","산호","소비자",["sea"]],["hydra","히드라","소비자",["pond"]]],
+ tBil:[["planar","플라나리아","소비자",["pond"]]],
+ tAnn:[["earthw","지렁이","분해자",["land"]],["ragw","갯지렁이","분해자",["sea"]],["leech","거머리","소비자",["pond"]]],
+ tMoll:[["snail","달팽이","소비자",["land","grass"]],["clam","조개","소비자",["sea"]],["octo","문어","소비자",["sea"]]],
+ tArth:[["daphnia","물벼룩","소비자",["pond"]],["crab","꽃게","소비자",["sea"]],["ant","개미","소비자",["land","grass"]],["butter","나비","소비자",["grass"]],["dfly","잠자리","소비자",["pond","grass"]]],
+ tChord:[["ascid","멍게","소비자",["sea"]],["lancel","창고기","소비자",["sea"]]],
+ tFish:[["carp","잉어","소비자",["pond"]],["mack","고등어","소비자",["sea"]],["seah","해마","소비자",["sea"]]],
+ tAmph:[["frog","개구리","소비자",["pond","grass"]],["sala","도롱뇽","소비자",["pond"]]],
+ tRept:[["lizard","도마뱀","소비자",["land","grass"]],["seaturt","바다거북","소비자",["sea"]],["snake","뱀","소비자",["grass"]]],
+ tBird:[["sparrow","참새","소비자",["grass"]],["duck","청둥오리","소비자",["pond"]],["penguin","펭귄","소비자",["sea"]]],
+ tMamm:[["rabbit","토끼","소비자",["grass"]],["deer","사슴","소비자",["grass"]],["mole","두더지","소비자",["land"]],["whale","고래","소비자",["sea"]]]
+};
+const HAB={},TXOF={};
+for(const [tx,list] of Object.entries(SP))for(const [k,n,r,h] of list){I[k]={n,k:"sp",r};HAB[k]=h;TXOF[k]=tx}
+const REPRO=t=>{const x=TXOF[t];return ["tSponge","tCnid"].includes(x)?"출아":x==="tBil"?"분열":x==="tMamm"?"새끼 낳기":["tAnn","tMoll","tArth","tChord","tFish","tAmph","tRept","tBird"].includes(x)?"알 낳기":"분열"};
+const MERGE={anaer:"resp",chemo:"photo",proto:"prok",epi:"epit",neu:"neut",mus:"must",bone:"bonet",neut:"gang",gang:"brain",d1:"d2",d2:"d3",d3:"d4"};
+const BRANCH={};
+const REC=[["prok","anaer","tAnaer"],["prok","chemo","tChemo"],["prok","photo","tCyano"],["prok","resp","tAero"],["prok","tAero","eeuk"],["eeuk","nuc","euk"],
+ ["euk","tCyano","tAlgae"],["euk","cilia","tCil"],["euk","flag","tAnim"],["tAnim","adh","tMulti"],["tMulti","filt","tSponge"],
+ ["tMulti","epit","tTis"],["tTis","neut","tNet"],["tNet","cnid","tCnid"],
+ ["tNet","must","tBil"],["tBil","seg","tAnn"],["tBil","mant","tMoll"],["tBil","exo","tArth"],["tBil","noto","tChord"],["tChord","brain","tVert"],["tVert","bonet","tFish"],
+ ["tFish","limb","tAmph"],["tAmph","amn","tAmn"],["tAmn","scale","tRept"],["tRept","feath","tBird"],["tAmn","fur","tMamm"]];
+const key=(a,b)=>[a,b].sort().join("|");
+const WHY0={"tCnid|must":"좌우대칭동물은 자포동물에서 나오지 않았어요. 자포동물과 형제 관계라서 신경망을 가진 몸체에 근육 조직을 넣어요.","tAnn|exo":"절지동물은 환형동물에서 나온 게 아니에요. 좌우대칭동물에 바로 외골격을 넣어요.","tChord|bonet":"척추동물이 되려면 먼저 뇌가 발달해야 해요. 척삭동물에 뇌를 넣어요.","tFish|amn":"양막은 네 다리로 땅에 올라온 양서류에 넣어요.","tRept|fur":"포유류는 파충류에서 나온 게 아니에요. 양막류에 털·젖샘을 넣어요.","tAmn|feath":"깃털은 파충류에 넣어요. 새는 공룡(파충류)의 후손이에요.","tAmph|scale":"비늘은 양막류에 넣어요.","tNet|brain":"뇌는 척삭동물에 넣어요.","euk|cnid":"자포는 신경망을 가진 몸체에 넣어요.","prok|nuc":"핵막은 미토콘드리아를 얻은 초기 진핵세포에 넣어요.",
+ "tMulti|neut":"신경은 먼저 상피 조직으로 진짜 조직을 가진 동물이 된 다음에 넣어요.","prok|tCyano":"원핵세포가 삼킨 건 호기성 세균이에요. 남세균은 진핵세포가 삼켜요.","proto|d1":"원시세포는 아직 막뿐이에요. 합쳐서 원핵세포로 키워요.","prok|d1":"가루는 계통에 뿌려 실제 생물을 찾을 때 써요. 원핵세포에는 광합성이나 산소 호흡을 넣어요.","proto|photo":"원시세포는 아직 막뿐이에요. 먼저 합쳐서 원핵세포로 키워요.","proto|resp":"원시세포는 아직 막뿐이에요. 먼저 합쳐서 원핵세포로 키워요.","photo|photo":"광합성은 대사 사다리의 끝이에요. 원핵세포에 넣어 남세균을 만들어요.","resp|resp":"산소 호흡은 대사 사다리의 끝이에요. 원핵세포에 넣어 호기성 세균을 만들어요.","proto|anaer":"원시세포는 아직 막뿐이에요. 먼저 합쳐서 원핵세포로 키워요.","proto|chemo":"원시세포는 아직 막뿐이에요. 먼저 합쳐서 원핵세포로 키워요.","euk|photo":"진핵세포는 광합성 형질이 아니라, 광합성하는 남세균을 통째로 삼켜서 엽록체를 얻었어요.","euk|resp":"진핵세포는 이미 미토콘드리아로 산소 호흡을 해요."};
+const WHY={};for(const [k,v] of Object.entries(WHY0)){const [a,b]=k.split("|");WHY[key(a,b)]=v}
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)};
+const HABS={pond:{n:"연못",lv:1},land:{n:"땅",lv:2},sea:{n:"바다",lv:3},grass:{n:"풀밭",lv:4}},LVP=[0,0,40,110,220];
+const N=6,R=7,$=id=>document.getElementById(id);
+
+/* 발생기 */
+const GDESC={prim:"원시세포가 나와요 (강화하면 원핵세포도)",spring:"생명의 가루와 형질의 가루가 나와요 (강화하면 생명의 결정도)",cata:"무산소 호흡이 나와요. 2개 합치면 산소 호흡 (강화하면 산소 호흡도)",ana:"화학합성이 나와요. 2개 합치면 광합성 (강화하면 광합성도)",anim:"상피세포·신경세포가 나와요. 진화할수록 근육세포·뼈세포도 나와요 (강화하면 조직이 바로 나오기도 해요)"};
+const GEN={
+ prim:{n:"원시 생명 발생기",spawn:lv=>{const r=Math.random();return found.has("prok")&&r<(lv>=3?.7:lv===2?.35:0)?"prok":"proto"}},
+ spring:{n:"생명의 샘",spawn:lv=>{const r=Math.random();if(!traitPool().length||r<.4)return lv>=2&&Math.random()<.3?"d2":"d1";return "tdust"}},
+ cata:{n:"이화 대사 발생기",spawn:lv=>lv>=2&&Math.random()<.3?"resp":"anaer"},
+ ana:{n:"동화 대사 발생기",spawn:lv=>lv>=2&&Math.random()<.3?"photo":"chemo"},
+ anim:{n:"동물세포 발생기",spawn:lv=>{const p=["epi","neu"].concat(found.has("tNet")?["mus","mus"]:[]).concat(found.has("tChord")?["bone","bone"]:[]),t=p[Math.random()*p.length|0];return lv>=2&&Math.random()<(lv>=3?.45:.25)?MERGE[t]:t}}
+};
+
+/* ── 상태 ── */
+let grid=Array(N*R).fill(null),found=new Set(["proto"]),eco={},pts=0,en=25,EMAX=25,missions=[],lastNew=-1,fresh=new Set(),ev=null,nextEv=Date.now()+40000;
+grid[36]={g:"prim",lv:1};grid[37]={g:"spring",lv:1};grid[38]={g:"cata",lv:1};grid[39]={g:"ana",lv:1};grid[15]={t:"proto"};grid[22]={t:"proto"};
+
+const lvOf=p=>p>=LVP[4]?4:p>=LVP[3]?3:p>=LVP[2]?2:1;
+const openH=h=>lvOf(pts)>=HABS[h].lv;const canLive=t=>HAB[t].some(openH);
+const SPS=Object.keys(I).filter(k=>I[k].k==="sp");
+const roleN=r=>SPS.filter(o=>I[o].r===r).reduce((s,o)=>s+Object.values(eco).reduce((a,h)=>a+(h[o]||0),0),0);
+const reachable=t=>["tAnaer","tChemo","tCyano","tAero"].includes(TXOF[t])||found.has(TXOF[t]);
+
+function toast(t,good){const e=$("toast");e.textContent=t;e.className="toast on"+(good?" good":"");clearTimeout(toast.t);toast.t=setTimeout(()=>e.className="toast",2400)}
+function discover(t){if(!found.has(t)){found.add(t);bumpMP(t,1);if(I[t].k==="sp"){cardQ.push({t});setTimeout(nextCard,450)}else toast(`새 발견! ${I[t].n}`,true);
+  const mk=missions.findIndex(m=>m.mk===t);if(mk>=0){const m=missions[mk],b=lvOf(pts);missions.splice(mk,1);mdone++;pts+=m.p;en=Math.min(EMAX,en+6);const i=near(17);if(i>=0)grid[i]={t:"d2"};
+    setTimeout(()=>toast(`미션 완료! ${jo(I[t].n,"을","를")} 처음 만들었어요 +${m.p}점 + 생명의 결정`,true),1300);fillMissions();lvUp(b)}
+  if(t==="tAnim"){const i=near(38);if(i>=0){grid[i]={g:"anim",lv:1};lastNew=i;setTimeout(()=>toast("동물세포 발생기가 생겼어요!",true),1500)}}
+  return true}return false}
+function near(ci){const r0=ci/N|0,c0=ci%N;let best=-1,bd=99;grid.forEach((c,i)=>{if(!c){const d=Math.abs((i/N|0)-r0)+Math.abs(i%N-c0);if(d<bd){bd=d;best=i}}});return best}
+
+/* ── 그리기 ── */
+const POPN=["","","무리","큰 무리","군락",""];
+const LMK={anab:"strom",spir:"strom",chlo:"bloom",spiro:"bloom",coral:"reef",glass:"sreef",sred:"mat",denit:"mat",sulf:"mat",nitr:"mat",bacil:"mat",pseu:"mat",earthw:"soil",ant:"hill"};
+const LMI={strom:{n:"스트로마톨라이트",good:1,f:"남세균 무리가 진흙을 붙잡으며 층층이 쌓아 올린 암석이에요. 35억 년 전 화석도 남아 있어서, 지구에 산소를 채운 생물의 흔적으로 꼽혀요."},
+ bloom:{n:"녹조",good:0,f:"조류가 지나치게 불어나 물을 뒤덮은 상태예요. 물속 빛과 산소가 부족해져 다른 생물이 살기 어려워져요. 조류를 먹는 생물이 늘어나면 다시 균형을 찾아요."},
+ reef:{n:"산호초",good:1,f:"산호가 수천 년에 걸쳐 쌓은 석회 지형이에요. 바다 면적의 1%도 안 되지만 바다 생물의 약 4분의 1이 기대어 살아요."},
+ sreef:{n:"해면 초",good:1,f:"유리해면의 유리질 골격이 쌓여 만든 깊은 바다의 암초예요. 물고기와 새우의 은신처가 돼요."},
+ mat:{n:"미생물 매트",good:1,f:"여러 세균이 층층이 겹쳐 깔린 얇은 막이에요. 층마다 하는 일이 달라서 물질을 차례로 분해하고 순환시켜요."},
+ soil:{n:"부엽토 밭",good:1,f:"지렁이가 수없이 흙을 먹고 내보내며 만든 기름진 흙이에요. 공기와 물이 잘 통해 식물 뿌리가 잘 자라요."},
+ hill:{n:"개미 언덕",good:1,f:"개미 수십만 마리가 흙을 날라 쌓은 둔덕이에요. 땅속에 방과 통로가 거미줄처럼 이어져 있어요."},
+ big:{n:"대군락",good:1,f:"같은 종이 아주 많이 모여 사는 큰 개체군이에요."}};
+const lmOf=t=>LMK[t]||"big";
+const popNm=(t,p)=>p===5?LMI[lmOf(t)].n:POPN[p];
+const TXROLE={tAnaer:"산소 없이 호흡하며 죽은 것을 분해해요",tChemo:"빛 없이 화학 물질로 양분을 만들어요",tCyano:"광합성으로 양분과 산소를 만들어요",tAero:"산소로 호흡하며 죽은 것을 분해해요",tAlgae:"광합성으로 양분을 만들어요",tCil:"섬모로 헤엄치며 세균과 조류를 먹어요",tSponge:"몸으로 물을 걸러 먹이를 먹어요",tCnid:"촉수의 자포로 먹이를 잡아요",tBil:"머리와 꼬리, 왼쪽과 오른쪽이 있는 몸으로 앞으로 기어가요",tAnn:"마디가 반복된 몸을 늘였다 줄이며 움직여요",tMoll:"부드러운 몸을 외투막이 감싸고, 많은 종이 껍데기를 만들어요",tArth:"단단한 외골격과 마디 있는 다리를 가졌어요",tChord:"몸을 따라 척삭이라는 지지 막대가 있어요",tFish:"아가미로 숨 쉬고 지느러미로 헤엄쳐요",tAmph:"어릴 땐 물에서 아가미로, 커서는 땅에서 폐와 피부로 숨 쉬어요",tRept:"단단한 비늘과 껍데기 있는 알로 마른 땅에서도 살아요",tBird:"깃털과 날개를 가졌고 체온을 일정하게 유지해요",tMamm:"털이 있고 새끼에게 젖을 먹여요"};
+const SPF={sred:"산소 없는 진흙에서 황산염으로 호흡해요. 썩은 달걀 냄새(황화수소)를 만드는 주인공이에요.",
+ denit:"흙 속 질산염을 질소 기체로 바꿔 공기로 돌려보내요. 질소 순환의 마지막 단계를 맡아요.",
+ sulf:"황화수소 같은 황 화합물에서 에너지를 얻어 양분을 만들어요. 깊은 바다 열수구 생태계를 받치는 생물이에요.",
+ nitr:"암모니아를 질산염으로 바꾸면서 에너지를 얻어요. 식물이 쓰기 좋은 질소를 만들어 줘요.",
+ anab:"구슬처럼 이어진 남세균이에요. 가운데 크고 둥근 세포(이형세포)에서 공기 중 질소를 붙잡아 써요.",
+ spir:"나선 모양으로 꼬인 남세균이에요. 단백질이 많아 건강식품으로도 먹어요.",
+ bacil:"흙과 마른 풀에 사는 세균이에요. 청국장을 띄우는 균도 이 무리예요. 환경이 나빠지면 단단한 포자로 버텨요.",
+ pseu:"흙과 물 어디에나 사는 세균이에요. 한 가닥 편모로 헤엄치며 여러 물질을 분해해요.",
+ chlo:"공 모양의 작은 녹조류예요. 컵 모양 엽록체 하나로 광합성해요.",
+ spiro:"실처럼 길게 이어진 녹조류예요. 세포 속 엽록체가 나선 모양으로 감겨 있어요.",
+ para:"온몸의 섬모를 노처럼 저어 헤엄치는 원생생물이에요. 입 쪽 홈으로 세균을 먹어요.",
+ stent:"나팔 모양의 섬모충이에요. 몸을 길게 늘였다가 공처럼 움츠릴 수 있어요.",
+ vort:"종 모양의 섬모충이에요. 용수철 같은 자루가 있어서 놀라면 순식간에 움츠려요.",
+ bath:"부드러운 골격을 가진 해면이에요. 옛날에는 정말 목욕 스펀지로 썼어요. 몸의 작은 구멍으로 물을 걸러 먹이를 얻어요.",
+ glass:"유리 성분(규산)으로 그물 같은 골격을 만드는 깊은 바다 해면이에요.",
+ jelly:"우산 모양 몸으로 떠다니는 자포동물이에요. 촉수의 자포로 먹이를 쏘아 잡아요.",
+ anem:"바위에 붙어 사는 자포동물이에요. 꽃처럼 보이지만 촉수로 먹이를 잡는 동물이에요.",
+ coral:"작은 폴립이 모여 사는 자포동물이에요. 몸속 조류와 공생하며 단단한 석회 골격을 쌓아요.",
+ hydra:"민물에 사는 작은 자포동물이에요. 몸이 잘려도 다시 자라는 재생력으로 유명해요.",
+ planar:"개울 돌 밑에 사는 납작한 벌레예요. 머리 쪽에 눈점과 신경절이 모여 있어서 빛을 피해 기어가요.",
+ earthw:"흙을 먹고 지나가며 흙을 부드럽게 갈아엎어요. 지렁이 똥은 식물에게 좋은 거름이 돼요.",
+ ragw:"갯벌 진흙에 사는 환형동물이에요. 마디마다 있는 작은 다리(측각)로 기어 다녀요.",
+ leech:"몸 앞뒤의 빨판으로 달라붙어요. 피를 빨 때 피가 굳지 않게 하는 물질을 내놓아요.",
+ snail:"껍데기를 지고 다니는 연체동물이에요. 배발에서 점액을 내 미끄러지듯 기어가요.",
+ clam:"두 장의 껍데기 사이로 물을 빨아들여 먹이를 걸러 먹어요. 갯벌 모래 속에 숨어 살아요.",
+ octo:"껍데기가 퇴화한 연체동물이에요. 무척추동물 중 손꼽히게 똑똑해서 병뚜껑도 열 수 있어요.",
+ daphnia:"몸이 투명해서 심장이 뛰는 모습까지 보이는 작은 갑각류예요. 녹조류를 먹어 물을 맑게 해요.",
+ crab:"단단한 외골격과 집게다리를 가진 갑각류예요. 몸이 자랄 때마다 껍데기를 벗어요(탈피).",
+ ant:"여왕개미와 일개미가 일을 나누어 함께 사는 곤충이에요. 냄새(페로몬)로 길을 알려 줘요.",
+ butter:"애벌레 → 번데기 → 어른벌레로 모습이 완전히 바뀌는 곤충이에요. 꽃가루를 옮겨 줘요.",
+ dfly:"애벌레(학배기) 시절을 물속에서 보내고, 어른이 되면 하늘을 나는 사냥꾼이 돼요.",
+ ascid:"어른은 바위에 붙어 물을 걸러 먹지만, 올챙이 모양 애벌레 때는 척삭이 있어요. 그래서 우리와 같은 척삭동물이에요.",
+ lancel:"평생 척삭을 가진 작은 바다 동물이에요. 척추동물 조상의 모습을 짐작하게 해 줘요.",
+ carp:"민물에 사는 물고기예요. 입가의 수염으로 바닥의 먹이를 더듬어 찾아요.",
+ mack:"등의 푸른 물결무늬가 특징인 바다 물고기예요. 큰 무리를 지어 빠르게 헤엄쳐요.",
+ seah:"말 머리 모양의 물고기예요. 수컷이 배 주머니에 알을 품어 새끼를 낳아요.",
+ frog:"올챙이 때는 아가미로, 어른이 되면 폐와 피부로 숨 쉬어요. 이 변화를 변태라고 해요.",
+ sala:"꼬리가 있는 양서류예요. 깨끗한 계곡물에 살아서 물이 맑은지 알려 주는 생물이에요.",
+ lizard:"비늘 덮인 피부로 몸이 마르지 않아요. 위험하면 꼬리를 끊고 도망가요.",
+ seaturt:"바다에서 살지만 알은 모래사장에 올라와 낳아요. 모래 온도가 새끼의 암수를 정해요.",
+ snake:"다리가 없는 파충류예요. 혀로 냄새 알갱이를 모아 입천장의 감각 기관으로 맡아요.",
+ sparrow:"사람 사는 곳 가까이에 사는 작은 새예요. 씨앗과 곤충을 먹어요.",
+ duck:"물갈퀴로 헤엄치는 새예요. 깃털에 기름을 발라 물이 스며들지 않아요.",
+ penguin:"날지 못하지만 날개를 지느러미처럼 써서 물속을 날 듯 헤엄쳐요.",
+ rabbit:"풀을 먹는 포유류예요. 큰 귀로 소리를 잘 듣고 열도 식혀요.",
+ deer:"되새김질하며 풀을 먹는 포유류예요. 수컷의 뿔은 해마다 빠지고 새로 자라요.",
+ mole:"땅속에 굴을 파며 사는 포유류예요. 삽 같은 앞발로 흙을 헤치고 지렁이를 잡아먹어요.",
+ whale:"바다에 살지만 폐로 숨 쉬고 새끼에게 젖을 먹이는 포유류예요. 머리 위 숨구멍으로 숨을 내뿜어요."};
+
+const SPT={
+ sred:["약 3㎛ (머리카락 굵기의 약 1/25)","살짝 휘어진 막대 모양","죽은 생물의 유기물을 분해해요","산소에 닿으면 오히려 살기 힘든 세균이에요. 땅속 쇠 파이프를 녹슬게 하는 범인이기도 해요"],
+ denit:["약 1~3㎛","짧은 막대 모양","흙 속 유기물을 분해해요","산소가 모자라면 질산염으로 호흡해요. 그 결과 질소 기체가 공기로 돌아가요"],
+ sulf:["세포 하나는 작지만, 실처럼 이어져 맨눈에 보이는 종도 있어요","막대 모양, 또는 길게 이어진 실 모양","황화수소를 산화한 에너지로 이산화 탄소를 양분으로 바꿔요","햇빛이 전혀 없는 깊은 바다에서도 생산자 역할을 해요"],
+ nitr:["약 1~2㎛","짧은 막대 모양","암모니아를 산화한 에너지로 양분을 만들어요","산소가 꼭 필요해요. 어항 여과기 속에서 물고기 배설물을 정리해 주는 것도 이 세균이에요"],
+ anab:["세포 하나 약 5~10㎛, 사슬로 길게 이어져요","구슬 목걸이 모양","광합성으로 양분을 만들고 산소를 내놓아요","중간중간 있는 이형세포에서 공기 중 질소를 붙잡아 비료처럼 만들어요"],
+ spir:["실 길이 약 0.3~0.5㎜","용수철처럼 꼬인 실 모양","광합성으로 양분을 만들어요","소금기 많고 알칼리성인 호수에서도 잘 자라요. 플라밍고의 먹이가 되기도 해요"],
+ bacil:["약 2~3㎛","곧은 막대 모양","흙과 마른 풀의 유기물을 분해해요","끓는 물에서도 버티는 단단한 내생포자를 만들어 오래 살아남아요"],
+ pseu:["약 1~3㎛","막대 모양, 한쪽 끝에 편모","거의 모든 유기물을 분해할 수 있어요","기름처럼 분해하기 어려운 물질까지 먹어 치워 환경 정화에 쓰여요"],
+ chlo:["약 2~10㎛","작은 공 모양","광합성으로 양분을 만들어요","엽록체 하나로 매우 빨리 불어나서 우주 식량 연구에도 쓰였어요"],
+ spiro:["실 굵기 약 0.01~0.1㎜, 길이는 몇 ㎝까지","가는 초록 실 모양","광합성으로 양분을 만들어요","옆 실과 다리를 놓아 유전 물질을 주고받는 접합을 해요"],
+ para:["약 0.2~0.3㎜","신발 바닥 모양","세균과 효모를 입 쪽 홈으로 삼켜 먹어요","핵이 큰 핵과 작은 핵 두 종류예요. 수축포로 몸에 들어온 물을 퍼내요"],
+ stent:["늘이면 1~2㎜, 맨눈으로 보일 만큼 큰 단세포","나팔 모양","입 둘레 섬모로 소용돌이를 만들어 먹이를 빨아들여요","큰 핵이 염주처럼 길게 이어져 있어요"],
+ vort:["종 부분 약 0.05~0.15㎜","거꾸로 된 종에 긴 자루","섬모로 물살을 일으켜 세균을 먹어요","자루 속 수축 섬유로 순식간에 용수철처럼 움츠려요"],
+ bath:["수십 ㎝","구멍이 숭숭 뚫린 덩어리","물을 걸러 작은 먹이 알갱이를 먹어요","신경도 근육도 없는 단순한 동물이에요. 깃세포가 편모로 물을 끌어들여요"],
+ glass:["수십 ㎝","유리 그물로 짠 바구니 모양","물을 걸러 먹이를 먹어요","유리 골편이 광섬유처럼 빛을 전달해요. 안에 새우 한 쌍이 갇혀 사는 종도 있어요"],
+ jelly:["몇 ㎝에서 1m가 넘는 종까지","투명한 우산 모양","촉수의 자포로 작은 동물을 쏘아 잡아요","몸의 95% 이상이 물이에요. 뇌 없이 그물 같은 신경망으로 움직여요"],
+ anem:["몇 ㎝~수십 ㎝","꽃처럼 펼친 촉수","촉수의 자포로 지나가는 먹이를 잡아요","흰동가리는 말미잘 점액 덕분에 쏘이지 않고 촉수 사이에 숨어 살아요"],
+ coral:["폴립 하나 몇 ㎜","작은 말미잘 같은 폴립이 무리 지은 모양","촉수로 먹이를 잡고, 몸속 조류에게서 양분도 받아요","몸속 조류(갈충조)가 떠나면 하얗게 변하는 백화 현상이 일어나요"],
+ hydra:["약 1㎝","가는 관 위에 촉수","촉수로 물벼룩 같은 작은 동물을 잡아요","몸이 잘려도 조각마다 새 몸이 자라요. 몸에서 싹이 나듯 새끼를 만들어요(출아)"],
+ planar:["약 1~2㎝","납작한 화살촉 모양","작은 동물이나 죽은 고기를 먹어요","몸을 여러 조각으로 잘라도 조각마다 머리와 꼬리가 다시 자라요"],
+ earthw:["약 10~20㎝","마디가 100개 넘게 이어진 긴 관","흙 속 썩은 잎과 유기물을 먹어요","폐가 없어서 촉촉한 피부로 숨 쉬어요. 비 온 뒤 땅 위로 나오는 이유예요"],
+ ragw:["약 5~20㎝","양옆에 작은 다리가 늘어선 긴 몸","진흙 속 유기물과 작은 동물을 먹어요","낚시 미끼로도 많이 쓰여요"],
+ leech:["약 2~5㎝","납작하고 늘어나는 몸","동물의 피나 작은 무척추동물을 먹어요","의학에서 상처 부위의 피를 빼는 데 실제로 쓰여요"],
+ snail:["껍데기 지름 약 1~4㎝","나선형 껍데기와 촉수 두 쌍","식물 잎을 치설로 갈아 먹어요","긴 촉수 끝에 눈이 있어요"],
+ clam:["약 3~5㎝","두 장의 껍데기","물속 플랑크톤을 걸러 먹어요","도끼 모양 발을 모래에 박아 몸을 끌어당겨 파고들어요"],
+ octo:["몸길이 수십 ㎝~수 m","둥근 머리와 빨판 달린 팔 8개","게와 조개를 잡아먹어요","피부 색과 무늬를 순식간에 바꿔 숨어요. 심장이 3개예요"],
+ daphnia:["약 1~3㎜","투명한 껍데기 속 작은 몸","녹조류와 세균을 걸러 먹어요","환경이 좋으면 수컷 없이도 새끼를 낳아 빠르게 불어나요"],
+ crab:["등딱지 폭 약 15~25㎝","넓은 등딱지와 집게다리","조개, 작은 물고기, 죽은 생물을 먹어요","마지막 다리가 노처럼 납작해서 헤엄도 잘 쳐요"],
+ ant:["약 2~10㎜","머리·가슴·배 세 부분, 다리 6개","씨앗, 작은 곤충, 단물을 먹어요","자기 몸무게의 수십 배를 들 수 있어요"],
+ butter:["날개 펴면 약 5~10㎝","비늘가루 덮인 날개 네 장","꽃꿀을 대롱 입으로 빨아 먹어요","발끝으로 맛을 봐요"],
+ dfly:["약 4~8㎝","가늘고 긴 배와 투명한 날개 네 장","날면서 모기 같은 작은 곤충을 잡아요","날개 네 장을 따로 움직여 제자리 비행과 뒤로 날기도 해요"],
+ ascid:["약 10~15㎝","울퉁불퉁한 주머니 모양","물을 빨아들여 플랑크톤을 걸러 먹어요","몸에 바나듐이라는 금속을 모으는 특이한 능력이 있어요"],
+ lancel:["약 5㎝","양 끝이 뾰족한 반투명 몸","모래에 몸을 묻고 머리만 내밀어 물을 걸러 먹어요","뼈도 뇌도 거의 없지만 척삭과 신경관이 있어요"],
+ carp:["약 30~60㎝","통통한 몸에 큰 비늘","바닥의 수초, 곤충 애벌레, 조개를 먹어요","오래 사는 종은 수십 년을 살아요"],
+ mack:["약 30~40㎝","방추형 몸, 푸른 등 무늬","작은 물고기와 동물성 플랑크톤을 먹어요","부레가 없어서 쉬지 않고 헤엄쳐야 해요"],
+ seah:["약 2~15㎝","말 머리, 말린 꼬리","작은 새우를 대롱 입으로 빨아들여요","꼬리로 해초를 감아 몸을 고정해요"],
+ frog:["약 5~10㎝","큰 눈과 긴 뒷다리","혀를 쭉 뻗어 곤충을 잡아요","피부로도 숨을 쉬어서 늘 촉촉해야 해요"],
+ sala:["약 10~15㎝","도마뱀 닮은 몸에 매끈한 피부","작은 곤충과 지렁이를 먹어요","잃은 다리를 다시 자라게 할 수 있어요"],
+ lizard:["약 10~20㎝","비늘 덮인 몸과 긴 꼬리","곤충과 거미를 먹어요","끊긴 꼬리가 다시 자라요"],
+ seaturt:["등딱지 약 1m","단단한 등딱지와 노 같은 앞다리","해조류, 해파리 등을 먹어요","태어난 해변을 기억해 수십 년 뒤 돌아와 알을 낳아요"],
+ snake:["약 50㎝~수 m","다리 없는 긴 몸","쥐, 개구리, 알을 통째로 삼켜요","턱을 크게 벌려 자기 머리보다 큰 먹이도 삼켜요"],
+ sparrow:["약 14㎝","갈색 줄무늬 몸과 짧은 부리","씨앗과 곤충을 먹어요","모래 목욕으로 깃털 속 벌레를 털어 내요"],
+ duck:["약 50~60㎝","넓적한 부리, 수컷은 초록 머리","수초, 씨앗, 작은 동물을 먹어요","물갈퀴 발은 차가운 물에서도 열을 덜 빼앗기게 되어 있어요"],
+ penguin:["종에 따라 약 40㎝~1.2m","검은 등과 흰 배","물고기와 크릴을 잡아먹어요","촘촘한 깃털과 두꺼운 지방으로 추위를 견뎌요"],
+ rabbit:["약 40~50㎝","긴 귀와 짧은 꼬리","풀과 나뭇잎을 먹어요","앞니가 평생 자라서 계속 갉아 닳게 해야 해요"],
+ deer:["어깨 높이 약 1m","날씬한 다리, 수컷은 가지 친 뿔","풀과 나뭇잎을 먹어요","위가 4칸이라 삼킨 풀을 다시 게워 씹어요"],
+ mole:["약 15㎝","원통형 몸과 넓은 앞발","지렁이와 곤충 애벌레를 먹어요","눈이 아주 작고, 코와 수염의 촉감으로 주변을 알아요"],
+ whale:["종에 따라 수 m~30m","유선형 몸과 가로로 누운 꼬리지느러미","크릴이나 물고기를 먹어요","대왕고래는 지금까지 지구에 살았던 동물 중 가장 커요"]};
+const SPTL=["크기","생김새","양분","특기"];
+let mdone=0,MP={},LMS={pond:[],land:[],sea:[],grass:[]},foundLM=new Set(),cardQ=[];
+const bumpMP=(t,p)=>{if(I[t]&&I[t].k==="sp")MP[t]=Math.max(MP[t]||0,p||1)};
+const pname=c=>c.pop>1?`${I[c.t].n}<br><small>${POPN[c.pop]}</small>`:I[c.t].n;
+const psize=c=>2**((c.pop||1)-1);
+function itemH(c,i){
+  if(c.g){const g=GEN[c.g];return `<div class="it gen" data-gen="${i}">${c.lv>1?`<span class="lv">Lv${c.lv}</span>`:""}<span class="pic">${genArt(c.g)}</span><span class="nm">${g.n}</span></div>`}
+  const k=I[c.t].k,rd=k==="sp"&&(!c.cd||c.cd<=Date.now());
+  return `<div class="it k-${k}${k==="sp"&&c.pop>1?" p"+c.pop:""}${rd?" ready":""}${i===lastNew?" new":""}" data-i="${i}"><span class="pic">${picH(c)}</span><span class="nm">${k==="sp"&&c.pop>1?(c.pop===5?popNm(c.t,5):`${I[c.t].n} ${POPN[c.pop]}`):I[c.t].n}</span></div>`}
+function picH(c){if(I[c.t].k!=="sp"||!(c.pop>1))return art(c.t);if(c.pop===5&&lmOf(c.t)!=="big")return art("lm_"+lmOf(c.t));const n=Math.min(c.pop,3),pos=[[[28,30],[62,58]],[[24,26],[64,30],[44,64]],[[24,26],[64,30],[44,64]]][n-2];
+  return `<span class="stk">${pos.map(([x,y])=>`<span style="left:${x-22}%;top:${y-22}%">${art(c.t)}</span>`).join("")}</span>`}
+function render(){
+  $("board").innerHTML=grid.map((c,i)=>`<div class="cell" data-c="${i}">${c?itemH(c,i):""}</div>`).join("");lastNew=-1;
+  {const all=Object.values(eco).flatMap(h=>Object.entries(h));$("roles").textContent=`${new Set(all.map(x=>x[0])).size}종 · ${all.reduce((q,x)=>q+x[1],0)}마리`}
+  const lv=lvOf(pts);$("lvT").textContent="Lv"+lv;$("pts").textContent=pts;
+  $("lvB").style.width=(lv>=4?100:(pts-LVP[lv])/(LVP[lv+1]-LVP[lv])*100)+"%";
+  $("lvN").textContent=lv>=4?"이 프로토타입의 최고 레벨이에요":`Lv${lv+1}까지 ${LVP[lv+1]-pts}점 · Lv${lv+1}에 ${jo(Object.values(HABS).find(h=>h.lv===lv+1).n,"이","가")} 열려요`;
+  $("enT").textContent=`${en} / ${EMAX}`;$("enB").style.width=en/EMAX*100+"%";
+  syncHabs();sync3D();renderMissions();saveSoon();
+}
+
+/* ── 미션·이벤트 ── */
+const TXN=tx=>Object.values(eco).reduce((s,h)=>s+SP[tx].reduce((q,x)=>q+(h[x[0]]||0),0),0);
+const reachTx=tx=>["tAnaer","tChemo","tCyano","tAero"].includes(tx)||found.has(tx);
+const okTx=tx=>reachTx(tx)&&SP[tx].some(x=>canLive(x[0]));
+function pickMission(){
+  const cur=missions.map(m=>m.mk||m.t||m.tx);
+  const ok=t=>reachable(t)&&canLive(t)&&!cur.includes(t);
+  const txc=l=>l.filter(tx=>okTx(tx)&&!cur.includes(tx));
+  const opts=[];
+  if(mdone>=3&&!missions.some(m=>m.mk)){const fr=frontier().filter(t=>!cur.includes(t));if(fr.length){const t=fr[0];return {mk:t,why:I[t].k==="taxon"&&SP[t]?"새로운 생물 계통을 만들어요":"세포를 한 단계 진화시켜요",need:1,have:0,p:40}}}
+  if(TXN("tCyano")+TXN("tAlgae")+TXN("tChemo")===0)opts.push(["양분을 만드는 생물이 없어요",txc(["tCyano","tChemo","tAlgae"])]);
+  if(TXN("tAero")+TXN("tAnaer")===0)opts.push(["죽은 것을 분해할 세균이 없어요",txc(["tAero","tAnaer"])]);
+  if(found.has("tCil")&&TXN("tCil")===0)opts.push(["세균을 먹고 사는 생물이 없어요",txc(["tCil"])]);
+  if(found.has("tCnid")&&TXN("tCnid")===0)opts.push(["바다에 먹이를 사냥할 동물이 없어요",txc(["tCnid"])]);
+  for(const [why,c] of opts)if(c.length){const tx=c[Math.random()*c.length|0];return {tx,why,need:1,have:0,p:15}}
+  const r=Math.random(),newSp=SPS.filter(t=>ok(t)&&!found.has(t)),have=SPS.filter(t=>ok(t)&&found.has(t));
+  if(r<.35&&newSp.length){const t=newSp[Math.random()*newSp.length|0];return {t,why:"새로운 종을 찾아요",need:1,have:0,p:20}}
+  if(r<.7&&have.length){const t=have[Math.random()*have.length|0],pp=Math.random()<.5?2:3;return {t,why:"개체군을 키워요",need:1,have:0,pop:pp,p:pp===2?30:50}}
+  const tl=txc(Object.keys(SP));if(tl.length){const tx=tl[Math.random()*tl.length|0];return {tx,why:"생태계를 더 다양하게!",need:2,have:0,p:20}}
+  if(have.length){const t=have[0];return {t,why:"개체군을 키워요",need:1,have:0,p:10}}
+  return null}
+function frontier(){const base=["proto","prok","anaer","resp","chemo","photo"].concat(found.has("tAnim")?["epi","neu","epit","neut","gang","brain"]:[]).concat(found.has("tNet")?["mus","must"]:[]).concat(found.has("tChord")?["bone","bonet"]:[]),tp=traitPool();
+  const av=x=>found.has(x)||base.includes(x)||tp.includes(x);
+  return Object.keys(I).filter(t=>(I[t].k==="taxon"||["eeuk","euk"].includes(t))&&!found.has(t)&&parts(t)&&parts(t).every(av)).sort((a,b)=>depth(a)-depth(b))}
+function fillMissions(){while(missions.length<3){const m=pickMission();if(!m)break;missions.push(m)}}
+const mTitle=m=>m.mk?`${I[m.mk].n} 처음 만들기`:m.tx?(m.pop?`${I[m.tx].n} ${POPN[m.pop]} 보내기`:m.need>1?`${I[m.tx].n} ${m.need}마리 보내기`:`${I[m.tx].n} 아무나 보내기`):m.pop?`${I[m.t].n} ${POPN[m.pop]} 보내기`:m.need>1?`${I[m.t].n} ${m.need}${I[m.t].r==="소비자"?"마리":"개"} 보내기`:`${I[m.t].n} 보내기`;
+const EVS=[{tx:"tCyano",need:2,title:"봄이 왔어요!",why:"햇빛이 늘었어요. 남세균 2마리를 보내요"},{tx:"tAero",need:2,title:"낙엽이 쌓였어요",why:"낙엽을 분해할 호기성 세균 2마리를 보내요"},{tx:"tAnaer",need:2,title:"진흙이 깊어졌어요",why:"산소 없는 진흙을 맡을 혐기성 세균 2마리를 보내요"},{tx:"tCil",need:2,title:"세균이 넘쳐요",why:"세균을 먹을 섬모충류 2마리를 보내요"},{tx:"tArth",need:2,title:"꽃이 활짝 피었어요",why:"꽃가루를 옮기고 꽃을 찾아올 절지동물 2마리를 보내요"},{tx:"tAnn",need:2,title:"낙엽이 수북해요",why:"낙엽 쌓인 흙을 갈아 줄 환형동물 2마리를 보내요"},{tx:"tFish",need:2,title:"물이 불어났어요",why:"새로 생긴 물길에 어류 2마리를 보내요"}];
+function startEvent(){const c=EVS.filter(e=>found.has(e.tx)&&SP[e.tx].some(x=>found.has(x[0])&&canLive(x[0])));if(!c.length)return;
+  const e=c[Math.random()*c.length|0],dur=45000;ev={...e,have:0,p:40,dur,exp:Date.now()+dur};toast(`이벤트! ${e.title} 45초 안에 해내면 +40점`,true)}
+function renderMissions(){const now=Date.now();
+  $("hev").innerHTML=$("lev").innerHTML=ev?`<div class="m ev" data-ev="1"><small><span class="evb">이벤트</span> ${ev.title}</small><b>${I[ev.tx].n} ${ev.need}마리 보내기</b><small>${ev.why} · ${ev.have}/${ev.need} · +${ev.p}점</small><span class="tm"><i style="width:${Math.max(0,(ev.exp-now)/ev.dur*100)}%"></i></span></div>`:"";
+  $("hms").innerHTML=$("ms").innerHTML=missions.map((m,mi)=>`<div class="m" data-m="${mi}"><span class="mp">${art(m.mk||m.t||m.tx)}</span><small>${m.why}</small><b>${mTitle(m)}</b><small>${m.mk?"새 발견 · ":""}+${m.p}점${m.need>1?` · ${m.have}/${m.need}`:""}</small></div>`).join("")}
+setInterval(()=>{const now=Date.now();
+  if(ev&&ev.exp<=now){ev=null;toast("이벤트가 끝났어요. 다음 기회에!")}
+  if(!ev&&now>=nextEv){startEvent();nextEv=now+60000+Math.random()*60000}
+  if(!drag){renderMissions();document.querySelectorAll(".it.k-sp").forEach(e=>{const c=grid[+e.dataset.i];e.classList.toggle("ready",!!c&&(!c.cd||c.cd<=now))})}},1000);
+setInterval(()=>{if(en<EMAX){en++;if(!drag){$("enT").textContent=`${en} / ${EMAX}`;$("enB").style.width=en/EMAX*100+"%"}}},3000);
+
+/* ── 행동 ── */
+function spawnFrom(ci){
+  const c=grid[ci],g=GEN[c.g];
+  if(en<=0){toast("에너지가 없어요. 잠시 기다리거나, 노란 점 생물을 번식시켜 보세요");return}
+  const i=near(ci);if(i<0){full();return}
+  const t=g.spawn(c.lv);grid[i]={t};lastNew=i;en--;discover(t);render()}
+function traitPool(){const pool=[];if(found.has("eeuk"))pool.push("nuc","nuc");if(found.has("euk"))pool.push("flag","cilia");if(found.has("tAnim"))pool.push("adh","adh");if(found.has("tMulti"))pool.push("filt","filt");if(found.has("tNet"))pool.push("cnid","cnid");if(found.has("tBil"))pool.push("seg","mant","exo","noto");if(found.has("tFish"))pool.push("limb","limb");if(found.has("tAmph"))pool.push("amn","amn");if(found.has("tAmn"))pool.push("scale","fur");if(found.has("tRept"))pool.push("feath","feath");return pool}
+function reveal(i){const pool=traitPool();if(!pool.length){grid[i]={t:"d1"};render();return}const t=pool[Math.random()*pool.length|0];
+  grid[i]={t};lastNew=i;const was=found.has(t);discover(t);if(was)toast(`${jo(I[t].n,"이","가")} 나왔어요!`,true);render()}
+function full(){toast("보드가 꽉 찼어요! 합치거나 버려요");$("board").classList.add("shake");setTimeout(()=>$("board").classList.remove("shake"),300)}
+function reproduce(ci){const c=grid[ci];const i=near(ci);if(i<0){full();return}
+  grid[i]={t:c.t,pop:1,cd:Date.now()+12000};bumpMP(c.t,1);c.cd=Date.now()+12000;lastNew=i;toast(`${jo(I[c.t].n,"이","가")} ${REPRO(c.t)}했어요`,true);render()}
+function pickSpecies(tx,dl,cb){const list=SP[tx].map(x=>x[0]),un=list.filter(t=>!found.has(t));
+  if(dl===4){chooseSpecies(tx,cb);return}
+  if(dl===3){const mt=missions.find(m=>m.t&&list.includes(m.t));if(mt)return cb(mt.t)}
+  let pool=dl>=2&&un.length?un:list;const lv=pool.filter(canLive);if(lv.length&&(tut>=0&&tut<TUT.length||!SPS.some(t=>found.has(t))))pool=lv;cb(pool[Math.random()*pool.length|0])}
+function drop(from,to){
+  if(!Number.isInteger(to)||to<0||to>=grid.length)return render();
+  const a=grid[from];if(!a||from===to)return render();const b=grid[to];
+  if(!b){grid[to]=a;grid[from]=null;return render()}
+  if(a.g||b.g){ if(a.g&&b.g&&a.g===b.g&&a.lv===b.lv&&a.lv<3){grid[to]={g:a.g,lv:a.lv+1};grid[from]=null;lastNew=to;toast(`발생기 강화! ${GEN[a.g].n} Lv${a.lv+1}`,true);return render()}
+    toast(a.g&&b.g?"같은 종류·같은 레벨 발생기끼리만 합쳐져요":"발생기 위에는 놓을 수 없어요");return render()}
+  const A=a.t,B=b.t;
+  if(A===B&&I[A].k==="sp"){const pa=a.pop||1,pb=b.pop||1;
+    if(pa!==pb){toast("같은 크기끼리 합쳐져요");return render()}
+    if(pa>=5){toast(`이미 ${popNm(A,5)}예요. 생태계로 보내요`);return render()}
+    grid[to]={t:A,pop:pa+1,cd:Math.min(a.cd||0,b.cd||0)};grid[from]=null;lastNew=to;bumpMP(A,pa+1);
+    if(pa+1===5){const lk=lmOf(A);toast(`${jo(LMI[lk].n,"이","가")} 생겼어요! (${2**pa}마리)`,true);if(!foundLM.has(lk)){foundLM.add(lk);cardQ.push({lm:lk,t:A});setTimeout(nextCard,600)}}
+    else toast(`${I[A].n} ${POPN[pa+1]}! (${2**pa}마리)`,true);return render()}
+  if(A==="tdust"||B==="tdust"){toast("형질의 가루는 먼저 눌러서 어떤 형질인지 열어 봐요");return render()}
+  // 계통 + 생명의 가루 → 생물
+  const dust=I[A].k==="dust"?A:I[B].k==="dust"?B:null,tx=I[A].k==="taxon"?A:I[B].k==="taxon"?B:null;
+  const br=BRANCH[A]&&dust===B?A:BRANCH[B]&&dust===A?B:null;
+  if(br&&dust){const dl=+dust.slice(1),dpos=dust===A?from:to,bpos=br===A?from:to,list=BRANCH[br],un=list.filter(t=>!found.has(t));
+    const done=t=>{grid[dpos]=null;grid[bpos]={t};lastNew=bpos;discover(t);render()};
+    if(dl===4)return chooseFrom(list,"원핵세포가 어느 쪽으로 갈라질지 골라요",done);
+    if(dl===3){const mt=missions.find(m=>m.t&&list.includes(TXOF[m.t]));if(mt)return done(TXOF[mt.t])}
+    const pool=dl>=2&&un.length?un:list;return done(pool[Math.random()*pool.length|0])}
+  if(dust&&tx){if(!SP[tx]){toast(`${jo(I[tx].n,"은","는")} 아직 중간 단계예요. 더 진화시켜야 생물이 나와요`);return render()}
+    const dl=+dust.slice(1),dpos=dust===A?from:to,tpos=tx===A?from:to;
+    pickSpecies(tx,dl,sp=>{grid[dpos]=null;grid[tpos]={t:sp};lastNew=tpos;discover(sp);render()});return}
+  let res=A===B?MERGE[A]||null:(REC.find(r=>key(r[0],r[1])===key(A,B))||[])[2]||null;
+  if(!res){toast(WHY[key(A,B)]||(A===B?`${I[A].n}끼리는 더 합쳐지지 않아요`:"그런 조합은 실제로 일어나지 않았어요"));return render()}
+  grid[to]={t:res};grid[from]=null;lastNew=to;discover(res);render()}
+function lvUp(before){const after=lvOf(pts);
+  if(after>before){const nh=Object.entries(HABS).find(([k,x])=>x.lv===after);const tgt=SPS.find(t=>HAB[t].includes(nh[0])&&reachable(t)&&!HAB[t].some(h=>HABS[h].lv<after));
+    if(tgt){missions=missions.filter(m=>m.t!==tgt);missions.unshift({t:tgt,why:`${jo(nh[1].n,"이","가")} 열렸어요! ${nh[1].n}에 살 생물을 보내요`,need:1,have:0,p:30});missions.length=Math.min(missions.length,3)}
+    setTimeout(()=>toast(`생태계 Lv${after}! ${jo(nh[1].n,"이","가")} 열렸어요`,true),900);setTimeout(()=>{if($("home").classList.contains("on"))camTo(nh[0])},1100)}
+}
+function send(from){
+  const a=grid[from];if(!a||a.g)return render();
+  if(I[a.t].k!=="sp"){toast(`${jo(I[a.t].n,"은","는")} 아직 생물이 아니에요. 계통에 생명의 가루를 뿌려 생물을 발견해요`);return render()}
+  const h=HAB[a.t].find(openH);
+  if(!h){const nd=HAB[a.t].map(x=>HABS[x]).sort((x,y)=>x.lv-y.lv)[0];toast(`${jo(I[a.t].n,"은","는")} ${HAB[a.t].map(x=>HABS[x].n).join("·")}에 살아요. ${jo(nd.n,"은","는")} 생태계 Lv${nd.lv}에 열려요`);return render()}
+  const sz=psize(a),before=lvOf(pts);grid[from]=null;eco[h]=eco[h]||{};eco[h][a.t]=(eco[h][a.t]||0)+sz;fresh.add(h+a.t);
+  if(a.pop===5){const lk=lmOf(a.t);if(lk!=="big"||!LMS[h].includes("big"))LMS[h].push(lk);
+    if(lk==="bloom"){missions=missions.filter(m=>!m.fix);missions.unshift({tx:"tCil",pop:3,fix:"bloom",why:"녹조가 생겼어요! 물속 산소가 부족해요. 조류를 먹을 섬모충류가 필요해요",need:1,have:0,p:80});missions.length=Math.min(missions.length,3);setTimeout(()=>toast("연못에 녹조가 꼈어요! 섬모충류 큰 무리를 보내 해결해요"),1400)}}
+  if(ev&&ev.tx===TXOF[a.t]&&(ev.have+=sz)>=ev.need){pts+=ev.p;en=EMAX;const p=ev.p;setTimeout(()=>toast(`이벤트 성공! +${p}점, 에너지 가득`,true),1300);ev=null}
+  const mi=missions.findIndex(m=>(m.t?m.t===a.t:m.tx===TXOF[a.t])&&(!m.pop||(a.pop||1)>=m.pop));
+  if(mi>=0&&(missions[mi].have+=sz)>=missions[mi].need){const m=missions[mi];pts+=m.p+5*(sz-1);en=Math.min(EMAX,en+4+sz);missions.splice(mi,1);mdone++;
+    if(m.fix){LMS.pond=LMS.pond.filter(x=>x!==m.fix);setTimeout(()=>toast("녹조가 걷혔어요! 연못이 다시 맑아졌어요",true),1500)}
+    const r=Math.random(),prims=grid.filter(c=>c&&c.g==="prim").length;let gift="";
+    if(r<.35){const i=near(from);if(i>=0){grid[i]={t:"d1"};gift=" + 생명의 가루"}}
+    else if(r<.6&&prims<3){const gl=["prim","spring","cata","ana"].concat(found.has("tAnim")?["anim","anim"]:[]),gk=gl[Math.random()*gl.length|0],i=near(from);if(i>=0){grid[i]={g:gk,lv:1};gift=" + "+GEN[gk].n}}
+    toast(`미션 완료! +${m.p+5*(sz-1)}점, 에너지 +${4+sz}${gift}`,true);fillMissions()}
+  else if(mi>=0){pts+=5*sz;toast(`${I[a.t].n} ${missions[mi].have}/${missions[mi].need} · 하나 더!`,true)}
+  else{pts+=5*sz;en=Math.min(EMAX,en+sz-1);toast(`${I[a.t].n} ${sz}마리가 ${HABS[h].n}에 자리 잡았어요 +${5*sz}점`,true);fillMissions()}
+  lvUp(before);
+  render()}
+
+/* ── 끌기·누르기 ── */
+let drag=null;
+const hit=(x,y)=>{const e=document.elementFromPoint(x,y);if(!e)return {};return {cell:e.closest(".cell"),eco:e.closest("#eco"),trash:e.closest("#trash")}};
+function clearHot(){document.querySelectorAll(".cell.ok").forEach(c=>c.classList.remove("ok"));$("eco").classList.remove("hot");$("trash").classList.remove("hot")}
+$("board").addEventListener("pointerdown",e=>{const it=e.target.closest(".it");if(!it)return;
+  const i=+(it.dataset.i??it.dataset.gen);drag={i,x:e.clientX,y:e.clientY,moved:false,el:it,gen:it.dataset.gen!==undefined};
+  drag.lp=setTimeout(()=>{if(drag&&!drag.moved){drag.long=true;const c=grid[drag.i];if(c)c.g?toast(`${GEN[c.g].n}${c.lv>1?" Lv"+c.lv:""}: ${GDESC[c.g]} · 같은 레벨끼리 합치면 강화돼요`):preview(c.t)}},450)});
+window.addEventListener("pointermove",e=>{if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+  if(!drag.moved){drag.moved=true;clearTimeout(drag.lp);const g=drag.el.cloneNode(true);g.classList.add("ghost");g.classList.remove("new");document.body.appendChild(g);drag.g=g;drag.el.style.opacity=".25"}
+  drag.g.style.left=e.clientX+"px";drag.g.style.top=e.clientY+"px";clearHot();const h=hit(e.clientX,e.clientY);
+  if(h.eco)$("eco").classList.add("hot");else if(h.trash)$("trash").classList.add("hot");else if(h.cell)h.cell.classList.add("ok")});
+window.addEventListener("pointerup",e=>{if(!drag)return;const d=drag;drag=null;clearTimeout(d.lp);clearHot();if(d.g)d.g.remove();
+  if(d.long){render();return}
+  if(!d.moved){const c=grid[d.i];if(!c)return render();
+    if(c.g)return spawnFrom(d.i);
+    if(c.t==="tdust")return reveal(d.i);
+    if(I[c.t].k==="sp"){if(!c.cd||c.cd<=Date.now())return reproduce(d.i);toast(`${REPRO(c.t)} 준비 중이에요 (${Math.ceil((c.cd-Date.now())/1000)}초)`);return}
+    return preview(c.t)}
+  const h=hit(e.clientX,e.clientY);
+  if(h.eco)return send(d.i);
+  if(h.trash){grid[d.i]=null;toast("버렸어요");return render()}
+  if(h.cell)return drop(d.i,+h.cell.dataset.c);render()});
+window.addEventListener("pointercancel",()=>{if(drag){clearTimeout(drag.lp);if(drag.g)drag.g.remove()}drag=null;clearHot();render()});
+
+/* ── 미리보기: 만드는 법 · 다음 단계 ── */
+const SRC={mus:"동물세포 발생기",bone:"동물세포 발생기",seg:"형질의 가루를 눌러서",mant:"형질의 가루를 눌러서",exo:"형질의 가루를 눌러서",noto:"형질의 가루를 눌러서",limb:"형질의 가루를 눌러서",amn:"형질의 가루를 눌러서",scale:"형질의 가루를 눌러서",feath:"형질의 가루를 눌러서",fur:"형질의 가루를 눌러서",proto:"원시 생명 발생기",tdust:"생명의 샘",anaer:"이화 대사 발생기",chemo:"동화 대사 발생기",nuc:"형질의 가루를 눌러서",flag:"형질의 가루를 눌러서",cilia:"형질의 가루를 눌러서",adh:"형질의 가루를 눌러서",filt:"형질의 가루를 눌러서",cnid:"형질의 가루를 눌러서",d1:"생명의 샘",epi:"동물세포 발생기",neu:"동물세포 발생기"};
+const parts=t=>{for(const [a,r] of Object.entries(MERGE))if(r===t)return [a];for(const [b,l] of Object.entries(BRANCH))if(l.includes(t))return [b,"d1"];if(TXOF[t])return [TXOF[t],"d1"];const x=REC.find(r=>r[2]===t);return x?[x[0],x[1]]:null};
+let rv=null;
+const dotH=t=>{const f=found.has(t)||t===rv;return `<div class="dot ${I[t].k}${f?"":" sil"}">${art(t)}</div>`};
+function treeH(t,d=0){const ps=parts(t),open=ps&&(d===0||(!found.has(t)&&d<3)),f=found.has(t)||t===rv;const note=`<b class="tn">${f?I[t].n:"???"}</b>`+(SRC[t]?`<small>${SRC[t]}</small>`:ps&&!open?`<small class="more">눌러 보기</small>`:"");return `<li><div class="nd${d?" nlink":""}" data-pv="${t}">${dotH(t)}${note}</div>${open?`<ul>${ps.map(c=>treeH(c,d+1)).join("")}</ul>`:""}</li>`}
+const nm=t=>found.has(t)?`<span class="chip">${art(t)}${I[t].n}</span>`:`<span class="chip sil">${art(t)}????</span>`;
+function ladderH(t){const m=MP[t]||0;return `<div class="lad">${[1,2,3,4,5].map(p=>{const on=m>=p,lab=p===1?"1마리":popNm(t,p);const pic=p===5&&lmOf(t)!=="big"?art("lm_"+lmOf(t)):art(t);return `<div class="ls${on?"":" un"}"><span class="mt sp${on?"":" un"}">${pic}</span><small>${on?lab:"???"}</small></div>`}).join('<i>›</i>')}</div>`}
+function nextCard(){if($("pv").classList.contains("on")||drag)return setTimeout(nextCard,800);const c=cardQ.shift();if(!c)return;showCard(c.t,true,c.lm)}
+function showCard(t,isNew,lm){
+  pvStack=[];$("pvBack").style.display="none";
+  if(lm){const L=LMI[lm];$("pvT").innerHTML=`<span class="dot sp big">${art("lm_"+lm)}</span><span>${isNew?'<span class="nb">새로운 랜드마크!</span>':""}${L.n}</span>`;
+    $("pvS").textContent=L.good?"서식지 풍경에 영구히 남아요":"해결해야 하는 문제예요";$("pvB").innerHTML=`<div class="desc">${L.f}</div>`;$("pv").classList.add("on");return}
+  const tx=TXOF[t];
+  $("pvT").innerHTML=`<span class="dot sp big${found.has(t)?"":" sil"}">${art(t)}</span><span>${isNew?'<span class="nb">새로운 생물 발견!</span>':""}${found.has(t)?I[t].n:"???"}</span>`;
+  $("pvS").innerHTML=`<span class="tg">${I[tx].n}</span> ${TXROLE[tx]}`;
+  $("pvB").innerHTML=(found.has(t)?`<div class="desc">${SPF[t]}</div>${SPT[t]?`<div class="sec">특징</div><div class="feat">${SPT[t].map((v,i)=>`<div><small>${SPTL[i]}</small><span>${v}</span></div>`).join("")}</div>`:""}<div class="facts"><span>사는 곳 <b>${HAB[t].map(x=>HABS[x].n).join(" · ")}</b></span><span>번식 <b>${REPRO(t)}</b></span></div>`:`<div class="desc">아직 못 만든 생물이에요.</div>`)+
+    `<div class="sec">개체군 키우기</div>${ladderH(t)}<button class="btn sm" id="howBtn" style="margin-top:12px">만드는 법 보기</button>`;
+  $("howBtn").onclick=()=>preview(t,null,false,true);$("pv").classList.add("on")}
+let pvStack=[];
+function preview(t,why,mission,keep){
+  if(!keep)pvStack=[];pvStack.push([t,why,mission]);$("pvBack").style.display=pvStack.length>1?"":"none";
+  rv=mission?t:null;const f=found.has(t)||mission,k=I[t].k;
+  $("pvT").innerHTML=`<span class="dot ${k}${f?"":" sil"}" style="width:46px;height:46px">${art(t)}</span>${f?I[t].n:"아직 못 만든 것"}`;
+  $("pvS").textContent=why||{sp:`${I[t].r} · ${REPRO(t)}로 번식해요 · 같은 크기끼리 합치면 무리 → 큰 무리 → 군락으로 커져요`,taxon:SP[t]?"생명의 가루를 뿌리면 이 계통이 실제 생물로 바뀌어요. 한 번 만든 계통은 레시피 화면에서 다시 꺼낼 수 있어요":"중간 단계 계통이에요",dust:"계통에 뿌리면 생물이 나와요",cell:"세포·조직 재료예요",trait:"형질 카드예요. 세포나 계통에 넣어 새 계통을 열어요",tdust:"눌러서 열면 몸·세포 특징 하나가 나와요 (핵막, 편모, 접착 단백질 …)"}[k];
+  let h="";
+  if(SP[t]){if(TXROLE[t])$("pvS").innerHTML=`<span class="tg">계통</span> ${TXROLE[t]}`;const n=SP[t].filter(x=>found.has(x[0])).length;
+    h+=`<div class="sec">이 계통의 생물 <span style="font-weight:500;opacity:.6">${n}/${SP[t].length}</span></div><div class="mem">${SP[t].map(([s,nm2])=>{const f=found.has(s);return `<button class="mb${f?"":" un"}" data-spc="${s}"><span class="mt sp${f?"":" un"}">${art(s)}</span><b>${f?nm2:"???"}</b><small>${f?HAB[s].map(x=>HABS[x].n).join("·"):"생명의 가루로 발견"}</small></button>`}).join("")}</div>`}
+  if(!found.has(t)&&!mission&&parts(t)){const ps=parts(t).filter((x,i,a)=>a.indexOf(x)===i),kn=ps.filter(x=>found.has(x)),un=ps.filter(x=>!found.has(x));
+    const src=x=>SRC[x]?SRC[x].replace("를 눌러서","")+"에서 나오는 것":"아직 못 만든 것";
+    const tip=ps.length===1?`${found.has(ps[0])?I[ps[0]].n:"앞 단계"} 두 개를 합쳐요`:kn.length===2?`${I[kn[0]].n}에 ${jo(I[kn[1]].n,"을","를")} 넣어요`:kn.length===1?`${I[kn[0]].n}에 ${jo(src(un[0]),"을","를")} 넣어요`:`${un.map(src).join("과 ")}이 필요해요`;
+    h+=`<div class="need hint">💡 힌트: ${tip}</div>`}
+  if(parts(t))h+=`<div class="sec">만드는 법</div><div class="trw"><ul class="tr">${treeH(t)}</ul></div>`;
+  else if(SRC[t])h+=`<div class="sec">어디서 나와요?</div><div class="need">${SRC[t]}를 누르면 나와요.</div>`;
+  const FACT={tBil:"몸에 앞뒤·좌우가 생기고, 세포층이 하나 더(중배엽) 생겨 근육이 발달한 동물이에요. 자포동물에서 나온 게 아니라 자포동물과 형제 관계예요.",tVert:"척삭 둘레를 뼈로 된 척추가 감싸고, 머리에 뇌가 발달한 동물이에요.",tAmn:"알 속 배아를 양막이 감싸 물 밖에서도 알이 마르지 않아요. 파충류·조류·포유류의 공통 조상이에요.",tMamm:"실제로는 파충류에서 나온 게 아니라, 양막류에서 파충류와 따로 갈라졌어요.",tBird:"조류는 공룡에서 이어져 온 파충류의 한 갈래예요. 그래서 파충류에 깃털을 넣어요.",tArth:"곤충·거미·갑각류를 모두 묶은, 지구에서 종 수가 가장 많은 동물 무리예요.",flag:"실제로는? 세균의 편모와 진핵세포의 편모는 이름만 같고 다른 구조예요. 세균 편모는 단백질 실을 모터가 스크루처럼 돌리고, 진핵세포 편모는 미세소관 다발이 채찍처럼 휘어요. 여기서 나오는 편모는 진핵세포의 편모예요.",tAnaer:"산소 없이 황산염이나 질산염으로 호흡하는 세균이에요. 진흙 속에서 죽은 것을 분해해요.",tChemo:"빛 없이 황이나 암모니아 같은 화학 물질에서 에너지를 얻어 양분을 만드는 세균이에요.",anaer:"산소가 없던 초기 지구의 호흡 방식이에요.",chemo:"빛 대신 화학 물질에서 에너지를 얻어 양분을 만드는 방식이에요.",tCyano:"광합성을 하게 된 원핵세포예요. 지구에 처음으로 산소를 채운 생물이에요.",tAero:"산소로 호흡해 에너지를 많이 얻는 원핵세포예요. 다른 세포에 삼켜져 미토콘드리아가 돼요."};
+  if(FACT[t])h+=`<div class="need">${FACT[t]}</div>`;
+  if(["photo","resp"].includes(t))h+=`<div class="need">실제로는 형질이 합쳐지는 게 아니라, 오랜 시간에 걸쳐 ${t==="resp"?"무산소 호흡의 장치가 발전해 산소 호흡이":"화학 물질 대신 빛을 쓰는 방식이 생겨 광합성이"} 나타났어요.</div>`;
+  if(BRANCH[t])h+=`<div class="sec">생명의 가루를 뿌리면</div><div class="rc">${nm(t)}<i>+</i>${nm("d1")}<i>→</i>${BRANCH[t].map(nm).join(" ")}</div>`;
+  if(k==="dust")h+=`<div class="need">가루 → 결정 → 정수 → 핵으로 합칠수록 좋아져요.<br>계통(파란 네모)에 뿌리면 실제 생물이 나와요.<br>가루: 무작위 · 결정: 못 찾은 것 먼저 · 정수: 미션 생물 확정 · 핵: 원하는 생물 고르기</div>`;
+  const next=[];if(MERGE[t])next.push(`${nm(t)}<i>+</i>${nm(t)}<i>→</i>${nm(MERGE[t])}`);
+  REC.forEach(([a,b,r])=>{if(a===t||b===t)next.push(`${nm(a)}<i>+</i>${nm(b)}<i>→</i>${nm(r)}`)});
+  if(SP[t])next.push(`${nm(t)}<i>+</i>${nm("d1")}<i>→</i>${SP[t].map(x=>nm(x[0])).join(" ")}`);
+  if(next.length)h+=`<div class="sec">이걸로 만들 수 있는 것</div>`+next.map(x=>`<div class="rc">${x}</div>`).join("");
+  if(I[t].k==="taxon"||["prok","eeuk","euk"].includes(t))h+=`<button class="btn sm" data-map="${t}" style="margin-top:10px">계통수에서 자리 보기</button>`;
+  $("pvB").innerHTML=h;$("pv").classList.add("on");const w=$("pvB").querySelector(".trw");if(w)w.scrollLeft=(w.scrollWidth-w.clientWidth)/2}
+function chooseFrom(list,sub,cb){
+  $("pvT").innerHTML=`<span class="dot dust" style="width:46px;height:46px">${art("d4")}</span>생명의 핵`;$("pvS").textContent=sub;
+  $("pvB").innerHTML=`<div class="pick">${list.map(t=>`<button class="btn pk" data-pick="${t}">${art(t)}${I[t].n}${found.has(t)?"":" (새로)"}</button>`).join("")}</div>`;
+  $("pv").classList.add("on");$("pvB").onclick=e=>{const b=e.target.closest("[data-pick]");if(!b)return;$("pv").classList.remove("on");$("pvB").onclick=null;cb(b.dataset.pick)}}
+function chooseSpecies(tx,cb){
+  $("pvT").innerHTML=`<span class="dot dust" style="width:46px;height:46px">${art("d4")}</span>생명의 핵`;$("pvS").textContent=`${I[tx].n}에서 나올 생물을 골라요`;
+  $("pvB").innerHTML=`<div class="pick">${SP[tx].map(x=>`<button class="btn pk" data-pick="${x[0]}">${art(x[0])}${x[1]}${found.has(x[0])?"":" (새로)"}</button>`).join("")}</div>`;
+  $("pv").classList.add("on");$("pvB").onclick=e=>{const b=e.target.closest("[data-pick]");if(!b)return;$("pv").classList.remove("on");$("pvB").onclick=null;cb(b.dataset.pick)}}
+const closePv=()=>{$("pv").classList.remove("on");$("pvB").onclick=null;render()};
+$("pvClose").onclick=()=>{closePv();setTimeout(nextCard,300)};
+$("pvB").addEventListener("click",e=>{const mp=e.target.closest("[data-map]");if(mp){$("pv").classList.remove("on");openMap(mp.dataset.map);return}const m=e.target.closest("[data-spc]");if(m&&!$("pvB").onclick){const pr=pvStack.slice();showCard(m.dataset.spc,false);pvStack=[...pr,null];$("pvBack").style.display="";return}const n=e.target.closest(".nd.nlink");if(n&&!$("pvB").onclick)preview(n.dataset.pv,null,false,true)});
+$("pvBack").onclick=()=>{pvStack.pop();const [t,w,m]=pvStack.pop();preview(t,w,m,true)};$("pv").addEventListener("click",e=>{if(e.target.id==="pv")closePv()});
+const mclick=e=>{const me=e.target.closest(".m");if(!me)return;
+  if(me.dataset.ev){if(ev)preview(ev.tx,ev.why,true);return}
+  const x=missions[+me.dataset.m];if(!x)return;preview(x.mk||x.t||x.tx,x.why,true)};
+["ms","hms","hev","lev"].forEach(id=>$(id).addEventListener("click",mclick));
+
+/* ── 레시피 ── */
+const depth=t=>{const ps=parts(t);return ps?1+Math.max(...ps.filter(x=>x!=="d1").map(depth),0):0};
+const cost=t=>Math.min(10,depth(t)+1);
+function summon(t){const c=cost(t);if(en<c){toast(`에너지가 ${c} 필요해요`);return}const i=near(17);if(i<0){full();return}
+  en-=c;grid[i]={t};lastNew=i;$("ov").classList.remove("on");toast(`${jo(I[t].n,"을","를")} 다시 꺼냈어요 (에너지 -${c})`,true);render()}
+$("recList").addEventListener("click",e=>{const b=e.target.closest("[data-sum]");if(b)summon(b.dataset.sum)});
+let dtab="sp";
+const card=(t,sub,extra="")=>{const f=found.has(t);return `<button class="dc${f?"":" un"}" data-pv="${t}"><span class="dp ${I[t].k}">${art(t)}</span><b>${f?I[t].n:"???"}</b>${sub?`<small>${sub}</small>`:""}${extra}</button>`};
+const mini=t=>`<span class="mt ${I[t].k}${found.has(t)?"":" un"}">${art(t)}</span>`;
+function renderDex(){
+  const SPN=SPS.filter(t=>found.has(t)).length,TXL=Object.keys(I).filter(t=>I[t].k==="taxon"),TXN=TXL.filter(t=>found.has(t)).length;
+  $("dexSum").textContent=`생물 ${SPN}/${SPS.length} · 계통 ${TXN}/${TXL.length} · 못 찾은 건 실루엣이에요`;
+  $("dtabs").innerHTML=[["sp","생물"],["map","계통수"],["tx","계통"],["mat","재료"],["rec","레시피"]].map(([k,n])=>`<button class="${dtab===k?"on":""}" data-tab="${k}">${n}</button>`).join("");
+  let h="";
+  if(dtab==="sp")h=Object.entries(SP).map(([tx,l])=>{const ts=l.map(x=>x[0]);return `<div class="rh">${I[tx].n} <span>${ts.filter(t=>found.has(t)).length}/${ts.length} · ${TXROLE[tx]}</span></div><div class="dg">${ts.map(t=>card(t,HAB[t].map(x=>HABS[x].n).join("·"),`<span class="dots">${[1,2,3,4,5].map(p=>`<i class="${(MP[t]||0)>=p?"on":""}${p===5?" lm":""}"></i>`).join("")}</span>`)).join("")}</div>`}).join("")+(foundLM.size?`<div class="rh">랜드마크 <span>${foundLM.size}/${Object.keys(LMI).length}</span></div><div class="dg">${Object.keys(LMI).map(k=>`<button class="dc${foundLM.has(k)?"":" un"}" data-lm="${k}"><span class="dp sp">${k==="big"?art("anab"):art("lm_"+k)}</span><b>${foundLM.has(k)?LMI[k].n:"???"}</b></button>`).join("")}</div>`:"");
+  if(dtab==="tx")h=`<div class="dg2">${TXL.map(t=>{const f=found.has(t);return card(t,SP[t]?"":"중간 단계",`${SP[t]?`<span class="sps">${SP[t].map(x=>mini(x[0])).join("")}</span>`:""}${f?`<span class="sm2" data-sum="${t}">다시 꺼내기 · 에너지 ${cost(t)}</span>`:""}`)}).join("")}</div>`;
+  if(dtab==="map")h=mapH();
+  if(dtab==="mat"){const grp=[["세포·조직",["proto","prok","eeuk","euk","epi","epit","neu","neut","gang","brain","mus","must","bone","bonet"]],["형질 카드",["anaer","resp","chemo","photo","nuc","flag","cilia","adh","filt","cnid","seg","mant","exo","noto","limb","amn","scale","feath","fur"]],["가루",["d1","d2","d3","d4","tdust"]]];
+    h=grp.map(([n,l])=>`<div class="rh">${n}</div><div class="dg">${l.map(t=>card(t,SRC[t]||"")).join("")}</div>`).join("")}
+  if(dtab==="rec"){const row=(a,b,r)=>`<div class="rr">${mini(a)}<i>+</i>${mini(b)}<i>→</i>${[].concat(r).map(mini).join("")}<span class="rn">${found.has([].concat(r)[0])?[].concat(r).map(x=>found.has(x)?I[x].n:"???").join(" · "):"???"}</span></div>`;
+    h=`<div class="rh">합치기 (같은 것 2개)</div>`+Object.entries(MERGE).map(([a,r])=>row(a,a,r)).join("")+`<div class="rh">넣기 (다른 것 합치기)</div>`+REC.map(([a,b,r])=>row(a,b,r)).join("")+`<div class="rh">생명의 가루 (계통 + 가루 → 생물)</div>`+Object.entries(SP).map(([tx,l])=>row(tx,"d1",l.map(x=>x[0]))).join("")}
+  $("recList").innerHTML=h}
+/* ── 계통수: 아직 못 만든 것도 자리를 보여 주기 ── */
+function mapKids(){const K={},via={};const add=(a,b,r)=>{const p=depth(a)>=depth(b)?a:b,o=p===a?b:a;(K[p]=K[p]||[]).push(r);via[r]=o};
+  add("proto","proto","prok");REC.forEach(([a,b,r])=>add(a,b,r));return [K,via]}
+const viaH=(t,o)=>{if(!o)return "";const f=found.has(o);return `<span class="via">+ ${mini(o)}<em>${f?I[o].n:(SRC[o]?SRC[o].replace("를 눌러서","")+"에서":"???")}</em></span>`};
+function mapH(){const [K,via]=mapKids(),sub=t=>{let m=0;(K[t]||[]).forEach(c=>m=Math.max(m,1+sub(c)));return m};
+  const node=(t,cls)=>{const f=found.has(t),k=I[t].k;return `<button class="mn ${cls}${f?"":" un"}" data-pv="${t}" id="mn-${t}"><span class="dp ${k}">${art(t)}</span><span class="mx"><b>${f?I[t].n:"???"}</b>${viaH(t,via[t])}${SP[t]?`<span class="sps">${SP[t].map(x=>`<span data-spc="${x[0]}">${mini(x[0])}</span>`).join("")}</span>`:""}</span></button>`};
+  let h=`<p class="mhint">아래로 갈수록 나중에 나와요. ??? 칸을 누르면 만드는 법 힌트가 나와요.</p><div class="map">`,t="proto";
+  while(t){const ks=(K[t]||[]).slice().sort((a,b)=>sub(b)-sub(a)),main=ks[0]&&sub(ks[0])>0?ks[0]:(ks.length===1?ks[0]:null),side=ks.filter(x=>x!==main);
+    const all=[];const walk=x=>{all.push(x);(K[x]||[]).forEach(walk)};side.forEach(walk);
+    h+=`<div class="mr">${node(t,"trunk")}${all.length?`<div class="mb2">${all.map(x=>node(x,"side")).join("")}</div>`:""}</div>`;t=main}
+  return h+`</div>`}
+function openMap(t){dtab="map";renderDex();$("ov").classList.add("on");const n=$("mn-"+t);if(n){n.scrollIntoView({block:"center"});n.classList.add("hl");setTimeout(()=>n.classList.remove("hl"),1600)}}
+$("dtabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){dtab=b.dataset.tab;renderDex()}});
+$("recList").addEventListener("click",e=>{const s2=e.target.closest(".map [data-spc]");if(s2){showCard(s2.dataset.spc,false);return}const n=e.target.closest(".mn");if(n){const t=n.dataset.pv;I[t].k==="sp"?showCard(t,false):preview(t);return}});
+$("recList").addEventListener("click",e=>{const c=e.target.closest(".dc");if(!c||e.target.closest("[data-sum]"))return;if(c.dataset.lm){if(foundLM.has(c.dataset.lm))showCard(null,false,c.dataset.lm);return}const t=c.dataset.pv;if(I[t].k==="sp")showCard(t,false);else preview(t)});
+$("recBtn").onclick=()=>{renderDex();$("ov").classList.add("on")};
+$("recClose").onclick=()=>$("ov").classList.remove("on");$("ov").addEventListener("click",e=>{if(e.target.id==="ov")$("ov").classList.remove("on")});
+
+/* ── 생태계 서식지: 개체 수만큼 움직이기 ── */
+const ROLEC={생산자:"#3f9a55",소비자:"#e07b39",분해자:"#8a6a4a"};
+const FIXED=["bath","glass","anem","coral","hydra","ascid","clam"];
+const MODE=(t,h)=>FIXED.includes(t)||h==="land"?"fixed":["tCil","tFish","tBird"].includes(TXOF[t])||t==="whale"||t==="dfly"||t==="butter"?"swim":"drift";
+const SPR={pond:[],land:[],sea:[],grass:[]};let habBuilt=false;
+
+const SCN={
+pond:`<svg class="bg" viewBox="0 0 400 120" preserveAspectRatio="none"><defs><linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4eef8"/><stop offset="1" stop-color="#9fd0e8"/></linearGradient></defs><rect width="400" height="120" fill="url(#gp)"/><path d="M0 104 Q100 96 200 104 T400 102 V120 H0Z" fill="#8fc19a" opacity=".55"/></svg>
+<span class="rip" style="left:22%;top:38%"></span><span class="rip" style="left:66%;top:62%;animation-delay:-2s"></span><span class="rip" style="left:44%;top:20%;animation-delay:-3.4s"></span>
+<svg class="pad" style="left:8%;top:22%" viewBox="0 0 40 30"><path d="M20 15 L37 9 A18 13 0 1 1 30 4Z" fill="#7cc08a"/><path d="M20 15 L33 8" stroke="#5fa46f" stroke-width="1.2"/></svg>
+<svg class="pad" style="left:78%;top:30%;width:30px" viewBox="0 0 40 30"><path d="M20 15 L4 6 A18 13 0 1 0 12 3Z" fill="#86c793"/><circle cx="26" cy="12" r="4" fill="#f6b6c8"/><circle cx="26" cy="12" r="1.6" fill="#f7e08a"/></svg>
+<svg class="reed" style="left:-4px" viewBox="0 0 40 80"><path d="M10 80 Q8 40 12 8 M20 80 Q22 50 18 18 M30 80 Q30 46 34 26" stroke="#6aa36f" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="9" y="6" width="6" height="18" rx="3" fill="#9a6b44"/><rect x="16" y="14" width="5" height="15" rx="2.5" fill="#a8774d"/></svg>
+<svg class="reed" style="right:-4px;transform:scaleX(-1)" viewBox="0 0 40 80"><path d="M10 80 Q8 40 12 12 M22 80 Q24 50 20 24" stroke="#6aa36f" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="9" y="10" width="6" height="18" rx="3" fill="#9a6b44"/></svg>`,
+land:`<svg class="bg" viewBox="0 0 400 120" preserveAspectRatio="none"><defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d8b4"/><stop offset="1" stop-color="#cdb184"/></linearGradient></defs><rect width="400" height="120" fill="url(#gl)"/><path d="M0 0 H400 V12 Q300 20 200 12 T0 14Z" fill="#9fcf7c"/><path d="M0 52 Q100 44 200 54 T400 50" stroke="#c4a674" stroke-width="2" fill="none"/><path d="M0 86 Q120 94 240 84 T400 90" stroke="#bf9f6c" stroke-width="2" fill="none"/></svg>
+<svg class="tuft" style="left:6%" viewBox="0 0 30 16"><path d="M3 16 L6 3 L9 16 M11 16 L15 0 L18 16 M20 16 L24 5 L27 16" fill="#7fb966"/></svg><svg class="tuft" style="left:58%" viewBox="0 0 30 16"><path d="M3 16 L6 3 L9 16 M11 16 L15 0 L18 16" fill="#7fb966"/></svg><svg class="tuft" style="left:84%" viewBox="0 0 30 16"><path d="M3 16 L7 2 L10 16 M13 16 L17 4 L20 16" fill="#8cc171"/></svg>
+<span class="peb" style="left:18%;top:64%"></span><span class="peb" style="left:47%;top:80%;width:9px;height:6px"></span><span class="peb" style="left:73%;top:58%;width:7px;height:5px"></span><span class="peb" style="left:90%;top:84%"></span>
+<svg class="root" style="left:32%" viewBox="0 0 40 50"><path d="M20 0 Q18 18 10 30 M20 0 Q24 22 30 40 M19 14 Q12 16 6 22" stroke="#a88456" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+sea:`<svg class="bg" viewBox="0 0 400 120" preserveAspectRatio="none"><defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3f6"/><stop offset="1" stop-color="#5f9fd2"/></linearGradient></defs><rect width="400" height="120" fill="url(#gs)"/><path d="M0 6 Q25 0 50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6 V0 H0Z" fill="#e6f5fc"/><path d="M0 108 Q80 98 170 106 T400 102 V120 H0Z" fill="#ecd9aa"/></svg>
+<span class="ray" style="left:14%"></span><span class="ray" style="left:46%;animation-delay:-2s"></span><span class="ray" style="left:74%;animation-delay:-4s"></span>
+<span class="bub" style="left:30%"></span><span class="bub" style="left:62%;animation-delay:-2.5s"></span><span class="bub" style="left:86%;animation-delay:-1.2s"></span>
+<svg class="weed" style="left:4%" viewBox="0 0 30 60"><path d="M15 60 Q5 45 15 30 T15 0" stroke="#4f9a7a" stroke-width="4" fill="none" stroke-linecap="round"/></svg><svg class="weed" style="right:6%;animation-delay:-1.5s" viewBox="0 0 30 60"><path d="M12 60 Q24 44 12 28 T16 4" stroke="#5aa784" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+grass:`<svg class="bg" viewBox="0 0 400 120" preserveAspectRatio="none"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf6ff"/><stop offset="1" stop-color="#f7fbe9"/></linearGradient></defs><rect width="400" height="120" fill="url(#gg)"/><path d="M0 60 Q80 30 170 52 T330 40 T400 48 V120 H0Z" fill="#bfe09a"/><path d="M0 80 Q110 60 220 78 T400 70 V120 H0Z" fill="#a3d17f"/></svg>
+<span class="sun"></span><span class="cloud" style="left:12%;top:10%"></span><span class="cloud" style="left:58%;top:4%;animation-delay:-14s"></span>
+<svg class="blades" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 20 L4 6 L8 20 L12 2 L16 20 L20 8 L24 20 L28 4 L32 20 L36 9 L40 20 L44 3 L48 20 L52 7 L56 20 L60 2 L64 20 L68 8 L72 20 L76 4 L80 20 L84 9 L88 20 L92 3 L96 20 L100 7 L104 20 L108 2 L112 20 L116 8 L120 20 L124 4 L128 20 L132 9 L136 20 L140 3 L144 20 L148 7 L152 20 L156 2 L160 20 L164 8 L168 20 L172 4 L176 20 L180 9 L184 20 L188 3 L192 20 L196 7 L200 20Z" fill="#86c26a"/></svg>
+<span class="flw" style="left:20%;bottom:12%;background:#f5a3b8"></span><span class="flw" style="left:52%;bottom:20%;background:#f7d56b"></span><span class="flw" style="left:80%;bottom:9%;background:#c8a6f0"></span>`};
+const HICON={pond:"💧",land:"🪨",sea:"🌊",grass:"🌿"};
+
+/* ── 끌어서 둘러보는 2.5D 생태계 ── */
+const WW=1200,WH=700;
+const ZB={pond:[90,470,330,165],grass:[40,215,470,215],land:[575,215,270,450],sea:[965,205,215,460]};
+const WSKY=`<span class="sun"></span><span class="cloud" style="left:8%;top:5%"></span><span class="cloud" style="left:42%;top:12%;animation-delay:-12s"></span><span class="cloud" style="left:70%;top:3%;animation-delay:-25s"></span>`;
+const WHILL=`<svg viewBox="0 0 ${WW} ${WH}" width="${WW}" height="${WH}"><path d="M0 175 Q120 95 260 150 T520 130 T800 140 T1060 120 T1400 150 V260 H0Z" fill="#cde6c2"/><path d="M0 190 Q160 140 330 180 T700 165 T1100 175 T1400 170 V260 H0Z" fill="#b8dba6"/></svg>`;
+const tree=(x,y,r)=>`<rect x="${x-4}" y="${y}" width="8" height="${r*1.1}" rx="3" fill="#9b7350"/><circle cx="${x}" cy="${y-r*.2}" r="${r}" fill="#79b968"/><circle cx="${x-r*.45}" cy="${y+r*.1}" r="${r*.7}" fill="#6cad5c"/><circle cx="${x+r*.35}" cy="${y-r*.6}" r="${r*.45}" fill="#93c97f"/>`;
+const flw=(x,y,c)=>`<g transform="translate(${x} ${y})"><path d="M0 0 V10" stroke="#5f9f55" stroke-width="1.6"/>${[0,72,144,216,288].map(a=>`<circle cx="${(4*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(4*Math.sin(a*Math.PI/180)).toFixed(1)}" r="3" fill="${c}"/>`).join("")}<circle r="2" fill="#f8d95a"/></g>`;
+const tuft=(x,y,c="#7fb966")=>`<path d="M${x} ${y} l3 -11 l3 11 m2 0 l4 -15 l3 15 m2 0 l3 -9 l3 9z" fill="${c}"/>`;
+const rock=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.65}" fill="#b9ab92"/><ellipse cx="${x-r*.25}" cy="${y-r*.25}" rx="${r*.45}" ry="${r*.25}" fill="#d3c7b0"/>`;
+const WGROUND=`<svg viewBox="0 0 ${WW} ${WH}" width="${WW}" height="${WH}"><defs>
+<linearGradient id="wm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6dd95"/><stop offset="1" stop-color="#94c978"/></linearGradient>
+<linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8d5ad"/><stop offset="1" stop-color="#cfb385"/></linearGradient>
+<linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8daf2"/><stop offset="1" stop-color="#5b9bd0"/></linearGradient>
+<radialGradient id="wp" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#c7ebf7"/><stop offset="1" stop-color="#86c3e2"/></radialGradient></defs>
+<path d="M0 195 Q140 180 300 196 T600 190 V${WH} H0Z" fill="url(#wm)"/>
+<path d="M545 192 Q700 182 880 194 L980 192 L980 ${WH} H540Z" fill="url(#wl)"/><path d="M545 192 Q700 182 880 194 L882 210 Q700 200 545 210Z" fill="#9fcf7c"/>
+<path d="M600 330 Q720 316 870 334 M590 470 Q730 486 885 466 M600 600 Q740 590 895 606" stroke="#c4a674" stroke-width="3" fill="none"/>
+<path d="M865 186 Q930 300 905 420 T935 ${WH} H990 Q960 560 985 420 T940 186Z" fill="#f2e3b9"/>
+<path d="M935 185 Q980 300 960 420 T990 ${WH} H${WW} V185Z" fill="url(#ws)"/>
+<path d="M935 185 Q980 300 960 420 T990 ${WH}" stroke="#fff" stroke-width="5" fill="none" opacity=".7" class="foam"/>
+<path d="M985 190 Q1100 178 ${WW} 190" stroke="#e6f5fc" stroke-width="6" fill="none"/>
+<path d="M1000 ${WH} Q1080 650 ${WW} 672 V${WH}Z" fill="#ecd9aa" opacity=".9"/>
+<ellipse cx="255" cy="560" rx="200" ry="112" fill="#7fb575"/><ellipse cx="255" cy="556" rx="188" ry="102" fill="url(#wp)"/>
+<path d="M120 520 q30 -6 60 0 M300 600 q40 -8 80 0 M210 640 q26 -5 52 0" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>
+<path d="M95 560 L114 552 A20 14 0 1 1 106 546Z" fill="#7cc08a"/><path d="M400 600 L384 592 A18 12 0 1 0 392 587Z" fill="#86c793"/><circle cx="392" cy="596" r="5" fill="#f6b6c8"/>
+<g stroke="#6aa36f" stroke-width="3" fill="none" stroke-linecap="round"><path d="M70 600 q-2 -40 2 -70 M80 604 q2 -30 -2 -60 M440 520 q2 -40 -2 -66 M448 524 q-2 -24 4 -48"/></g>
+<rect x="68" y="528" width="7" height="20" rx="3.5" fill="#9a6b44"/><rect x="438" y="452" width="7" height="20" rx="3.5" fill="#9a6b44"/>
+${tree(30,250,34)}${tree(520,230,28)}${tree(500,470,22)}${tree(20,660,26)}
+${flw(120,300,"#f5a3b8")}${flw(260,250,"#f7d56b")}${flw(380,330,"#c8a6f0")}${flw(200,390,"#fff")}${flw(450,400,"#f5a3b8")}${flw(90,420,"#f7d56b")}
+${tuft(160,350)}${tuft(330,280)}${tuft(420,250)}${tuft(60,350)}${tuft(300,420)}${tuft(480,660)}${tuft(560,212,"#8cc171")}${tuft(700,206,"#8cc171")}${tuft(830,212,"#8cc171")}
+${rock(640,400,14)}${rock(800,520,10)}${rock(700,630,18)}${rock(830,300,8)}${rock(915,560,9)}
+<g stroke="#4f9a7a" stroke-width="5" fill="none" stroke-linecap="round" class="kelp"><path d="M1010 ${WH-30} q-14 -30 0 -60 t0 -60"/><path d="M1170 ${WH-26} q14 -30 0 -60 t0 -50"/></g>
+</svg>`;
+const cam={x:0,y:0,s:1,init:false};let VW=1,VH=1;
+function smin(){return Math.max(VW/WW,VH/WH)}
+function camApply(){const s=cam.s;cam.x=Math.max(0,Math.min(WW*s-VW,cam.x));cam.y=Math.max(0,Math.min(WH*s-VH,cam.y));
+  $("wd").style.transform=`translate(${-cam.x}px,${-cam.y}px) scale(${s})`;
+  $("whill").style.transform=`translate(${-cam.x*.6}px,${-cam.y}px) scale(${s})`;
+  $("wsky").style.transform=`translate(${-cam.x*.25}px,${-cam.y*.5}px)`}
+function camTo(k,smooth=true){const [x,y,w,h]=ZB[k];const go=()=>{cam.x=(x+w/2)*cam.s-VW/2;cam.y=(y+h/2)*cam.s-VH/2;camApply()};
+  $("wd").classList.toggle("glide",smooth);$("whill").classList.toggle("glide",smooth);go();setTimeout(()=>{$("wd").classList.remove("glide");$("whill").classList.remove("glide")},650)}
+function camFit(){const v=$("habs");VW=v.clientWidth||1;VH=v.clientHeight||1;const s0=Math.min(1.25,Math.max(smin(),VH/620));
+  if(!cam.init&&VW>1){cam.s=s0;cam.init=true;camTo("pond",false)}else{cam.s=Math.max(smin(),cam.s);camApply()}}
+function buildWorld(){const v=$("habs");v.classList.add("world");
+  v.innerHTML=`<div class="wsky" id="wsky">${WSKY}</div><div class="whill" id="whill">${WHILL}</div><div class="wd" id="wd">${WGROUND}${Object.entries(HABS).map(([k,h])=>{const [x,y,w,hh]=ZB[k];return `<div class="hab ${k}" id="hab-${k}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px"><h3><span class="hn">${HICON[k]} ${h.n}</span><small></small></h3><div class="stage"></div><div class="lkb">🔒 생태계 Lv${h.lv}에 열려요</div></div>`}).join("")}</div>
+  <div class="znav">${Object.entries(HABS).map(([k,h])=>`<button data-z="${k}">${HICON[k]} ${h.n}</button>`).join("")}</div><span class="whint">끌어서 둘러봐요</span>`;
+  const pts2=new Map();let last=null,pinch=null;
+  v.addEventListener("pointerdown",e=>{if(e.target.closest(".znav"))return;v.setPointerCapture(e.pointerId);pts2.set(e.pointerId,[e.clientX,e.clientY]);v.classList.add("grab");$("wd").classList.remove("glide");$("whill").classList.remove("glide");
+    if(pts2.size===2){const [a,b]=[...pts2.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:cam.s}}});
+  v.addEventListener("pointermove",e=>{if(!pts2.has(e.pointerId))return;const p0=pts2.get(e.pointerId);pts2.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts2.size===2&&pinch){const [a,b]=[...pts2.values()],r=v.getBoundingClientRect(),cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;zoomAt(pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,cx,cy);return}
+    cam.x-=e.clientX-p0[0];cam.y-=e.clientY-p0[1];camApply();v.querySelector(".whint")?.remove()});
+  const up=e=>{pts2.delete(e.pointerId);if(pts2.size<2)pinch=null;if(!pts2.size)v.classList.remove("grab")};
+  v.addEventListener("pointerup",up);v.addEventListener("pointercancel",up);
+  v.addEventListener("wheel",e=>{e.preventDefault();const r=v.getBoundingClientRect();zoomAt(cam.s*(e.deltaY<0?1.1:.9),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  v.querySelector(".znav").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(b)camTo(b.dataset.z)});
+  addEventListener("resize",camFit);new ResizeObserver(camFit).observe(v)}
+function zoomAt(ns,cx,cy){ns=Math.max(smin(),Math.min(1.6,ns));const wx=(cam.x+cx)/cam.s,wy=(cam.y+cy)/cam.s;cam.s=ns;cam.x=wx*ns-cx;cam.y=wy*ns-cy;camApply()}
+function syncHabs(){
+  if(!habBuilt){buildWorld();habBuilt=true;setTimeout(camFit,0)}
+  for(const [k,h] of Object.entries(HABS)){const box=$("hab-"+k),o=openH(k),e=eco[k]||{},st=box.querySelector(".stage");
+    box.className="hab "+k+(o?"":" lock");
+    box.querySelector("small").textContent=o?(Object.keys(e).length?Object.entries(e).map(([t,n])=>`${I[t].n} ${n}`).join(" · "):"아직 아무도 안 살아요"):"";
+    box.classList.toggle("bloom",k==="pond"&&LMS.pond.includes("bloom"));
+    let lmw=box.querySelector(".lmw");if(!lmw){lmw=document.createElement("div");lmw.className="lmw";box.querySelector(".stage").appendChild(lmw)}
+    lmw.innerHTML=o?LMS[k].map(x=>`<span title="${LMI[x].n}">${x==="big"?"":art("lm_"+x)}</span>`).join(""):"";
+    if(!o)continue;
+    for(const [t,n] of Object.entries(e)){const have=SPR[k].filter(x=>x.t===t).length;
+      for(let i=have;i<Math.min(n,1+Math.floor(Math.log2(n)));i++){const el=document.createElement("div"),md=MODE(t,k);el.className="cr";
+        el.innerHTML=`<i>${art(t)}</i>${i===0?`<small>${I[t].n}</small>`:""}`;
+        st.appendChild(el);const W=st.clientWidth||300,H=st.clientHeight||80;
+        SPR[k].push({t,el,md,x:Math.random()*(W-54),y:md==="fixed"?(k==="land"?Math.random()*(H-44):H*(.55+.4*Math.random())-44):Math.random()*(H-34),vx:(Math.random()-.5)*(md==="swim"?1.4:.3),vy:(Math.random()-.5)*(md==="swim"?.8:.2)})}}
+    SPR[k].forEach(x=>x.el.classList.toggle("fresh",fresh.has(k+x.t)))}}
+function anim(){
+  if($("home").classList.contains("on"))for(const [k,arr] of Object.entries(SPR)){const st=document.querySelector(`#hab-${k} .stage`);if(!st)continue;const W=st.clientWidth,H=st.clientHeight;
+    for(const c of arr){
+      if(c.md==="fixed"){c.y=Math.min(c.y,H-44);c.x=Math.min(c.x,W-54)}
+      else{const sp=c.md==="swim"?1.4:.35;c.vx+=(Math.random()-.5)*(c.md==="swim"?.25:.05);c.vy+=(Math.random()-.5)*(c.md==="swim"?.2:.05);
+        const v=Math.hypot(c.vx,c.vy);if(v>sp){c.vx*=sp/v;c.vy*=sp/v}
+        c.x+=c.vx;c.y+=c.vy;if(c.x<0||c.x>W-54){c.vx*=-1;c.x=Math.max(0,Math.min(W-54,c.x))}if(c.y<0||c.y>H-44){c.vy*=-1;c.y=Math.max(0,Math.min(H-44,c.y))}}
+      c.el.style.transform=`translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) scale(${(.82+.4*c.y/Math.max(H,1)).toFixed(3)})`;c.el.style.zIndex=Math.round(c.y)}}
+  requestAnimationFrame(anim)}
+requestAnimationFrame(anim);
+
+$("labBtn").onclick=()=>{$("home").classList.remove("on");fresh.clear();render()};
+$("homeBtn").onclick=()=>{render();$("home").classList.add("on")};
+
+window.__t={grid,drop,send,spawnFrom,startEvent,get found(){return found},get missions(){return missions},get pts(){return pts},get eco(){return eco},get lv(){return lvOf(pts)},setEn(v){en=v}};
+function sync3D(){}
+
+/* ── 튜토리얼 ── */
+const cellOf=f=>{const i=grid.findIndex(c=>c&&f(c));return i<0?null:document.querySelector(`.cell[data-c="${i}"]`)};
+const onGrid=t=>grid.some(c=>c&&c.t===t);const anySp=()=>SPS.some(t=>found.has(t));const homeOn=()=>$("home").classList.contains("on");
+const TUT=[
+ {el:()=>$("habs"),h:"생태계에 온 걸 환영해요",t:"실험실에서 생물을 만들어 이곳에 보내면 생태계가 자라요. 끌어서 둘러볼 수 있어요.",next:1},
+ {el:()=>$("labBtn"),t:"실험실로 들어가 볼까요?",done:()=>!homeOn()},
+ {el:()=>cellOf(c=>c.g==="prim"),t:"원시 생명 발생기를 눌러 원시세포를 두 개 꺼내요.",done:()=>grid.filter(c=>c&&c.t==="proto").length>=2||found.has("prok")},
+ {el:()=>cellOf(c=>c.t==="proto"),t:"원시세포를 끌어서 다른 원시세포 위에 놓아요. 같은 것끼리 합치면 한 단계 자라요.",done:()=>found.has("prok")},
+ {el:()=>cellOf(c=>c.g==="cata"),t:"이화 대사 발생기를 눌러요. 무산소 호흡이 나와요.",done:()=>onGrid("anaer")||found.has("tAnaer")},
+ {el:()=>cellOf(c=>c.t==="anaer"),t:"무산소 호흡을 원핵세포 위에 놓아요. 다른 것을 넣으면 새 계통으로 진화해요.",done:()=>found.has("tAnaer")},
+ {el:()=>cellOf(c=>c.g==="spring"),t:"생명의 샘을 눌러 노란 생명의 가루를 꺼내요. 보라색 가루가 나오면 한 번 더 눌러요.",done:()=>onGrid("d1")||anySp()},
+ {el:()=>cellOf(c=>c.t==="d1"),h:"생명의 가루",t:"생명의 가루는 실제 생물을 찾을 때만 써요. 혐기성 세균 위에 뿌리면 어떤 종인지 정해져요.",done:anySp},
+ {el:()=>cellOf(c=>c.t&&I[c.t].k==="sp"),h:"실제 생물을 찾았어요!",t:"노란 점이 보이면 눌러서 번식해요. 같은 생물끼리 합치면 무리 → 큰 무리 → 군락으로 커져요.",next:1},
+ {el:()=>$("eco"),t:"생물을 위쪽 생태계 칸으로 끌어 보내면 점수를 받아요. 생물마다 사는 곳이 정해져 있어서, 아직 안 열린 서식지에 사는 생물은 못 보내요. 미션을 누르면 만드는 법이 나와요.",done:()=>Object.keys(eco).length>0,next:1},
+ {el:()=>cellOf(c=>c.t==="tdust")||$("recBtn"),h:"마지막으로",t:"보라색 형질의 가루는 눌러서 열면 핵막·편모 같은 특징이 나와요. 세포를 진화시킬 때 넣는 재료예요. 막히면 도감 → 계통수에서 힌트를 봐요.",next:1,last:1}];
+let tut=0;
+function tutTick(){const c=$("coach");if(tut<0||tut>=TUT.length){c.style.display="none";return}
+  const st=TUT[tut];if(st.done&&st.done()){tut++;return tutTick()}
+  const busy=$("pv").classList.contains("on")||$("ov").classList.contains("on")||drag,el=st.el&&st.el();
+  if(busy||!el||!el.getBoundingClientRect().width||(homeOn()&&!el.closest("#home"))||(!homeOn()&&el.closest("#home"))){c.style.display="none";return}
+  c.style.display="block";const r=el.getBoundingClientRect(),ring=$("cring"),b=$("cbub");
+  Object.assign(ring.style,{left:r.left-5+"px",top:r.top-5+"px",width:r.width+10+"px",height:r.height+10+"px"});
+  const key=tut+"";if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=`${st.h?`<b>${st.h}</b>`:""}<p>${st.t}</p><div class="cbt"><button class="skip">건너뛰기</button><span>${tut+1}/${TUT.length}</span>${st.next?`<button class="nx">${st.last?"시작하기":"다음"}</button>`:""}</div>`}
+  const bh=b.offsetHeight,bw=Math.min(320,innerWidth-24),below=r.bottom+12+bh<innerHeight;
+  b.style.width=bw+"px";b.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+"px";
+  b.style.top=(!homeOn()&&el!==$("eco")?12:r.height>innerHeight*.45?r.top+r.height/2-bh/2:below?r.bottom+12:Math.max(12,r.top-bh-12))+"px"}
+$("coach").addEventListener("click",e=>{if(e.target.closest(".skip")){tut=-1;tutTick()}else if(e.target.closest(".nx")){tut++;tutTick()}});
+setInterval(tutTick,250);__t.setDone=v=>{mdone=v;missions=[];fillMissions();render()};__t.skipTut=()=>{tut=-1};__t.art=art;__t.I=I;
+
+/* ── 이어하기 저장 ── */
+const SK="lifeMerge.v1";let svT=0;
+function save(){try{localStorage.setItem(SK,JSON.stringify({v:1,grid,found:[...found],eco,pts,en,missions,MP,LMS,foundLM:[...foundLM],mdone,tut}))}catch(e){}}
+function saveSoon(){clearTimeout(svT);svT=setTimeout(save,400)}
+function load(){try{const d=JSON.parse(localStorage.getItem(SK)||"null");if(!d||d.v!==1)return false;
+  const ok=c=>c&&(c.g?GEN[c.g]:I[c.t]);const g2=d.grid.slice(0,N*R).map(c=>ok(c)?c:null);while(g2.length<N*R)g2.push(null);grid.splice(0,grid.length,...g2);
+  found=new Set(d.found.filter(t=>I[t]));eco=d.eco||{};for(const h of Object.values(eco))for(const t of Object.keys(h))if(!I[t])delete h[t];
+  pts=d.pts||0;en=d.en??EMAX;missions=(d.missions||[]).filter(m=>I[m.mk||m.t||m.tx]);MP=d.MP||{};LMS=Object.assign({pond:[],land:[],sea:[],grass:[]},d.LMS);
+  foundLM=new Set(d.foundLM||[]);mdone=d.mdone||0;tut=d.tut??-1;return true}catch(e){return false}}
+function resetAll(){if(!confirm("처음부터 다시 할까요? 지금까지의 기록이 모두 지워져요."))return;try{localStorage.removeItem(SK)}catch(e){}location.reload()}
+addEventListener("visibilitychange",()=>{if(document.hidden)save()});addEventListener("pagehide",save);
+if(load())setTimeout(()=>toast("이어서 시작해요",true),400);
+$("resetBtn").onclick=resetAll;
+fillMissions();render();
+}
+</script>
+</body>
+</html>

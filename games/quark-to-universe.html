@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쿼크에서 우주까지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정한 과학 그림책 — 밝고, 귀엽고, 정확하게
+   IDEA: 박물관 수집 도감. 합칠 때마다 표본 카드가 한 장씩 채워짐
+   PICTURE: 4×4 보드, 타일마다 단계별 파스텔 바탕 위 손그림 같은 SVG 일러스트
+   COLOUR and TYPE: 연한 웜그레이 바탕 #f5f4ef, 흰 카드, 포인트 테라코타 #d97757 / Jua + Noto Sans KR
+   LAYOUT: 가운데 한 열 — 제목·점수, 버튼, 보드, 진화 사다리. 도감과 발견 카드는 겹쳐 뜨는 화면 */
+:root{color-scheme:light;--bg:#f5f4ef;--card:#fff;--ink:#2b2a27;--mute:#77746b;--line:#e4e1d7;--acc:#d97757;--board:#e8e5db;--slot:#dcd8cc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px;box-shadow:0 1px 0 #0000000a}
+.btn:hover{border-color:#cfcabb}.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="gSun"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#fcd34d"/><stop offset="1" stop-color="#f97316"/></radialGradient>
+<radialGradient id="gRed"><stop offset="0" stop-color="#fed7aa"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#b91c1c"/></radialGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="gWarm"><stop offset="0" stop-color="#fff7d6"/><stop offset=".5" stop-color="#fde68a" stop-opacity=".7"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
+<radialGradient id="gBlue"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#e0f2fe"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></radialGradient>
+<radialGradient id="gBang"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff7d6"/><stop offset=".55" stop-color="#f9a8d4" stop-opacity=".8"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+<radialGradient id="gBub" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".6" stop-color="#c4b5fd" stop-opacity=".35"/><stop offset="1" stop-color="#f0abfc" stop-opacity=".6"/></radialGradient>
+<radialGradient id="gEarth" cx=".35" cy=".3"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#1d4ed8"/></radialGradient>
+</defs></svg>
+
+<style>
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.wrap{height:100vh;height:100dvh;max-width:1100px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:clamp(6px,1.4vh,14px);overflow:hidden}
+.wrap>*{width:100%;max-width:760px;justify-self:center}
+.area{container-type:size;min-height:0;display:grid;place-items:center}
+.area .board{width:min(100cqw,100cqh)}
+.info{display:grid;gap:2px}
+.bar.top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px}
+.bar.top .btn{padding:0 12px;font-size:14px}
+.bar.top .grow{margin-left:0}
+
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.05;margin:0}
+h1 small{display:block;font:400 14px/1.4 "Noto Sans KR",sans-serif;color:var(--mute);margin-top:6px}
+.scores{display:flex;gap:8px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 12px;min-width:80px;text-align:right}
+.sc span{display:block;font-size:13px;color:var(--mute)}
+.sc b{font:400 22px/1.1 Jua,sans-serif;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.bar .grow{margin-left:auto}
+</style>
+<div class="wrap">
+<header>
+  <h1 class="jua">쿼크에서 우주까지<small>같은 단계끼리 합쳐서 더 큰 세계를 만드세요</small></h1>
+  <div class="scores">
+    <div class="sc"><span>점수</span><b id="score">0</b></div>
+    <div class="sc"><span>최고</span><b id="best">0</b></div>
+  </div>
+</header>
+<div class="bar top">
+  <button class="btn" id="newBtn">새 게임</button>
+  <button class="btn" id="undoBtn">되감기 <span id="undoN">3</span></button>
+  <button class="btn" id="acctBtn">기록 저장</button>
+  <button class="btn pri grow" id="dexBtn">도감 <span id="dexCnt"></span></button>
+</div>
+
+<style>
+.board{--g:clamp(6px,2.4cqi,12px);container-type:inline-size;position:relative;aspect-ratio:1;border-radius:22px;background:var(--board);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;outline:none}
+.slot,.tile{position:absolute;left:var(--g);top:var(--g);width:calc((100% - 5*var(--g))/4);height:calc((100% - 5*var(--g))/4);border-radius:14%}
+.slot{background:var(--slot)}
+.tile{transform:translate(calc(var(--c)*(100% + var(--g))),calc(var(--r)*(100% + var(--g))));transition:transform .11s ease-out;z-index:2}
+.in{position:absolute;inset:0;border-radius:inherit;background:var(--t);color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 .7cqi 0 #00000014;overflow:hidden}
+.in svg{width:70%;height:auto;display:block;margin-top:3%}
+.in .nm{font:400 var(--fs)/1.05 Jua,sans-serif;white-space:nowrap;margin-top:1%}
+.in .val{position:absolute;top:5%;left:8%;font:700 2.3cqi/1 "Noto Sans KR",sans-serif;opacity:.5;font-variant-numeric:tabular-nums}
+.tile.new .in{animation:appear .18s ease-out}
+.tile.pop .in{animation:pop .22s ease-out}
+@keyframes appear{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+.ladder{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;overscroll-behavior-x:contain}
+.mi{flex:none;width:42px;height:42px;border-radius:11px;background:var(--t);display:grid;place-items:center;border:2px solid transparent;cursor:pointer;padding:0}
+.mi svg{width:86%;height:auto}
+.mi.lock{background:#e9e6dd}.mi.lock svg,.card.lock svg{filter:brightness(0) opacity(.13)}
+.mi.cur{border-color:var(--acc)}
+.next{font-size:14px;line-height:1.45;color:var(--mute);margin:0}
+.next b{color:var(--ink)}
+</style>
+<div class="area"><div class="board" id="board" tabindex="0" aria-label="게임 보드. 방향키나 스와이프로 움직이세요"></div></div>
+<div class="ladder" id="ladder" aria-label="진화 단계"></div>
+<div class="info"><p class="next" id="next"></p><p class="next">이번 판 경로 <b id="route"></b></p></div>
+</div>
+
+<style>
+.dex{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;display:none;padding-bottom:env(safe-area-inset-bottom)}
+.dex.on{display:block}
+.dx{max-width:920px;margin:0 auto;padding:clamp(16px,3vw,32px) 16px 48px}
+.dxh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dxh h2{font-size:clamp(28px,5vw,40px);margin:0;line-height:1.1}
+.dxh p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.prog{height:8px;border-radius:8px;background:#e4e1d7;overflow:hidden;margin:12px 0 16px}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .4s}
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:#ebe8df;padding:4px;border-radius:14px;width:max-content;max-width:100%}
+.tabs button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 8px 10px;text-align:left;display:grid;gap:6px}
+.card:hover{border-color:#cfcabb}
+.card .art{aspect-ratio:1;border-radius:12px;background:var(--t);display:grid;place-items:center}
+.card .art svg{width:80%;height:auto}
+.card.lock .art{background:#eeebe3}
+.card small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.card b{font:400 18px/1.15 Jua,sans-serif;display:block}
+.sec{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
+.sec h3{margin:0;font-size:21px}
+.sec span{color:var(--mute);font-size:14px}
+.rnote{margin:0 0 6px;color:var(--mute);font-size:15px;max-width:70ch}
+.rrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rrow i{color:#b9b4a6;font-style:normal;font-size:18px}
+.rc{width:76px;border-radius:12px;border:0;background:var(--t);color:var(--tx);padding:6px 4px 6px;display:grid;justify-items:center;gap:2px}
+.rc svg{width:52px;height:52px}.rc span{font:400 12px/1.15 Jua,sans-serif;text-align:center}
+.rc.lock{background:#eeebe3;color:var(--mute)}.rc.lock svg{filter:brightness(0) opacity(.13)}
+</style>
+<section class="dex" id="dex" aria-label="도감">
+  <div class="dx">
+    <div class="dxh">
+      <div><h2 class="jua">수집 도감</h2><p id="dxSub"></p></div>
+      <button class="btn pri" id="dxGo">게임 시작</button>
+    </div>
+    <div class="prog"><i id="dxBar"></i></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="evo">진화 도감</button>
+      <button role="tab" aria-selected="false" data-tab="des">디자인 도감</button>
+      <button role="tab" aria-selected="false" data-tab="route">진화 경로</button>
+    </div>
+    <div id="dxBody"></div>
+  </div>
+</section>
+
+<style>
+.mod{position:fixed;inset:0;z-index:30;background:#2b2a2766;display:none;place-items:center;padding:16px;backdrop-filter:blur(2px)}
+.mod.on{display:grid}
+.mc{background:var(--card);border-radius:24px;width:min(400px,100%);padding:clamp(16px,3vh,24px) 20px clamp(14px,2.5vh,20px);overscroll-behavior:contain;text-align:center;box-shadow:0 30px 80px -20px #0005;animation:rise .28s ease-out;max-height:calc(100vh - 32px);overflow-y:auto}
+@keyframes rise{from{transform:translateY(16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.badge{display:inline-block;font:700 13px/1 "Noto Sans KR",sans-serif;color:#fff;background:var(--acc);padding:6px 10px;border-radius:20px}
+.badge.alt{background:#ebe8df;color:var(--mute)}
+.stage{position:relative;width:min(200px,24vh);height:min(200px,24vh);margin:clamp(8px,2vh,16px) auto clamp(6px,1.5vh,12px);display:grid;place-items:center}
+.stage .rays{position:absolute;inset:-26px;border-radius:50%;background:repeating-conic-gradient(#d9775722 0 10deg,transparent 10deg 20deg);animation:spin 14s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.stage .art{position:relative;width:90%;height:90%;border-radius:30px;background:var(--t);display:grid;place-items:center;box-shadow:0 8px 0 #00000012}
+.stage .art svg{width:82%;height:auto}
+.mc .meta{font-size:14px;color:var(--mute);margin:0}
+.mc h2{font-size:34px;line-height:1.1;margin:4px 0 10px}
+.mc p.f{margin:0 auto 10px;max-width:34ch;font-size:16px}
+.mc p.d{margin:0 auto 16px;max-width:34ch;font-size:14px;color:var(--mute);background:#f5f4ef;border-radius:12px;padding:8px 12px}
+.mc .bar{justify-content:center}
+.acf{display:grid;gap:10px;text-align:left;margin:4px auto 8px;max-width:300px}
+.acf label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.acf input{font:16px "Noto Sans KR",sans-serif;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#faf9f6}
+.acf input:focus{outline:3px solid #d9775755;border-color:var(--acc)}
+.msg{min-height:1.4em;margin:0 0 10px;color:#b4532f;font-size:14px}
+.tiny{font-size:13px;color:var(--mute);margin:12px auto 0;max-width:34ch}
+#acctBtn{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.real{text-align:left;margin:0 auto 10px;max-width:36ch;font-size:15px;background:#fdf1ec;border:1px solid #f3d3c6;border-radius:14px;padding:10px 14px}
+.real b{display:block;color:#b4532f;font-size:13px;margin-bottom:2px}
+</style>
+<div class="mod" id="mod" role="dialog" aria-modal="true" aria-labelledby="mT">
+  <div class="mc" id="mc"></div>
+</div>
+
+<style>
+.start{position:fixed;inset:0;z-index:18;background:radial-gradient(120% 70% at 50% 0%,#fff 0%,var(--bg) 60%);display:none;overflow:hidden;padding:max(16px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom))}
+.start.on{display:grid;place-items:center}
+.st{display:grid;justify-items:center;text-align:center;gap:clamp(10px,2.4vh,22px);width:min(100%,560px)}
+.steps{display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,2vw,14px);height:clamp(96px,22vh,170px)}
+.steps .sp{--s:40px;width:var(--s);height:var(--s);border-radius:24%;background:var(--t);display:grid;place-items:center;box-shadow:0 4px 0 #00000012;animation:float 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.45s)}
+.steps .sp svg{width:84%;height:auto}
+@keyframes float{50%{transform:translateY(-8px)}}
+.st h1{font-size:clamp(38px,10vw,64px);line-height:1;margin:0;letter-spacing:-.5px}
+.st h1 b{font-weight:400;color:var(--acc)}
+.st .lead{margin:0;font-size:clamp(15px,2.2vh,18px);color:var(--mute)}
+.play{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:min(300px,100%);min-height:68px;padding:0 34px 0 22px;border:0;border-radius:999px;background:linear-gradient(180deg,#e98a6a,#d97757 55%,#c96646);color:#fff;font:400 28px/1 Jua,sans-serif;box-shadow:0 7px 0 #a9512f,0 18px 30px -10px #d9775799;transition:transform .08s,box-shadow .08s;cursor:pointer}
+.play:hover{filter:brightness(1.04)}
+.play:active{transform:translateY(5px);box-shadow:0 2px 0 #a9512f,0 8px 16px -8px #d9775799}
+.play .ball{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:inset 0 -3px 0 #0000000f;display:grid;place-items:center;animation:bob 1.6s ease-in-out infinite}
+.play .ball svg{width:40px;height:40px}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-8deg)}}
+.play:focus-visible{outline:3px solid #fff;outline-offset:-7px}
+.play::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:skewX(-20deg);animation:shine 2.8s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+.subs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{font-size:14px;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.chip b{color:var(--ink)}
+.link{background:none;border:0;color:var(--mute);font-weight:700;font-size:15px;min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
+</style>
+<section class="start" id="start" aria-label="시작 화면">
+  <div class="st">
+    <div class="steps" id="steps" aria-hidden="true"></div>
+    <h1 class="jua">쿼크에서 <b>우주</b>까지</h1>
+    <p class="lead">같은 것끼리 합치면, 한 단계 더 큰 세계로!</p>
+    <button class="play" id="stPlay"><span class="ball" id="stBall"></span><span id="stPlayT">게임 시작</span></button>
+    <div class="subs" id="stSubs"></div>
+    <div class="subs"><button class="link" id="stNew">새 게임</button><button class="link" id="stDex">도감 보기</button></div>
+  </div>
+</section>
+
+<script>
+{
+const B=(x,y,r,f,s)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="1.6"`:""}/><ellipse cx="${(x-r*.33).toFixed(1)}" cy="${(y-r*.38).toFixed(1)}" rx="${(r*.36).toFixed(1)}" ry="${(r*.24).toFixed(1)}" fill="#fff" opacity=".6"/>`;
+const Ln=(a,b,c,d,col="#4b5563",w=4,ex="")=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${ex}/>`;
+const Tx=(x,y,t,s=10,col="#fff")=>`<text x="${x}" y="${y}" font-size="${s}" fill="${col}" text-anchor="middle" dominant-baseline="central" font-family="Jua,sans-serif">${t}</text>`;
+const G=(x,y,s,inner)=>`<g transform="translate(${x} ${y}) scale(${s}) translate(-50 -50)">${inner}</g>`;
+const P=(d,f="none",s="none",w=0,ex="")=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${ex}/>`;
+const hexPts=(x,y,r,rot=-90)=>[0,1,2,3,4,5].map(i=>{const a=(rot+60*i)*Math.PI/180;return `${(x+r*Math.cos(a)).toFixed(1)},${(y+r*Math.sin(a)).toFixed(1)}`}).join(" ");
+const Hx=(x,y,r,f,s,w=2,rot)=>`<polygon points="${hexPts(x,y,r,rot)}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+const H=(x,y,r=5)=>B(x,y,r,"#f8fafc","#cbd5e1");
+
+/* 생물 부품 (재사용) */
+const rabbit=`<ellipse cx="62" cy="70" rx="24" ry="17" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/><circle cx="86" cy="64" r="6" fill="#fff" stroke="#94a3b8" stroke-width="2"/><ellipse cx="38" cy="22" rx="6" ry="18" transform="rotate(-12 38 22)" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/><ellipse cx="38" cy="23" rx="2.6" ry="12" transform="rotate(-12 38 23)" fill="#fbcfe8"/><ellipse cx="53" cy="21" rx="6" ry="18" transform="rotate(10 53 21)" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/><ellipse cx="53" cy="22" rx="2.6" ry="12" transform="rotate(10 53 22)" fill="#fbcfe8"/><circle cx="46" cy="46" r="15" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/><circle cx="41" cy="44" r="2.6" fill="#1f2937"/><circle cx="33" cy="50" r="2.2" fill="#f472b6"/><ellipse cx="50" cy="86" rx="9" ry="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>`;
+const tree=`<rect x="44" y="56" width="12" height="34" rx="3" fill="#a16207"/><circle cx="32" cy="52" r="17" fill="#16a34a"/><circle cx="68" cy="52" r="17" fill="#16a34a"/><circle cx="50" cy="36" r="24" fill="#22c55e"/><circle cx="42" cy="28" r="7" fill="#fff" opacity=".35"/>`;
+const pine=`<rect x="45" y="74" width="10" height="18" rx="2" fill="#a16207"/><polygon points="50,40 86,80 14,80" fill="#166534"/><polygon points="50,24 78,62 22,62" fill="#15803d"/><polygon points="50,8 70,42 30,42" fill="#16a34a"/>`;
+const fish=`${P("M72 50 L94 32 L89 50 L94 68Z","#0ea5e9")}${P("M36 34 Q48 18 62 35","#7dd3fc","#0284c7",2)}<ellipse cx="46" cy="50" rx="30" ry="18" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>${P("M36 37 Q43 50 36 63","none","#0284c7",2.5)}${P("M52 40 Q56 50 52 60 M62 41 Q66 50 62 59","none","#7dd3fc",2.5)}<circle cx="27" cy="46" r="5" fill="#fff"/><circle cx="26" cy="46" r="2.6" fill="#1f2937"/>`;
+const shroom=`${P("M42 52 Q40 78 35 88 L65 88 Q60 78 58 52Z","#fef3c7","#d6c7a1",2)}${P("M10 56 C10 22 90 22 90 56Z","#ef4444","#b91c1c",2.5)}<circle cx="34" cy="40" r="5" fill="#fff"/><circle cx="56" cy="32" r="6" fill="#fff"/><circle cx="72" cy="46" r="4" fill="#fff"/><circle cx="22" cy="51" r="3" fill="#fff"/>`;
+const spiral=(cx=50,cy=50,s=1,c1="#c4b5fd",c2="#f9a8d4")=>{let o=`<circle cx="${cx}" cy="${cy}" r="${18*s}" fill="url(#gWarm)"/>`;for(let a=0;a<2;a++)for(let i=0;i<38;i++){const t=i/38,r=(5+36*t)*s,an=a*Math.PI+t*4.4,x=cx+r*Math.cos(an),y=cy+r*Math.sin(an)*.62;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${((2.6-1.7*t)*s).toFixed(2)}" fill="${i%3?c1:c2}" opacity="${(1-t*.55).toFixed(2)}"/>`}return o+`<circle cx="${cx}" cy="${cy}" r="${5*s}" fill="#fff7d6"/>`};
+const stars=(n,seed=1,col="#fff")=>{let o="";for(let i=0;i<n;i++)o+=`<circle cx="${(rnd(i+seed)*100).toFixed(1)}" cy="${(rnd(i+seed+50)*100).toFixed(1)}" r="${(rnd(i+seed+99)*1.1+.3).toFixed(2)}" fill="${col}" opacity="${(rnd(i+seed+7)*.6+.3).toFixed(2)}"/>`;return o};
+
+/* 일러스트 */
+const ART={
+quark:()=>`<circle cx="50" cy="50" r="38" fill="#a78bfa" opacity=".18"/><circle cx="50" cy="50" r="30" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="3 5" opacity=".7"/>${B(50,50,22,"#8b5cf6")}${Tx(50,51,"q",22)}${B(84,22,4,"#c4b5fd")}${B(16,78,3,"#c4b5fd")}${B(80,82,2.5,"#ddd6fe")}`,
+proton:()=>`<circle cx="50" cy="54" r="42" fill="#fecaca" opacity=".55" stroke="#fca5a5" stroke-width="2"/>${[[34,42,66,42],[34,42,50,70],[66,42,50,70]].map(a=>Ln(...a,"#f59e0b",3.5,'stroke-dasharray="1 5"')).join("")}${B(34,42,13,"#ef4444")}${Tx(34,43,"u",14)}${B(66,42,13,"#ef4444")}${Tx(66,43,"u",14)}${B(50,70,13,"#3b82f6")}${Tx(50,71,"d",14)}`,
+atom:()=>[0,60,120].map((r,i)=>`<g transform="rotate(${r} 50 50)"><ellipse cx="50" cy="50" rx="43" ry="15" fill="none" stroke="#93c5fd" stroke-width="2.6"/>${B(i==1?7:93,50,5,"#3b82f6")}</g>`).join("")+B(45,46,8,"#ef4444")+B(55,46,8,"#94a3b8")+B(45,56,8,"#94a3b8")+B(55,55,8,"#ef4444"),
+water:()=>Ln(50,58,24,34,"#cbd5e1",8)+Ln(50,58,76,34,"#cbd5e1",8)+B(50,60,25,"#ef4444")+Tx(50,62,"O",20)+H(24,34,14)+Tx(24,35,"H",13,"#64748b")+H(76,34,14)+Tx(76,35,"H",13,"#64748b"),
+co2:()=>Ln(18,44,82,44,"#cbd5e1",5)+Ln(18,56,82,56,"#cbd5e1",5)+B(18,50,15,"#ef4444")+Tx(18,51,"O",14)+B(50,50,13,"#4b5563")+Tx(50,51,"C",13)+B(82,50,15,"#ef4444")+Tx(82,51,"O",14),
+nh3:()=>Ln(50,46,20,72,"#cbd5e1",7)+Ln(50,46,50,86,"#cbd5e1",7)+Ln(50,46,80,72,"#cbd5e1",7)+B(50,42,20,"#3b82f6")+Tx(50,43,"N",18)+H(20,72,11)+Tx(20,73,"H",10,"#64748b")+H(50,86,11)+Tx(50,87,"H",10,"#64748b")+H(80,72,11)+Tx(80,73,"H",10,"#64748b"),
+phos:()=>Ln(46,50,46,16,"#cbd5e1",5)+Ln(54,50,54,16,"#cbd5e1",5)+Ln(50,50,84,50,"#cbd5e1",6)+Ln(50,50,50,84,"#cbd5e1",6)+Ln(50,50,16,50,"#cbd5e1",6)+[[50,16],[84,50],[50,84],[16,50]].map(p=>B(p[0],p[1],11,"#ef4444")+Tx(p[0],p[1]+1,"O",11)).join("")+B(50,50,16,"#f59e0b")+Tx(50,51,"P",16),
+xylem:()=>[14,34,54,74].map((x,i)=>`<rect x="${x}" y="10" width="14" height="82" rx="7" fill="#ecfccb" stroke="#65a30d" stroke-width="2.5"/>`+[...Array(7)].map((_,j)=>Ln(x+3,18+j*11,x+11,22+j*11,"#84cc16",2)).join("")+`<circle cx="${x+7}" cy="${30+i*13}" r="3" fill="#60a5fa"/><circle cx="${x+7}" cy="${62+i*6}" r="2.4" fill="#60a5fa"/>`).join("")+P("M90 30 L94 22 L98 30 M94 22 L94 60","none","#3b82f6",2.5),
+pine:()=>pine,
+amino:()=>Ln(20,60,40,48)+Ln(40,48,62,58)+Ln(58,56,58,28)+Ln(66,58,66,30)+Ln(62,58,84,72)+Ln(20,60,8,44,"#cbd5e1",3)+Ln(20,60,8,76,"#cbd5e1",3)+Ln(40,48,40,28,"#cbd5e1",3)+Ln(84,72,92,86,"#cbd5e1",3)+H(8,44)+H(8,76)+H(40,27)+H(92,86)+B(20,60,10,"#3b82f6")+Tx(20,61,"N",10)+B(40,48,9,"#4b5563")+B(62,58,9,"#4b5563")+B(62,26,9,"#ef4444")+Tx(62,27,"O",9)+B(84,72,9,"#ef4444")+Tx(84,73,"O",9),
+glucose:()=>{const v=[0,1,2,3,4,5].map(i=>{const a=(-90+60*i)*Math.PI/180;return [50+24*Math.cos(a),52+24*Math.sin(a),Math.cos(a),Math.sin(a)]});let o=`<polygon points="${v.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="#fef9c3" stroke="#4b5563" stroke-width="4" stroke-linejoin="round"/>`;[2,3,4,5].forEach(i=>{const [x,y,cx,cy]=v[i],X=50+40*cx,Y=52+40*cy;o+=Ln(x,y,X,Y,"#4b5563",3)+B(X.toFixed(1),Y.toFixed(1),6,"#ef4444")});o+=Ln(50,28,50,10,"#4b5563",3)+B(50,9,6,"#ef4444");v.forEach((p,i)=>o+=i==1?B(p[0].toFixed(1),p[1].toFixed(1),8,"#ef4444")+Tx(p[0].toFixed(1),p[1]+.5,"O",9):B(p[0].toFixed(1),p[1].toFixed(1),5,"#4b5563"));return o},
+fatty:()=>{const pts=[...Array(8)].map((_,i)=>[26+i*9.5,i%2?40:58]);return Ln(26,58,14,46,"#4b5563",3.5)+Ln(26,58,14,72,"#4b5563",3.5)+`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#4b5563" stroke-width="4.5" stroke-linejoin="round"/>`+pts.map(p=>B(p[0],p[1],5,"#4b5563")).join("")+B(14,44,8,"#ef4444")+B(14,74,8,"#ef4444")+H(4,84,4)},
+nucleo:()=>{const pent=[0,1,2,3,4].map(i=>{const a=(-90+72*i)*Math.PI/180;return [48+16*Math.cos(a),62+16*Math.sin(a)]});return Ln(22,32,34,52,"#4b5563",4)+Ln(60,52,74,40,"#4b5563",4)+`<polygon points="${pent.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="#fda4af" stroke="#be123c" stroke-width="3" stroke-linejoin="round"/>`+Hx(78,36,15,"#86efac","#15803d",3)+Tx(78,37,"A",14,"#14532d")+B(22,30,13,"#f59e0b")+Tx(22,31,"P",13)+B(48,63,4,"#be123c")},
+protein:()=>{const d="M10 80 C18 40 40 92 44 58 S26 18 52 20 S90 28 74 52 S58 88 88 84";return P(d,"none","#ec4899",11)+P(d,"none","#fff",3,'opacity=".45"')+P("M56 56 q5 -9 10 0 t10 0","none","#f472b6",6)+B(10,80,5,"#be185d")+B(88,84,5,"#be185d")},
+dna:()=>{let a=[],b=[],o="";for(let y=6;y<=96;y+=3){const x=50-22*Math.cos(Math.PI*(y-6)/30);a.push(`${x.toFixed(1)},${y}`);b.push(`${(100-x).toFixed(1)},${y}`)}const cs=["#f59e0b","#22c55e","#a855f7","#ef4444"];for(let y=12,i=0;y<=92;y+=8,i++){const x=50-22*Math.cos(Math.PI*(y-6)/30);if(Math.abs(x-50)>4)o+=Ln(x.toFixed(1),y,(100-x).toFixed(1),y,cs[i%4],4)}return o+`<polyline points="${a.join(" ")}" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linecap="round"/><polyline points="${b.join(" ")}" fill="none" stroke="#ec4899" stroke-width="6" stroke-linecap="round"/>`},
+starch:()=>{const p=[[12,66],[26,58],[40,54],[54,56],[68,62],[82,68],[46,40],[56,27],[70,20]];let o="";[[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,7],[7,8]].forEach(([i,j])=>o+=Ln(...p[i],...p[j],"#a16207",3));return o+p.map(q=>Hx(q[0],q[1],7,"#fde68a","#a16207",2.5)).join("")},
+cellulose:()=>{let o="";[24,50,76].forEach((y,r)=>{o+=Ln(8,y,92,y,"#15803d",3);for(let i=0;i<5;i++)o+=Hx(14+i*18,y,7,"#bbf7d0","#15803d",2.5,0)});for(let i=0;i<5;i++)o+=Ln(14+i*18,32,14+i*18,42,"#3b82f6",2,'stroke-dasharray="2 3"')+Ln(14+i*18,58,14+i*18,68,"#3b82f6",2,'stroke-dasharray="2 3"');return o},
+animal:()=>P("M50 9 C76 7 93 28 90 52 C88 79 68 93 46 91 C21 89 7 70 9 46 C11 23 28 11 50 9Z","#fce7f3","#f472b6",3)+[[24,30],[70,26],[30,60],[66,44],[78,62],[44,80]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#a78bfa"/>`).join("")+`<g transform="rotate(-30 70 70)"><ellipse cx="70" cy="70" rx="12" ry="6" fill="#fb923c" stroke="#ea580c" stroke-width="1.5"/>${P("M60 70 q2.5 -4 5 0 t5 0 t5 0 t5 0","none","#fff",1.5)}</g><g transform="rotate(25 26 72)"><ellipse cx="26" cy="72" rx="10" ry="5" fill="#fb923c" stroke="#ea580c" stroke-width="1.5"/>${P("M18 72 q2 -3 4 0 t4 0 t4 0 t4 0","none","#fff",1.4)}</g>`+B(48,46,16,"#c084fc")+`<circle cx="51" cy="49" r="5" fill="#7e22ce"/>`,
+plant:()=>`<rect x="9" y="12" width="82" height="76" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="5"/><rect x="14" y="17" width="72" height="66" rx="6" fill="none" stroke="#86efac" stroke-width="2"/><rect x="34" y="26" width="42" height="40" rx="14" fill="#bfdbfe" stroke="#60a5fa" stroke-width="2"/>`+[[22,28,30],[26,48,-60],[80,76,20],[54,76,-10],[82,34,80]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="4.5" transform="rotate(${r} ${x} ${y})" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>`).join("")+B(26,72,9,"#a855f7"),
+bact:()=>`<g transform="rotate(-22 50 50)">${P("M78 50 c6 -10 10 10 15 0 s7 -8 9 -3","none","#059669",2.5)}<rect x="12" y="33" width="66" height="34" rx="17" fill="#a7f3d0" stroke="#059669" stroke-width="3"/>${P("M24 50 q5 -8 10 0 t10 0 t10 0 t10 0","none","#047857",2.5)}${[20,34,48,62].map(x=>Ln(x,33,x-2,27,"#059669",1.6)+Ln(x+4,67,x+6,73,"#059669",1.6)).join("")}<circle cx="64" cy="58" r="3" fill="#34d399"/></g>`,
+neuron:()=>Ln(30,40,8,20,"#f59e0b",3.5)+Ln(18,30,12,12,"#f59e0b",2.5)+Ln(30,40,6,46,"#f59e0b",3.5)+Ln(30,40,16,68,"#f59e0b",3.5)+Ln(22,56,8,64,"#f59e0b",2.5)+Ln(30,40,40,14,"#f59e0b",3.5)+Ln(32,42,82,76,"#f59e0b",4)+[0,1,2].map(i=>{const t=.28+i*.24;return Ln((32+50*t).toFixed(1),(42+34*t).toFixed(1),(32+50*(t+.14)).toFixed(1),(42+34*(t+.14)).toFixed(1),"#fde68a",9)}).join("")+Ln(82,76,94,70,"#f59e0b",2.5)+Ln(82,76,92,88,"#f59e0b",2.5)+Ln(82,76,78,92,"#f59e0b",2.5)+[[94,70],[92,88],[78,92]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#f59e0b"/>`).join("")+B(31,41,12,"#fbbf24","#d97706")+`<circle cx="31" cy="41" r="4.5" fill="#92400e"/>`,
+muscle:()=>[0,1,2,3].map(i=>{const y=14+i*19;return `<rect x="8" y="${y}" width="84" height="15" rx="7.5" fill="#fca5a5"/>`+Ln(16,y+7.5,84,y+7.5,"#ef4444",11,'stroke-linecap="butt" stroke-dasharray="2.5 4.5"')+`<ellipse cx="${30+i*13}" cy="${y+7.5}" rx="4" ry="2.4" fill="#7f1d1d"/>`}).join(""),
+epith:()=>{let o="";for(let r=0;r<5;r++)for(let c=-1;c<6;c++){const x=c*19+(r%2?9.5:0)+6,y=r*17+10;o+=Hx(x,y,11,"#fbcfe8","#db2777",2)+`<circle cx="${x}" cy="${y}" r="3.2" fill="#9d174d"/>`}return `<clipPath id="ce"><rect x="3" y="3" width="94" height="94" rx="14"/></clipPath><g clip-path="url(#ce)">${o}</g>`},
+nerve:()=>{const s=[[24,26],[74,22],[50,56],[20,80],[82,76]];let o="";[[0,1],[0,2],[1,2],[2,3],[2,4],[3,4],[1,4]].forEach(([a,b])=>o+=Ln(...s[a],...s[b],"#f59e0b",2.5));[[46,30],[34,68],[66,40],[60,84],[88,48]].forEach(p=>o+=B(p[0],p[1],4.5,"#c4b5fd"));return o+s.map(p=>B(p[0],p[1],8,"#fbbf24","#d97706")+`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#92400e"/>`).join("")},
+heart:()=>P("M54 34 C54 12 76 10 78 26","none","#dc2626",9)+Ln(36,38,36,10,"#3b82f6",9)+Ln(62,32,70,14,"#60a5fa",7)+P("M50 88 C14 62 12 30 34 28 C44 27 50 35 50 40 C50 35 56 27 66 28 C88 30 86 62 50 88Z","#ef4444","#b91c1c",2.5)+P("M50 42 C46 56 52 70 50 84","none","#b91c1c",2,'opacity=".5"')+`<ellipse cx="34" cy="40" rx="7" ry="4" fill="#fff" opacity=".45" transform="rotate(-30 34 40)"/>`,
+brain:()=>Ln(56,66,60,88,"#f472b6",9)+`<ellipse cx="72" cy="66" rx="12" ry="8" fill="#f9a8d4" stroke="#db2777" stroke-width="2.5"/>`+P("M18 56 C8 38 22 16 44 18 C54 9 78 13 84 30 C96 38 92 60 76 62 C68 70 52 70 46 64 C36 70 22 68 18 56Z","#fbcfe8","#db2777",3)+P("M28 40 q6 -8 12 0 t12 0","none","#db2777",2.5)+P("M52 27 q6 -7 12 0 t12 3","none","#db2777",2.5)+P("M28 54 q6 6 12 0 t12 0 t12 0","none","#db2777",2.5)+P("M70 44 q6 -6 12 0","none","#db2777",2.5)+Ln(68,74,78,70,"#db2777",1.6)+Ln(66,66,80,62,"#db2777",1.6),
+lung:()=>P("M44 32 C22 28 10 56 13 80 C15 92 40 93 45 82Z","#fda4af","#e11d48",2.5)+P("M56 32 C78 28 90 56 87 80 C85 92 60 93 55 82Z","#fda4af","#e11d48",2.5)+Ln(50,8,50,40,"#94a3b8",7)+[14,22,30].map(y=>Ln(46,y,54,y,"#e2e8f0",2)).join("")+P("M50 40 L36 52 L28 66 M36 52 L38 70 M50 40 L64 52 L72 66 M64 52 L62 70","none","#fb7185",3.5),
+leaf:()=>Ln(16,84,6,94,"#15803d",4)+P("M16 84 C14 40 50 12 90 10 C90 50 62 86 16 84Z","#4ade80","#15803d",3)+Ln(16,84,82,18,"#15803d",3)+[[30,70,26,52],[30,70,46,78],[46,54,44,34],[46,54,64,62],[62,38,62,22],[62,38,78,44]].map(a=>Ln(...a,"#16a34a",2)).join("")+`<ellipse cx="54" cy="32" rx="9" ry="4" fill="#fff" opacity=".3" transform="rotate(-40 54 32)"/>`,
+rabbit:()=>rabbit, tree:()=>tree, fish:()=>fish, shroom:()=>shroom,
+rabbits:()=>`<ellipse cx="50" cy="88" rx="48" ry="9" fill="#bbf7d0"/>`+[[70,46,.46],[26,52,.42],[50,72,.4],[86,76,.3],[14,80,.28]].map(([x,y,s])=>G(x,y,s,rabbit)).join(""),
+school:()=>[[28,22],[56,16],[80,28],[18,46],[46,42],[72,52],[30,70],[58,74],[84,80]].map(([x,y],i)=>G(x,y,.27+rnd(i)*.06,fish)).join(""),
+pines:()=>`<ellipse cx="50" cy="90" rx="48" ry="7" fill="#bbf7d0"/>`+[[24,44,.48],[76,44,.48],[50,38,.6],[34,70,.4],[68,72,.42],[12,78,.28],[90,80,.28]].map(([x,y,s])=>G(x,y,s,pine)).join(""),
+forest:()=>`<ellipse cx="50" cy="90" rx="50" ry="10" fill="#bbf7d0"/>`+G(32,44,.56,tree)+G(74,42,.52,pine)+G(70,76,.32,rabbit)+G(24,80,.24,shroom)+G(42,84,.16,shroom)+P("M60 14 q4 -4 8 0 q4 -4 8 0","none","#475569",2)+P("M18 12 q3 -3 6 0 q3 -3 6 0","none","#475569",1.8),
+reef:()=>`<ellipse cx="50" cy="92" rx="50" ry="10" fill="#fde68a"/>`+P("M20 92 L20 64 M20 74 L10 60 M20 70 L30 54 M30 54 L28 44 M30 54 L38 48","none","#fb7185",5)+P("M74 92 L74 70 M74 78 L64 66 M74 74 L86 60 M86 60 L90 50 M64 66 L60 56","none","#f97316",5)+P("M46 92 q-6 -10 0 -20 t0 -20 t0 -18","none","#22c55e",4)+P("M54 92 q6 -8 0 -16 t0 -16","none","#16a34a",4)+`<circle cx="36" cy="86" r="6" fill="#c084fc"/><circle cx="88" cy="86" r="5" fill="#facc15"/>`+G(66,28,.3,fish)+G(30,24,.22,fish)+G(84,42,.18,fish),
+meadow:()=>`<circle cx="82" cy="18" r="11" fill="#fcd34d"/>`+`<ellipse cx="50" cy="92" rx="56" ry="20" fill="#bbf7d0"/>`+G(22,50,.4,tree)+G(62,68,.42,rabbit)+[[14,82,"#f472b6"],[32,88,"#facc15"],[84,84,"#a78bfa"],[46,82,"#fb7185"]].map(([x,y,c])=>Ln(x,y,x,y+8,"#16a34a",1.8)+`<circle cx="${x}" cy="${y}" r="3.4" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.3" fill="#fff7d6"/>`).join("")+P("M36 22 q4 -5 8 0 q4 -5 8 0","none","#475569",2),
+earth:()=>`<circle cx="50" cy="50" r="45" fill="#93c5fd" opacity=".25"/><circle cx="50" cy="50" r="40" fill="url(#gEarth)"/>`+P("M26 30 C34 22 46 26 44 34 C42 42 30 40 32 50 C34 58 24 60 20 52 C14 44 18 36 26 30Z","#4ade80")+P("M58 46 C66 40 80 44 82 54 C84 66 72 76 64 70 C58 66 62 58 56 56 C50 54 52 48 58 46Z","#4ade80")+P("M44 70 C48 66 54 72 50 78 C46 82 40 76 44 70Z","#86efac")+P("M18 40 C30 36 40 42 54 38 M48 62 C60 60 70 66 84 62","none","#fff",3,'opacity=".75"')+`<ellipse cx="36" cy="26" rx="9" ry="5" fill="#fff" opacity=".4" transform="rotate(-30 36 26)"/>`,
+sun:()=>`<circle cx="50" cy="50" r="48" fill="url(#gWarm)"/>`+[...Array(12)].map((_,i)=>{const a=i*30*Math.PI/180,d=.13,f=(r,t)=>`${(50+r*Math.cos(t)).toFixed(1)},${(50+r*Math.sin(t)).toFixed(1)}`;return `<polygon points="${f(30,a-d)} ${f(45,a)} ${f(30,a+d)}" fill="#fbbf24"/>`}).join("")+`<circle cx="50" cy="50" r="28" fill="url(#gSun)"/><circle cx="41" cy="40" r="7" fill="#fff" opacity=".5"/>`,
+giant:()=>`<circle cx="50" cy="50" r="48" fill="#f97316" opacity=".2"/><circle cx="50" cy="50" r="42" fill="url(#gRed)"/>`+[[34,38,7],[62,30,5],[66,62,9],[38,66,6],[52,50,4]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#9a3412" opacity=".22"/>`).join("")+`<circle cx="36" cy="32" r="8" fill="#fff" opacity=".3"/>`,
+dwarf:()=>`<circle cx="50" cy="50" r="44" fill="url(#gBlue)" opacity=".7"/><circle cx="50" cy="50" r="22" fill="none" stroke="#bfdbfe" stroke-width="1.5" opacity=".6"/><circle cx="50" cy="50" r="32" fill="none" stroke="#bfdbfe" stroke-width="1" opacity=".35"/><circle cx="50" cy="50" r="11" fill="#fff"/>`+stars(14,3),
+spiral:()=>stars(16,8)+spiral(),
+ellip:()=>stars(16,20)+`<ellipse cx="50" cy="50" rx="40" ry="26" transform="rotate(-20 50 50)" fill="url(#gWarm)"/><ellipse cx="50" cy="50" rx="22" ry="14" transform="rotate(-20 50 50)" fill="url(#gWarm)"/><circle cx="50" cy="50" r="6" fill="#fff7d6"/>`,
+cosmos:()=>stars(40,30)+[[24,28,.26,"#c4b5fd","#f9a8d4"],[72,22,.2,"#93c5fd","#fde68a"],[60,66,.32,"#f9a8d4","#c4b5fd"],[22,74,.18,"#fde68a","#93c5fd"]].map(([x,y,s,a,b])=>spiral(x,y,s,a,b)).join("")+[[46,40,8,4,30],[84,48,6,3,-20],[40,90,7,3,10],[88,86,5,3,40]].map(([x,y,a,b,r])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${r} ${x} ${y})" fill="url(#gWarm)"/>`).join(""),
+multi:()=>stars(20,60)+[[34,36,26],[72,30,18],[66,72,22],[24,76,13],[88,62,9]].map(([x,y,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gBub)" stroke="#fff" stroke-width="1.2" stroke-opacity=".7"/>`+spiral(x,y,r/48,i%2?"#fde68a":"#c4b5fd","#f9a8d4")).join(""),
+bang:()=>[...Array(22)].map((_,i)=>{const a=i/22*Math.PI*2+rnd(i)*.2,r=26+rnd(i+5)*20,c=["#fde68a","#f9a8d4","#c4b5fd","#93c5fd"][i%4];return Ln(50+10*Math.cos(a),50+10*Math.sin(a),(50+r*Math.cos(a)).toFixed(1),(50+r*Math.sin(a)).toFixed(1),c,2.2)+`<circle cx="${(50+(r+4)*Math.cos(a)).toFixed(1)}" cy="${(50+(r+4)*Math.sin(a)).toFixed(1)}" r="${(1+rnd(i+9)*1.6).toFixed(1)}" fill="${c}"/>`}).join("")+`<circle cx="50" cy="50" r="34" fill="url(#gBang)"/><circle cx="50" cy="50" r="9" fill="#fff"/>`
+};
+
+/* 단계 · 변형 데이터 */
+const L=[null,
+ {n:"쿼크",t:"#ede9fe",d:"물질을 이루는 가장 작은 알갱이 중 하나예요.",v:[["쿼크","quark","업·다운·참·기묘·꼭대기·바닥, 여섯 가지 '맛'이 있어요. 강한 힘에 꽁꽁 묶여 있어서 혼자 떨어진 쿼크는 관측된 적이 없어요.","쿼크를 더 쪼갤 수 있는지는 아직 아무도 몰라요. 지금까지는 더 작은 구조가 발견되지 않았어요."]]},
+ {n:"양성자",t:"#fee2e2",d:"쿼크 세 개가 뭉친, 원자핵의 재료예요.",v:[["양성자","proton","업 쿼크 2개와 다운 쿼크 1개를 글루온(노란 점선)이 묶고 있어요. 양성자 질량의 대부분은 쿼크가 아니라 이 묶는 에너지에서 나와요.","양성자가 되려면 쿼크가 2개가 아니라 3개 필요해요. 게임에서는 2개로 단순화했어요."]]},
+ {n:"원자",t:"#dbeafe",d:"원자핵 주위를 전자가 둘러싼 물질의 기본 단위예요.",v:[["원자","atom","원자핵이 축구장 한가운데 놓인 모래알이라면 전자는 관중석 근처를 돌아요. 원자는 거의 다 빈 공간이에요.","원자핵(양성자+중성자)이 전자를 붙잡아야 원자가 돼요. 양성자끼리 붙어 더 큰 원자핵이 되려면 별 속처럼 아주 뜨겁고 빽빽한 곳(핵융합)이 필요해요."]]},
+ {n:"분자",t:"#e0f2fe",d:"원자 여러 개가 화학 결합으로 이어진 것이에요.",v:[
+   ["물 분자","water","산소 하나에 수소 둘. 약 104.5°로 꺾인 모양이라 한쪽이 살짝 음전하를 띠어서 많은 물질을 잘 녹여요.","같은 원자 둘이 아니라 산소 원자 1개와 수소 원자 2개가 전자를 나눠 가지며(공유 결합) 만들어져요."],
+   ["이산화탄소","co2","탄소 하나에 산소 둘이 일직선으로 붙어 있어요. 식물은 공기 속 이산화탄소로 양분을 만들어요.","탄소 원자 1개와 산소 원자 2개가 이중 결합으로 이어져 만들어져요."],
+   ["암모니아","nh3","질소 하나에 수소 셋이 붙은 삼각뿔 모양이에요. 생물이 쓰는 질소의 중요한 공급원이에요.","질소 원자 1개와 수소 원자 3개가 결합해 만들어져요."],
+   ["인산","phos","인 하나를 산소 넷이 둘러싸고 있어요. DNA 뼈대와 에너지 분자 ATP에 들어가요.","인 원자 1개와 산소 원자 4개(그리고 수소)가 결합해 만들어져요."]]},
+ {n:"저분자",t:"#fef3c7",d:"생명을 이루는 작고 단순한 부품 분자예요.",v:[
+   ["아미노산","amino","단백질을 만드는 부품이에요. 생명체는 주로 20가지 아미노산을 조합해 쓰고, 그림은 가장 단순한 글리신이에요.","암모니아 둘이 합쳐진다고 아미노산이 되진 않아요. 질소·탄소·산소·수소 원자가 효소의 도움을 받아 정해진 모양으로 이어져야 해요."],
+   ["포도당","glucose","C₆H₁₂O₆. 우리 세포가 가장 먼저 꺼내 쓰는 에너지원이에요. 물속에선 주로 고리 모양이에요.","식물이 빛 에너지를 써서 이산화탄소 6개와 물 6개로 포도당 1개를 만들어요. 이것이 광합성이에요."],
+   ["뉴클레오타이드","nucleo","DNA와 RNA의 글자 하나예요. 세포의 에너지 화폐 ATP도 같은 집안이에요.","같은 분자 둘이 아니라 인산 + 당 + 염기, 서로 다른 세 부품이 결합해야 만들어져요."]]},
+ {n:"고분자",t:"#fce7f3",d:"작은 분자 수백~수만 개가 사슬처럼 이어진 거대 분자예요.",v:[
+   ["단백질","protein","아미노산 사슬이 정확한 3차원 모양으로 접혀야 일을 해요. 효소, 근육, 항체가 모두 단백질이에요.","아미노산 2개가 아니라 20가지 아미노산 수십~수천 개가 DNA에 적힌 순서대로 이어져야 해요."],
+   ["DNA","dna","두 가닥이 꼬인 이중나선. 사람 세포 하나에 든 DNA를 쭉 펴면 약 2m나 돼요.","뉴클레오타이드 수백만~수억 개가 A·T·G·C 순서대로 이어진 두 가닥이에요."],
+   ["녹말","starch","식물의 에너지 저장고예요. 밥과 감자의 주성분이죠.","포도당 수백~수천 개가 α 결합으로 가지를 치며 이어져 만들어져요."],
+   ["셀룰로오스","cellulose","식물 세포벽을 이루는 튼튼한 섬유예요. 사람은 소화하지 못해 식이섬유가 돼요.","녹말과 재료(포도당)는 같지만 β 결합으로 곧게 이어져요. 연결 방식 하나로 성질이 완전히 달라져요."]]},
+ {n:"세포",t:"#dcfce7",d:"스스로 살아가는 생명의 가장 작은 단위예요.",v:[
+   ["동물세포","animal","핵 속에 DNA를 보관하고, 미토콘드리아(주황)가 에너지를 만들어요. 사람 몸에는 세포가 30조 개 넘게 있어요.","단백질만으로는 세포가 되지 않아요. 지질 막, DNA, 탄수화물 등이 함께 있어야 하고, 새 세포는 언제나 기존 세포가 분열해서 생겨요."],
+   ["식물세포","plant","단단한 세포벽, 광합성을 하는 엽록체(초록), 물을 저장하는 큰 액포(파랑)가 특징이에요.","셀룰로오스나 녹말은 식물세포가 만드는 재료일 뿐, 그것만 모여 세포가 되진 않아요. 새 세포는 기존 세포가 분열해서 생겨요."],
+   ["신경세포","neuron","가지돌기로 신호를 받고 긴 축삭으로 전기 신호를 보내요. 사람 뇌에는 약 860억 개가 있어요.","DNA가 세포를 '만드는' 건 아니에요. 모든 세포의 핵에 DNA가 있고, 신경세포는 그중 신경에 필요한 유전자를 켜서 특별한 모양이 된 세포예요."]]},
+ {n:"조직",t:"#ffe4e6",d:"같은 일을 하는 세포들의 모임이에요.",v:[
+   ["근육 조직","muscle","가늘고 긴 근섬유가 다발을 이뤄 수축해요. 팔다리 근육에는 줄무늬가 보여요.","근육 세포 2개가 아니라 수많은 근육 세포가 나란히 모여 하나의 조직을 이뤄요."],
+   ["상피 조직","epith","세포가 벽돌처럼 빽빽하게 붙어 피부 바깥과 장기 안쪽을 덮어요.","수많은 상피 세포가 빈틈없이 맞붙어 얇은 막을 이뤄요."],
+   ["신경 조직","nerve","신경세포와 이를 돕는 교세포(보라)가 그물처럼 연결돼 정보를 주고받아요.","신경세포만이 아니라 교세포까지 수많은 세포가 함께 모여 만들어져요."],
+   ["관다발 조직","xylem","식물 몸속의 수도관이에요. 물관은 뿌리에서 물을 올리고 체관은 양분을 날라요.","식물 세포들이 관 모양으로 길게 이어져 만들어져요. 물관 세포는 다 자라면 속이 비어 관이 돼요."]]},
+ {n:"기관",t:"#fef2f2",d:"여러 조직이 모여 특정한 일을 맡은 몸의 부품이에요.",v:[
+   ["심장","heart","근육으로 된 펌프예요. 하루에 약 10만 번 뛰며 온몸으로 피를 보내요.","근육 조직만으로 되진 않아요. 상피·결합·신경 조직이 함께 모여야 심장이 돼요."],
+   ["뇌","brain","몸무게의 약 2%밖에 안 되지만 몸 에너지의 약 20%를 써요.","신경 조직에 혈관, 결합 조직 등이 함께 모여 기관이 돼요."],
+   ["폐","lung","포도송이 같은 폐포 수억 개에서 산소와 이산화탄소를 주고받아요.","폐포의 상피 조직에 결합 조직, 혈관, 근육이 함께 모여 만들어져요."],
+   ["잎","leaf","식물의 기관이에요. 햇빛으로 포도당을 만드는 광합성 공장이고, 뒷면의 기공으로 숨을 쉬어요.","관다발(잎맥)만이 아니라 표피, 광합성 세포층 등 여러 조직이 모여 잎이 돼요."]]},
+ {n:"개체",t:"#ecfccb",d:"독립적으로 살아가는 하나의 생명체예요.",v:[
+   ["토끼","rabbit","앞니가 평생 자라서 계속 갉아 닳게 해야 해요.","기관 하나가 아니라 심장·폐·뇌 등 여러 기관계가 함께 일해야 한 마리가 살아요. 그리고 토끼는 부모 토끼에게서 태어나요."],
+   ["소나무","pine","사계절 푸른 바늘잎을 가진 나무예요. 줄기의 나이테 한 줄이 대략 1년이에요.","잎뿐 아니라 뿌리·줄기 같은 기관이 모두 있어야 한 그루가 돼요. 소나무는 씨앗에서 자라요."],
+   ["물고기","fish","아가미로 물에 녹은 산소를 걸러 숨쉬어요.","뇌·아가미·심장 등 여러 기관계가 함께 일해야 한 마리가 살아요. 물고기는 알에서 태어나요."]]},
+ {n:"개체군",t:"#d1fae5",d:"같은 지역에 사는 같은 종의 무리예요.",v:[
+   ["토끼 무리","rabbits","먹이가 많으면 늘고 포식자가 늘면 줄어요. 개체군의 크기는 늘 오르내려요.","토끼 두 마리가 합체하는 게 아니에요! 같은 곳에 사는 같은 종 여러 마리를 묶어 부르는 이름이에요."],
+   ["물고기 떼","school","작은 물고기들은 떼 지어 헤엄쳐서 포식자가 한 마리를 노리기 어렵게 만들어요.","물고기가 합체하는 게 아니라, 같은 종 여러 마리가 한 지역에 사는 것을 개체군이라고 불러요."],
+   ["소나무 숲","pines","한 종류의 나무로 이뤄진 숲도 하나의 개체군이에요.","나무가 합쳐지는 게 아니라, 한 지역에 같은 종인 소나무가 여러 그루 사는 거예요."]]},
+ {n:"군집",t:"#ccfbf1",d:"한 지역에 함께 사는 여러 종 개체군의 모임이에요.",v:[
+   ["숲","forest","나무, 버섯, 동물, 미생물이 서로 먹고 먹히며 얽혀 살아요.","한 종만으로는 군집이 아니에요. 서로 다른 여러 종의 개체군이 함께 살아야 군집이에요."],
+   ["산호초","reef","바다 면적의 1%도 안 되지만 해양 생물의 약 4분의 1이 산호초에 기대어 살아요.","물고기 떼만이 아니라 산호, 해초, 여러 물고기 종이 함께 사는 곳이에요."],
+   ["초원","meadow","풀–초식동물–육식동물로 이어지는 먹이사슬이 한눈에 보이는 군집이에요.","토끼 무리만이 아니라 풀, 꽃, 곤충, 여러 동물 종이 함께 살아야 군집이에요."]]},
+ {n:"지구",t:"#172554",dk:1,d:"생명이 확인된 유일한 행성이에요.",v:[["지구","earth","약 45억 년 전에 만들어졌어요. 표면에 액체 상태의 물이 있고 생명이 확인된 유일한 행성이에요.","순서는 반대예요. 행성 지구가 먼저 생기고, 그 위에서 약 10억 년쯤 뒤에 생명이 나타났어요. 군집과 환경이 모여 생태계, 생태계 전체가 생물권이에요."]]},
+ {n:"항성",t:"#1e1b4b",dk:1,d:"스스로 빛을 내는 별이에요.",v:[
+   ["태양","sun","핵융합으로 매초 약 400만 톤의 질량을 빛과 열로 바꿔요.","행성이 모여 별이 되진 않아요. 거대한 가스 구름이 수축해 별이 먼저 생기고, 그 주위 원반에서 행성이 만들어져요."],
+   ["적색거성","giant","중심의 수소를 다 쓴 별이 크게 부풀어 오른 모습이에요. 태양도 약 50억 년 뒤 이렇게 돼요.","행성이 모여 별이 되진 않아요. 별은 가스 구름에서 태어나고, 늙으면 이렇게 부풀어요."],
+   ["백색왜성","dwarf","별이 죽고 남은 뜨거운 핵이에요. 지구만 한 크기에 태양 질량에 가까운 물질이 꽉 눌려 있어요.","행성이 모여 생기는 게 아니라, 태양 같은 별이 일생을 마치고 남긴 중심핵이에요."]]},
+ {n:"은하",t:"#1a1535",dk:1,d:"별, 가스, 먼지가 중력으로 묶인 거대한 집단이에요.",v:[
+   ["나선은하","spiral","우리 은하도 나선은하예요. 별이 1,000억~4,000억 개 있다고 추정돼요.","별 2개가 아니라 수천억 개의 별과 가스, 먼지, 암흑물질이 중력으로 묶여 있어요."],
+   ["타원은하","ellip","둥글고 매끈한 은하예요. 늙은 별이 많고 새 별은 거의 태어나지 않아요.","별 수천억 개가 모여 있어요. 큰 타원은하는 은하끼리 충돌·합병해서 생기기도 해요."]]},
+ {n:"우주",t:"#0b1026",dk:1,d:"모든 시간과 공간, 물질과 에너지예요.",v:[["우주","cosmos","관측 가능한 우주의 지름은 약 930억 광년. 그 안에 은하가 수천억 개 넘게 있어요.","은하가 모여 우주를 '만드는' 게 아니에요. 우주라는 시공간 안에 은하들이 들어 있어요."]]},
+ {n:"다중우주",t:"#2e1065",dk:1,d:"우리 우주 바깥에 다른 우주가 있다는 가설이에요.",v:[["다중우주","multi","아직 관측 증거가 없는 가설이에요. 여러 물리 이론이 그 가능성을 이야기할 뿐이에요.","확인된 사실이 아니에요. 게임을 위해 넣은 상상의 단계예요."]]},
+ {n:"빅뱅",t:"#3b0a2a",dk:1,d:"우리 우주의 시작이에요.",v:[["빅뱅","bang","약 138억 년 전, 모든 것이 아주 뜨겁고 빽빽한 상태에서 시작됐어요.","빅뱅은 끝이 아니라 우리 우주의 시작이에요. 다중우주가 합쳐져 빅뱅이 되는 것도 아니고요. 게임에서는 순환으로 연출했어요."]]}
+];
+/* 진화 경로: 한 판 안에서는 단계마다 한 가지만 등장해 엉뚱한 조합이 생기지 않아요 */
+const ROUTES=[
+ {n:"초원의 토끼",k:{4:2,5:0,6:0,7:0,8:0,9:0,10:0,11:0,12:2}},
+ {n:"숲속 토끼의 숨",k:{4:2,5:0,6:0,7:0,8:1,9:2,10:0,11:0,12:0}},
+ {n:"산호초 물고기",k:{4:3,5:2,6:1,7:2,8:2,9:1,10:2,11:1,12:1}},
+ {n:"소나무의 세포벽",k:{4:0,5:1,6:3,7:1,8:3,9:3,10:1,11:2,12:0}},
+ {n:"소나무의 저장고",k:{4:1,5:1,6:2,7:1,8:3,9:3,10:1,11:2,12:0}}
+];
+const MAX=L.length-1,WIN=11,N=4,TOTAL=L.slice(1).reduce((s,l)=>s+l.v.length,0);
+const cache={};const svg=(v,k)=>cache[v+"-"+k]||(cache[v+"-"+k]=`<svg viewBox="0 0 100 100" aria-hidden="true">${ART[L[v].v[k][1]]()}</svg>`);
+const sty=v=>`--t:${L[v].t};--tx:${L[v].dk?"#fff":"#2b2a27"}`;
+const fmt=n=>n.toLocaleString("ko-KR");
+const $=id=>document.getElementById(id);
+const board=$("board");
+
+let seen=new Set(),best=0;
+try{best=+localStorage.getItem("q2b")||0;seen=new Set(JSON.parse(localStorage.getItem("q3s")||"[]"))}catch(e){}
+const saveMeta=()=>{try{localStorage.setItem("q2b",best);localStorage.setItem("q3s",JSON.stringify([...seen]))}catch(e){}cloudSave()};
+const lvSeen=v=>L[v].v.some((_,k)=>seen.has(v+"-"+k));
+const maxSeen=()=>{let m=0;for(let v=1;v<=MAX;v++)if(lvSeen(v))m=v;return m};
+
+for(let i=0;i<16;i++){const s=document.createElement("div");s.className="slot";s.style.transform=`translate(calc(${i%4}*(100% + var(--g))),calc(${i>>2}*(100% + var(--g))))`;board.appendChild(s)}
+
+let cells,score,undos,hist,won,busy=false,queue=[],uid=0,rt,ri;
+function makeRoute(){ri=Math.random()*ROUTES.length|0;rt=Array(MAX+1).fill(0);Object.entries(ROUTES[ri].k).forEach(([v,k])=>rt[v]=k);rt[14]=Math.random()*3|0;rt[15]=Math.random()*2|0}
+const inner=(v,k)=>{const nm=L[v].v[k][0];return `<div class="in" style="${sty(v)};--fs:${Math.min(4.6,19/nm.length).toFixed(2)}cqi"><span class="val">${fmt(2**v)}</span>${svg(v,k)}<span class="nm">${nm}</span></div>`};
+function mk(v,k,r,c,cls){const el=document.createElement("div");el.className="tile"+(cls?" "+cls:"");el.style.setProperty("--r",r);el.style.setProperty("--c",c);el.innerHTML=inner(v,k);board.appendChild(el);return {v,k,r,c,el,id:uid++}}
+const place=t=>{t.el.style.setProperty("--r",t.r);t.el.style.setProperty("--c",t.c)};
+const empties=()=>{const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!cells[r][c])e.push([r,c]);return e};
+function spawn(){const e=empties();if(!e.length)return;const [r,c]=e[Math.random()*e.length|0];const v=Math.random()<.9?1:2;cells[r][c]=mk(v,0,r,c,"new");return v}
+const snap=()=>({g:cells.map(row=>row.map(t=>t?[t.v,t.k]:0)),score,undos,won,rt,ri});
+function load(s){board.querySelectorAll(".tile").forEach(e=>e.remove());cells=s.g.map((row,r)=>row.map((x,c)=>x?mk(x[0],x[1],r,c):null));score=s.score;undos=s.undos;won=s.won;rt=s.rt;ri=s.ri}
+const saveGame=()=>{try{localStorage.setItem("q3g",JSON.stringify(snap()));localStorage.setItem("q3t",Date.now())}catch(e){}cloudSave()};
+
+function newGame(){hist=[];makeRoute();board.querySelectorAll(".tile").forEach(e=>e.remove());cells=[...Array(N)].map(()=>Array(N).fill(null));score=0;undos=3;won=false;const a=spawn(),b=spawn();discover([[a,0],[b,0]]);saveGame();ui()}
+
+function discover(list){list.forEach(([v,k])=>{if(!v)return;const id=v+"-"+k;if(seen.has(id))return;const firstLv=!lvSeen(v);seen.add(id);queue.push({type:"art",v,k,isNew:1,firstLv})});saveMeta();if(!$("mod").classList.contains("on"))nextModal()}
+
+const D={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
+const blocked=()=>busy||$("mod").classList.contains("on")||$("dex").classList.contains("on")||$("start").classList.contains("on");
+function move(d){
+  if(blocked())return;
+  const [dr,dc]=D[d],before=snap(),rs=[0,1,2,3],cs=[0,1,2,3];if(dr==1)rs.reverse();if(dc==1)cs.reverse();
+  const merged=new Set(),dying=[],grown=[];let moved=false,gain=0;
+  for(const r of rs)for(const c of cs){
+    const t=cells[r][c];if(!t)continue;let nr=r,nc=c,done=false;
+    for(;;){const tr=nr+dr,tc=nc+dc;if(tr<0||tr>=N||tc<0||tc>=N)break;const o=cells[tr][tc];
+      if(!o){nr=tr;nc=tc;continue}
+      if(o.v===t.v&&!merged.has(o)&&t.v<MAX){cells[r][c]=null;t.r=tr;t.c=tc;place(t);dying.push(t);merged.add(o);grown.push(o);gain+=2**(o.v+1);moved=done=true}
+      break}
+    if(!done&&(nr!==r||nc!==c)){cells[r][c]=null;cells[nr][nc]=t;t.r=nr;t.c=nc;place(t);moved=true}
+  }
+  if(!moved)return;
+  hist.push(before);if(hist.length>30)hist.shift();busy=true;score+=gain;
+  setTimeout(()=>{
+    dying.forEach(t=>t.el.remove());const found=[];let top=0;
+    grown.forEach(o=>{o.v++;o.k=rt[o.v];o.el.innerHTML=inner(o.v,o.k);o.el.classList.remove("new","pop");void o.el.offsetWidth;o.el.classList.add("pop");found.push([o.v,o.k]);top=Math.max(top,o.v)});
+    found.push([spawn(),0]);
+    if(score>best)best=score;
+    if(top>=WIN&&!won){won=true;queue.push({type:"msg",h:"2048 달성!",p:"쿼크 몇 알에서 시작해 개체군까지 왔어요. 지구, 별, 은하가 아직 기다리고 있어요.",b:[["계속 진화하기",1]]})}
+    if(top===MAX)queue.push({type:"msg",h:"우주의 순환 완성",p:"모든 것이 빅뱅으로 돌아갔어요. 당신은 우주 전체를 만들었습니다.",b:[["계속하기",1]]});
+    discover(found);busy=false;ui();saveGame();
+    if(dead())queue.push({type:"over"}),$("mod").classList.contains("on")||nextModal();
+  },115);
+}
+function dead(){if(empties().length)return false;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const v=cells[r][c].v;if(v<MAX&&((c<N-1&&cells[r][c+1].v===v)||(r<N-1&&cells[r+1][c].v===v)))return false}return true}
+function undo(){if(busy||!undos||!hist.length)return;const u=undos-1;load(hist.pop());undos=u;closeModal();ui();saveGame()}
+
+function ui(){
+  $("score").textContent=fmt(score);$("best").textContent=fmt(best);$("undoN").textContent=undos;$("undoBtn").disabled=!undos||!hist.length;
+  $("dexCnt").textContent=`${seen.size}/${TOTAL}`;
+  const cur=Math.max(...cells.flat().filter(Boolean).map(t=>t.v),1);
+  $("ladder").innerHTML=L.slice(1).map((l,i)=>{const v=i+1,k=rt[v],on=seen.has(v+"-"+k);return `<button class="mi${on?"":" lock"}${v===cur?" cur":""}" style="${sty(v)}" data-v="${v}" aria-label="${on?l.n:"미발견"}">${svg(v,k)}</button>`}).join("");
+  $("route").textContent=ROUTES[ri].n;const nx=cur<MAX?cur+1:0;$("next").innerHTML=nx?`지금 최고 단계 <b>${L[cur].n}</b> · 다음 단계 <b>${seen.has(nx+"-"+rt[nx])?L[nx].v[rt[nx]][0]:"???"}</b> (${fmt(2**nx)})`:"최고 단계 빅뱅에 도달했어요!";
+}
+
+/* 모달 */
+function nextModal(){const m=queue.shift();if(!m){closeModal();return}const mc=$("mc");let h="";
+  if(m.type==="art"){const l=L[m.v],[nm,,f,real]=l.v[m.k];
+    h=`${m.isNew?`<span class="badge">${m.firstLv?"새로운 단계 발견!":"새로운 디자인 발견!"}</span>`:`<span class="badge alt">도감 No.${String(m.v).padStart(2,"0")}</span>`}
+    <div class="stage">${m.isNew?'<div class="rays"></div>':""}<div class="art" style="${sty(m.v)}">${svg(m.v,m.k)}</div></div>
+    <p class="meta">Lv.${m.v} ${l.n} · ${fmt(2**m.v)}${l.v.length>1?` · 디자인 ${m.k+1}/${l.v.length}`:""}</p>
+    <h2 class="jua" id="mT">${nm}</h2><p class="f">${f}</p><div class="real"><b>실제로는?</b>${real}</div><p class="d"><b>${l.n}</b> — ${l.d}</p>
+    <div class="bar"><button class="btn pri" data-a="next">${m.label||(queue.length?"다음 발견 보기":"계속하기")}</button></div>`}
+  else if(m.type==="msg"){h=`<span class="badge">${m.badge||"축하해요"}</span><h2 class="jua" id="mT" style="margin-top:14px">${m.h}</h2><p class="f">${m.p}</p><div class="bar"><button class="btn pri" data-a="next">${m.b[0][0]}</button></div>`}
+  else{h=`<span class="badge alt">게임 종료</span><h2 class="jua" id="mT" style="margin-top:14px">열적 죽음</h2><p class="f">더 이상 합칠 수 있는 게 없어요. 우주가 차갑게 식었습니다.</p><p class="d">이번 판 점수 <b>${fmt(score)}</b> · 도감 ${seen.size}/${TOTAL}</p><div class="bar"><button class="btn pri" data-a="new">새 게임</button>${undos&&hist.length?'<button class="btn" data-a="undo">되감기</button>':""}<button class="btn" data-a="dex">도감 보기</button></div>`}
+  mc.innerHTML=h;$("mod").classList.add("on");mc.querySelector("button")?.focus();
+}
+function closeModal(){$("mod").classList.remove("on");queue=queue.filter(q=>q.type!=="over");board.focus({preventScroll:true})}
+$("mc").addEventListener("click",e=>{const a=e.target.closest("button")?.dataset.a;if(!a)return;
+  if(a==="next")queue.length?nextModal():closeModal();
+  if(a==="close")closeModal();
+  if(a==="login"||a==="create")account(a);
+  if(a==="logout"){acct=null;clearTimeout(tmr);try{localStorage.removeItem("q3acct")}catch(e){}setAcct("");openAcct()}
+  if(a==="new"){closeModal();newGame()} if(a==="undo")undo(); if(a==="dex"){closeModal();openDex()}});
+$("mod").addEventListener("click",e=>{if(e.target.id==="mod"&&!queue.length&&!$("mc").querySelector('[data-a="new"]'))closeModal()});
+
+/* 도감 */
+let tab="evo";
+function renderDex(){
+  const lv=L.slice(1).filter((_,i)=>lvSeen(i+1)).length;
+  $("dxSub").textContent=`진화 단계 ${lv}/${MAX} · 디자인 ${seen.size}/${TOTAL}`;
+  $("dxBar").style.width=(seen.size/TOTAL*100)+"%";
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  const card=(v,k,on,label)=>`<button class="card${on?"":" lock"}" data-v="${v}" data-k="${k}" ${on?"":"disabled"}><div class="art" style="${sty(v)}">${svg(v,k)}</div><div><small>No.${String(v).padStart(2,"0")} · ${fmt(2**v)}</small><b>${on?label:"???"}</b></div></button>`;
+  if(tab==="evo")$("dxBody").innerHTML=`<div class="grid">${L.slice(1).map((l,i)=>{const v=i+1,on=lvSeen(v),k=on?l.v.findIndex((_,k)=>seen.has(v+"-"+k)):0;return card(v,k,on,l.n)}).join("")}</div>`;
+  else if(tab==="route")$("dxBody").innerHTML=`<p class="rnote">한 판에는 경로 하나만 나와요. 그래서 같은 판 안에서는 엉뚱한 조합(예: 아미노산 + 포도당)이 생기지 않아요. 판마다 경로가 무작위로 바뀌니 여러 판을 해서 모두 모아 보세요.</p>`+ROUTES.map(r=>{const st=[4,5,6,7,8,9,10,11,12].map(v=>[v,r.k[v]]);const n=st.filter(([v,k])=>seen.has(v+"-"+k)).length;return `<div class="sec"><h3 class="jua">${r.n}</h3><span>${n}/${st.length}</span></div><div class="rrow">${st.map(([v,k])=>{const on=seen.has(v+"-"+k);return `<button class="rc${on?"":" lock"}" data-v="${v}" data-k="${k}" ${on?"":"disabled"} style="${sty(v)}">${svg(v,k)}<span>${on?L[v].v[k][0]:"???"}</span></button>`}).join("<i>›</i>")}</div>`}).join("");
+  else $("dxBody").innerHTML=L.slice(1).map((l,i)=>{const v=i+1,n=l.v.filter((_,k)=>seen.has(v+"-"+k)).length;return `<div class="sec"><h3 class="jua">Lv.${v} ${lvSeen(v)?l.n:"???"}</h3><span>${n}/${l.v.length}</span></div><div class="grid">${l.v.map((x,k)=>card(v,k,seen.has(v+"-"+k),x[0])).join("")}</div>`}).join("");
+}
+function openDex(){renderDex();$("dxGo").textContent=score>0?"이어하기":"게임 시작";$("dex").classList.add("on");$("dex").scrollTop=0}
+$("dxGo").onclick=()=>{$("dex").classList.remove("on");board.focus({preventScroll:true})};
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){tab=b.dataset.tab;renderDex()}});
+$("dxBody").addEventListener("click",e=>{const c=e.target.closest(".card,.rc");if(c&&!c.disabled){queue=[{type:"art",v:+c.dataset.v,k:+c.dataset.k,label:"닫기"}];nextModal()}});
+$("ladder").addEventListener("click",e=>{const b=e.target.closest(".mi");if(!b)return;if(b.classList.contains("lock")){tab="evo";openDex()}else{const v=+b.dataset.v;queue=[{type:"art",v,k:rt[v],label:"닫기"}];nextModal()}});
+$("newBtn").onclick=()=>{if(!blocked())newGame()};$("undoBtn").onclick=undo;$("dexBtn").onclick=openDex;
+
+const KEYS={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
+document.addEventListener("keydown",e=>{
+  if($("start").classList.contains("on")){if(e.key==="Enter"&&e.target===document.body){e.preventDefault();closeStart()}return}
+  if($("mod").classList.contains("on")){if(e.key==="Escape"&&!$("mc").querySelector('[data-a="new"]'))queue.length?nextModal():closeModal();return}
+  if($("dex").classList.contains("on")){if(e.key==="Escape")$("dxGo").click();return}
+  const d=KEYS[e.key];if(d){e.preventDefault();move(d)}
+  if((e.key==="z"||e.key==="Z")&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo()}
+});
+let sx=null,sy=0;
+board.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY});
+board.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"))});
+board.addEventListener("pointercancel",()=>{sx=null});
+
+/* 기록 저장: ID + 4자리 코드 */
+let dbP=null;try{dbP=window.claude&&window.claude.use?window.claude.use("db"):null}catch(e){}
+let acct=null;try{acct=JSON.parse(localStorage.getItem("q3acct")||"null")}catch(e){}
+let acSt="",tmr=0,saving=false,dirty=false;
+const ID_RE=/^[가-힣a-zA-Z0-9_]{2,12}$/;
+const keyOf=id=>[...new TextEncoder().encode(id.toLowerCase())].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function hashPin(id,pin){const s="q2048|"+id.toLowerCase()+"|"+pin;try{const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}catch(e){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return "f"+(h>>>0).toString(16)}}
+async function getDb(){if(!dbP)return null;try{return await Promise.race([dbP,new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){return null}}
+const body=()=>({best,seen:[...seen],game:snap(),updated:Date.now()});
+function setAcct(st){acSt=st;$("acctBtn").textContent=acct?`${acct.id} · ${st}`:"기록 저장";const e=$("acSt");if(e)e.textContent=st}
+function cloudSave(){if(!acct)return;clearTimeout(tmr);tmr=setTimeout(flush,1200)}
+async function flush(){if(!acct)return;if(saving){dirty=true;return}saving=true;setAcct("저장 중…");
+  try{const db=await getDb();if(!db)throw {code:"none"};await db.doc("saves/"+acct.key).update(body());setAcct("저장됨")}
+  catch(e){setAcct(e&&e.code==="invalid_argument"?"저장 권한 없음":e&&e.code==="none"?"오프라인":"저장 실패")}
+  saving=false;if(dirty){dirty=false;flush()}}
+function merge(d,force){
+  (Array.isArray(d.seen)?d.seen:[]).forEach(x=>typeof x==="string"&&/^\d+-\d+$/.test(x)&&seen.add(x));
+  best=Math.max(best,+d.best||0);
+  let lt=0;try{lt=+localStorage.getItem("q3t")||0}catch(e){}
+  const g=d.game;if(g&&Array.isArray(g.g)&&Array.isArray(g.rt)&&(force||(+d.updated||0)>lt)){hist=[];load(g)}
+  saveMeta();saveGame();ui();
+}
+async function account(mode){
+  const id=$("acId").value.trim(),pin=$("acPin").value.trim(),msg=t=>{$("acMsg").textContent=t};
+  if(!ID_RE.test(id))return msg("ID는 2~12자의 한글·영문·숫자·_ 로 정해 주세요.");
+  if(!/^\d{4}$/.test(pin))return msg("코드는 숫자 4자리예요.");
+  msg("확인하는 중…");
+  const db=await getDb();if(!db)return msg("지금은 서버에 연결할 수 없어요. claude.ai에 로그인한 상태에서 열어 주세요.");
+  try{
+    const key=keyOf(id),h=await hashPin(id,pin),ref=db.doc("saves/"+key);
+    if(mode==="create"){
+      const l=await ref.acquire({holder:"c"+Math.random().toString(36).slice(2),ttlMs:5000});
+      if(!l.acquired)return msg("다른 사람이 지금 이 ID를 만들고 있어요. 잠시 후 다시 해 주세요.");
+      const s=await ref.get();if(s.exists&&s.data().pin)return msg("이미 있는 ID예요. 내 ID라면 '불러오기'를 눌러 주세요.");
+      await ref.set({id,pin:h,...body()});
+      acct={id,key,h};
+    }else{
+      const s=await ref.get(),d=s.exists?s.data():null;
+      if(!d||!d.pin)return msg("없는 ID예요. 처음이라면 '새로 만들기'를 눌러 주세요.");
+      if(d.pin!==h)return msg("코드가 맞지 않아요.");
+      acct={id:typeof d.id==="string"?d.id:id,key,h};merge(d,true);
+    }
+    try{localStorage.setItem("q3acct",JSON.stringify(acct))}catch(e){}
+    setAcct(mode==="create"?"저장됨":"불러옴");if(mode!=="create")flush();
+    openAcct(mode==="create"?"새 ID를 만들었어요. 이제부터 자동으로 저장돼요.":"기록을 불러왔어요! 도감과 진행 중인 판이 합쳐졌어요.");
+  }catch(e){msg(e&&e.code==="invalid_argument"?"이 화면에서는 저장 권한이 없어요. 만든 사람에게 '참여자' 권한을 받아야 해요.":"저장소에 연결하지 못했어요. 잠시 후 다시 해 주세요.")}
+}
+function openAcct(note){
+  if(busy)return;queue=[];const mc=$("mc");
+  if(acct){mc.innerHTML=`<span class="badge alt">기록 저장</span><h2 class="jua" id="mT" style="margin-top:14px"></h2><p class="f" id="acNote">이 ID로 자동 저장되고 있어요. 다른 기기에서 같은 ID와 코드로 '불러오기'하면 이어서 할 수 있어요.</p><p class="d" id="acSt"></p><div class="bar"><button class="btn pri" data-a="close">닫기</button><button class="btn" data-a="logout">로그아웃</button></div>`;
+    $("mT").textContent=acct.id;$("acSt").textContent=acSt||"확인 중";if(note)$("acNote").textContent=note}
+  else mc.innerHTML=`<span class="badge">기록 저장</span><h2 class="jua" id="mT" style="margin-top:14px">ID로 저장하기</h2><p class="f">ID와 숫자 4자리 코드를 정하면 최고 점수, 도감, 진행 중인 판이 저장돼요. 다른 기기에서도 이어서 할 수 있어요.</p>
+    <div class="acf"><label>ID<input id="acId" maxlength="12" autocomplete="off" placeholder="2~12자 한글·영문·숫자"></label><label>4자리 코드<input id="acPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리"></label></div>
+    <p class="msg" id="acMsg" role="status"></p>
+    <div class="bar"><button class="btn pri" data-a="login">불러오기</button><button class="btn" data-a="create">새로 만들기</button><button class="btn" data-a="close">닫기</button></div>
+    <p class="tiny">코드는 다른 사람이 내 기록을 덮어쓰지 못하게 하는 간단한 잠금이에요. 다른 곳에서 쓰는 비밀번호나 개인정보는 넣지 마세요.</p>`;
+  $("mod").classList.add("on");(mc.querySelector("input")||mc.querySelector("button")).focus();
+}
+$("acctBtn").onclick=()=>{if(!$("mod").classList.contains("on"))openAcct()};
+$("mc").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("#acId,#acPin")){e.preventDefault();account("login")}});
+$("mc").addEventListener("input",e=>{if(e.target.id==="acPin")e.target.value=e.target.value.replace(/\D/g,"").slice(0,4)});
+async function autoSync(){if(!acct)return;setAcct("확인 중");const db=await getDb();if(!db)return setAcct("오프라인");
+  try{const s=await db.doc("saves/"+acct.key).get(),d=s.exists?s.data():null;
+    if(!d||d.pin!==acct.h){acct=null;try{localStorage.removeItem("q3acct")}catch(e){}setAcct("");return}
+    merge(d,false);setAcct("저장됨");flush()}catch(e){setAcct("오프라인")}}
+setAcct(acct?"확인 중":"");autoSync();
+
+/* 시작 화면 */
+let saved=null;try{saved=JSON.parse(localStorage.getItem("q3g")||"null")}catch(e){}
+const first=!seen.size;
+if(saved&&saved.g&&saved.rt){hist=[];load(saved)}else{hist=[];makeRoute();cells=[...Array(N)].map(()=>Array(N).fill(null));score=0;undos=3;won=false;
+  const a=spawn(),b=spawn();
+  if(first){seen.add("1-0");queue.push({type:"art",v:1,k:0,isNew:1,firstLv:1});if(a===2||b===2){seen.add("2-0");queue.push({type:"art",v:2,k:0,isNew:1,firstLv:1})}}
+  saveMeta();saveGame()}
+ui();
+$("steps").innerHTML=[[1,0],[3,0],[5,1],[7,0],[13,0],[15,0]].map(([v,k],i)=>`<div class="sp" style="${sty(v)};--i:${i};--s:clamp(${24+i*6}px,${6.4+i*1.8}vw,${44+i*12}px)">${svg(v,k)}</div>`).join("");
+function openStart(){const going=cells.flat().some(t=>t&&t.v>2)||score>0;
+  $("stPlayT").textContent=going?"이어하기":"게임 시작";$("stNew").style.display=going?"":"none";
+  $("stSubs").innerHTML=`<span class="chip">도감 <b>${seen.size}</b> / ${TOTAL}</span><span class="chip">최고 점수 <b>${fmt(best)}</b></span>`;
+  $("start").classList.add("on")}
+function closeStart(){$("start").classList.remove("on");if(queue.length)nextModal();else board.focus({preventScroll:true})}
+$("stPlay").onclick=closeStart;$("stBall").innerHTML=svg(1,0);
+$("stNew").onclick=()=>{newGame();closeStart()};
+$("stDex").onclick=()=>{$("start").classList.remove("on");openDex()};
+openStart();
+}
+</script>
+<style>
+/* 화면 크기별 맞춤 (마지막에 둬서 우선 적용) */
+@media(max-height:720px){h1 small,.rule{display:none}h1{font-size:26px}.sc{padding:3px 10px}.sc b{font-size:19px}}
+@media(max-height:600px){#next{display:none}}
+@media(max-width:400px){.bar.top .btn{padding:0 9px;font-size:13px}.mi{width:36px;height:36px}h1{font-size:24px}}
+@media(orientation:landscape) and (min-width:760px){
+ .wrap{grid-template-columns:minmax(0,1fr) minmax(280px,360px);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:28px;align-content:start}
+ .wrap>*{grid-column:2;max-width:none}
+ .info{align-self:start}
+ .area{grid-column:1;grid-row:1/-1;height:100%}
+ .ladder{flex-wrap:wrap;overflow:visible}
+ .bar.top{grid-template-columns:1fr 1fr}.bar.top .btn{width:100%}
+ header{flex-direction:column;align-items:stretch}.scores .sc{flex:1}
+}
+</style>
+</body>
+</html>

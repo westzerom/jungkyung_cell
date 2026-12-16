@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>효돌이의 ATP 공장</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b1430;--line:#6b4fb3;--ink:#f4efff;--atp:#ffd23f}
+*{box-sizing:border-box;margin:0;font-family:'DotGothic16','Courier New',monospace}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;font-size:12px;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#bar,#hud{display:flex;gap:6px;align-items:center;padding:4px 8px;background:#000;flex-wrap:wrap}
+#hud span{border:2px solid var(--line);padding:1px 6px}
+#bar b{color:var(--atp);margin-right:auto}
+button{color:var(--ink);background:var(--line);border:2px solid var(--ink);padding:4px 8px;font-size:12px;cursor:pointer;box-shadow:0 3px 0 #000}
+button:active{transform:translateY(3px);box-shadow:none}
+#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#bar .pg{width:150px;height:14px;border:2px solid #fff;background:#000;position:relative}.pgt{position:absolute;inset:0;text-align:center;font-size:10px;line-height:10px}
+#mid{flex:1;min-height:0;display:flex}#wrap{min-width:0}
+#ord{width:150px;overflow-y:auto;padding:4px;background:rgba(0,0,0,.4);border-left:2px solid var(--line)}
+.oc{border:2px solid var(--line);background:#2a1f4a;padding:4px;margin-bottom:4px}.oc small{color:#a99bd1}.oc button{width:100%;margin-top:3px}.oc button:disabled{opacity:.4}
+.tm{height:4px;background:#000;margin-top:3px}.tm i{display:block;height:100%;background:#ffd23f}
+#end,#go{position:fixed;inset:0;background:rgba(10,5,25,.93);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:9;padding:16px}#end.on,#go.on{display:flex}#end h1,#go h1{font-size:24px;color:#ffd23f}
+#intro{position:fixed;inset:0;background:rgba(10,5,25,.95);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px;text-align:center}
+#ib{background:#f4efff;color:#222;border:3px solid #000;padding:10px 14px;max-width:340px;line-height:1.5;font-size:14px;text-align:left}
+#bub{position:absolute;right:8px;bottom:8px;max-width:280px;background:#f4efff;color:#222;border:3px solid #000;padding:6px 10px;display:none;z-index:2;line-height:1.4;font-size:12px}
+#pn{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.85);border:2px solid #ffd23f;padding:6px 8px;display:none;z-index:2;max-width:250px;line-height:1.4}#pn button{margin-top:4px}.dl{color:#ffd23f;margin-top:6px;font-size:11px;border-bottom:1px solid #6b4fb3}#pn button:disabled{opacity:.4}
+canvas{background:#000;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<div id="bar"><b>효돌이의 ATP 공장</b><div class="pg"><div id="pgf" style="height:100%;width:0;background:#ffd23f"></div><div id="pgt" class="pgt"></div></div><div class="pg"><div id="pgf2" style="height:100%;width:0;background:#ff9ccc"></div><div id="pgt2" class="pgt"></div></div><button id="bg">포도당 구매 (2코인)</button><button id="bo">산소 +5 구매 (3코인)</button><button id="ag"></button><button id="ao"></button><button id="bs">배속 x1</button><button id="rs">다시 시작</button></div>
+<div id="mid"><div id="wrap"><canvas id="c" width="960" height="440"></canvas><div id="bub"></div><div id="pn"><b id="pt"></b><div id="pd"></div><div id="pw" style="color:#ff9ab0"></div><button id="pb"></button><button id="pu"></button><div id="pdc">꾸미기 (코인이 바닥나면 게임 오버!)<div class="dl">모자</div><button id="d0"></button><button id="d1"></button><button id="d2"></button><div class="dl">얼굴</div><button id="d3"></button><button id="d4"></button></div> <button id="px">닫기</button></div></div><div id="ord"></div></div><div id="intro"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center"><svg id="isp" width="110" height="110" viewBox="0 0 12 12" shape-rendering="crispEdges"></svg><div><div id="ib">안녕, 나는 너의 세포호흡을 책임지는 효소 ‘효돌이’야. 빨리빨리 ATP를 만들어서 여러 세포의 의뢰를 완료해줘.</div><button id="ist" style="margin-top:10px">시작하기</button></div></div></div><div id="go"><h1>공장이 멈췄어요</h1><p id="got"></p><button onclick="location.reload()">다시 하기</button></div><div id="end"><h1 id="endh"></h1><p id="endt"></p><p>포도당 1분자에서 ATP 약 32개를 만들어 낸 훌륭한 공장장이었어요.</p><button onclick="location.reload()">다시 하기</button></div>
+<div id="hud"></div>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),R=Math.random;
+let E=[],st={paused:1,glu:0,o2:40,atp:0,coin:150,sp:1,T:0,pros:0,ord:[],oid:0,no:5,sl:1,pk:0,sg:0,la:0,gt:0,bt:0,bm:'',sd:{},h1:0,cn:0,un:0,sh:0,hyp:0,nh:-1,fk:'젖산',fer:0,sv:0,nad:12,fad:4,pend:0},gly={t:0},tca={t:0},syn={t:0,tot:0,c:0,a:0},spT=0,ang=0,last=0;
+const RC=[500,310],F='11px DotGothic16,monospace';
+const V={glyc:0,pdh:0,tca:0,c1:0,c2:0,q:0,c3:0,cc:0,c4:0,syn:0,ferm:0};let sel=null;
+const SL={
+ glyc:{n:'해당과정 효소',x:130,y:111,w:64,h:50,c:10,d:'포도당을 피루브산 2개로 쪼개요. ATP 2, NADH 2.'},
+ pdh:{n:'피루브산 산화 효소',x:372,y:240,w:44,h:28,c:10,d:'피루브산을 아세틸(2C)로 바꿔요. CO₂ 1개와 NADH 1개가 나와요.'},
+ tca:{n:'TCA 회로',x:500,y:310,w:104,h:104,c:15,d:'아세틸을 돌려 NADH 3, FADH₂ 1, ATP 1, CO₂ 2를 만들어요.'},
+ c1:{n:'복합체 Ⅰ',x:400,y:166,w:36,h:40,c:15,d:'NADH의 전자를 받고 H⁺ 4개를 퍼 올려요.'},
+ c2:{n:'복합체 Ⅱ',x:470,y:166,w:36,h:40,c:10,d:'FADH₂의 전자를 받아요. H⁺는 펌핑하지 않아요.'},
+ q:{n:'유비퀴논(Q)',x:515,y:166,w:22,h:26,c:10,d:'복합체 Ⅰ·Ⅱ의 전자를 복합체 Ⅲ으로 날라요.'},
+ c3:{n:'복합체 Ⅲ',x:560,y:166,w:36,h:40,c:15,d:'전자를 전달하며 H⁺ 4개를 퍼 올려요.'},
+ cc:{n:'시토크롬 c',x:620,y:166,w:22,h:26,c:10,d:'복합체 Ⅲ의 전자를 복합체 Ⅳ로 날라요.'},
+ c4:{n:'복합체 Ⅳ',x:680,y:166,w:36,h:40,c:20,d:'전자를 산소에 넘겨 물을 만들고 H⁺ 2개를 퍼 올려요.'},
+ ferm:{n:'발효 효소',x:150,y:335,w:70,h:54,c:30,d:'산소가 없거나 복합체 Ⅰ이 없어 NADH를 쓸 수 없을 때, 피루브산과 NADH로 NAD⁺를 되살려 해당과정을 이어가요. ATP는 늘지 않아요.'},
+ syn:{n:'ATP 합성효소',x:820,y:190,w:44,h:88,c:25,d:'H⁺가 통로를 내려갈 때 ATP를 만들어요. 통로는 2개예요. 업그레이드하면 H⁺가 더 빨리 지나가요.'}};
+const TIP={glyc:'해당과정 효소 설치! 포도당 1개를 피루브산 2개로 쪼개요.',pdh:'피루브산이 아세틸로 바뀌며 CO₂와 NADH가 나와요.',tca:'TCA 회로는 아세틸을 돌려 NADH와 FADH₂를 잔뜩 만들어요.',c1:'복합체 Ⅰ은 NADH의 전자를 받아 H⁺를 퍼 올려요.',c2:'복합체 Ⅱ는 FADH₂의 전자를 받아요. H⁺는 펌핑하지 않아요.',q:'유비퀴논이 전자를 복합체 Ⅲ으로 날라요.',c3:'복합체 Ⅲ도 H⁺를 퍼 올려요.',cc:'시토크롬 c가 전자를 복합체 Ⅳ로 날라요.',c4:'복합체 Ⅳ에서 전자가 산소를 만나 물이 돼요.',syn:'H⁺가 합성효소를 통과해 내려갈 때 ATP가 만들어져요.',ferm:'발효 효소는 산소가 없을 때 NAD⁺를 되살려요.'};
+const DC={},DEC=[['rib','리본',25,'t'],['crown','왕관',50,'t'],['spk','반짝이',35,'t'],['blush','볼터치',30,'f'],['glass','안경',40,'f']],A={g:0,o:0},on={g:1,o:1},fm={t:0};
+function add(k,x,y,p,v,d){const e={k,x,y,p:p||[],v:v||70,d,w:0,vx:R()-.5,vy:R()-.5};E.push(e);return e}
+function H(x,n){for(let i=0;i<n;i++){const e=add('hp',x+R()*20-10,215,[[x+R()*20-10,142+R()*6]],60,q=>{q.free=1});e.delay=i*.18}}
+function pump(x,n){H(x,n)}
+const kill=e=>e.dead=1,atpD=e=>{st.atp++;e.dead=1};
+function step(e,dt){if(e.delay>0){e.delay-=dt;return}
+ if(e.k=='hp'&&e.free){e.x+=e.vx*40*dt+Math.sign(tgtX(e.x)-e.x)*8*dt;e.y+=e.vy*40*dt+(146-e.y)*.4*dt;if(e.x<340||e.x>895)e.vx*=-1;if(e.y<48||e.y>148)e.vy*=-1;if(R()<.05){e.vx=R()-.5;e.vy=R()-.5}return}
+ if(!e.p.length)return;const t=e.p[0],dx=t[0]-e.x,dy=t[1]-e.y,dd=Math.hypot(dx,dy),s=e.v*dt;
+ if(dd<=s){e.x=t[0];e.y=t[1];e.p.shift();if(!e.p.length&&e.d){const f=e.d;e.d=null;f(e)}}else{e.x+=dx/dd*s;e.y+=dy/dd*s}}
+// 해당과정: 포도당 6C -> 피루브산 3C x2
+function glyOut(){fx(130,110);for(let i=0;i<2;i++){
+ if(anox()){const a=add('pyr',130,112+i*14,[[60+R()*180,195+R()*60]],55);a.cy=1}else add('pyr',130,112+i*14,[[240,130+i*10],[300,138],[345,172],[372,250]],55,pyrD);
+ if(nadCy()){const b=add('nadh',124+i*12,98,[[60+R()*180,195+R()*60]],55);b.cy=1}else add('nadh',124+i*12,98,[[250,235],[360,238],[400,195],[400,178]],55,nadhD).g=1;
+ add('atp',130,100,[[250,12],[930,16]],110,atpD)}}
+// 피루브산 산화: 3C -> 2C(아세틸) + CO2
+function pyrD(e){if(!V.pdh||st.nad<1||anox()){e.pw=1;return}st.nad-=1;e.pw=0;e.k='ace';add('co2',e.x,e.y,[[e.x,-10]],45,kill);add('nadh',e.x+10,e.y,[[400,230],[400,178]],55,nadhD);e.p=[[430,300]];e.d=a=>{a.w=1}}
+function tcaOut(){fx(RC[0],RC[1]);
+ for(let i=0;i<2;i++)add('co2',RC[0]+i*24-12,RC[1]-40,[[RC[0]+i*30-15,-10]],45,kill);
+ for(let i=0;i<3;i++)add('nadh',RC[0]-24+i*8,RC[1]-50,[[400,230],[400,178]],55,nadhD);
+ add('fadh',RC[0]+28,RC[1]-50,[[470,230],[470,178]],55,fadD);
+ add('atp',RC[0],RC[1],[[660,300],[920,300],[930,16]],100,atpD)}
+// 전자전달계: NADH -> 복합체 Ⅰ(H+ 4), 복합체 Ⅲ(H+ 4), 복합체 Ⅳ(H+ 2)
+const SX={syn:820},SUC=[40,70,110,160];
+function tgtX(x){let b=820,d=1e9;for(const k in SX)if(V[k]&&Math.abs(SX[k]-x)<d){d=Math.abs(SX[k]-x);b=SX[k]}return b}
+const anox=()=>st.o2<=0||st.cn>0,nadCy=()=>anox()||!V.c1;
+const glyBlk=()=>st.nad<2;
+const nhc=()=>E.filter(e=>e.k=='nadh'||e.k=='fadh').length;
+const blocked=()=>E.filter(e=>e.k=='e'&&((e.w&&anox())||e.fw)).length>=2;
+function nadhD(e){if(e.g&&!V.c1){e.g=0;e.cy=1;e.p=[[60+R()*180,195+R()*60]];e.v=55;tip('cyN','복합체 Ⅰ이 없어서 NADH가 세포질로 돌아왔어요. 산소 없이 NAD⁺를 되살리는 발효 효소가 필요해요!');return}e.hold=1;e.x+=R()*30-15;e.y+=R()*36}
+function fadD(e){e.hold=1;e.x+=R()*30-15;e.y+=R()*36}
+const CH=[['q',515],['c3',560],['cc',620],['c4',680]];
+function eSp(x,own){const e=add('e',x,170,[],70);e.i=0;e.o=own;eGo(e)}
+function eGo(e){if(e.i>=4){e.w=1;return}const n=CH[e.i];if(!V[n[0]]){e.fw=1;return}if(e.i==0&&e.o=='c1'&&!e.pm){e.pm=1;pump(400,4)}if(e.i==2&&!e.pm3){e.pm3=1;pump(560,4)}e.v=70*(1+.4*(V[e.o]-1)+.4*(V[n[0]]-1));e.p=[[n[1],170]];e.d=q=>{q.i++;eGo(q)}}
+const stage=()=>Math.min(3,Math.floor(st.pros/25));
+function say(m){st.bm=m;st.bt=9}
+function tip(k,m){if(st.sd[k])return;st.sd[k]=1;say(m)}
+const SU=['','진행도 25%! 뇌세포 손님이 찾아와요. 이제 포도당 배급이 끊길 수 있어요.','진행도 50%! 신장세포 손님이 와요. 시안화물 같은 독이 흘러들 수 있으니 조심하세요.','진행도 75%! 심장세포 손님이 와요. 막을 뚫는 짝풀림제도 나타나요.'];
+function stageUp(){say(SU[stage()])}
+function ordTick(dt){st.ord.forEach(o=>o.t-=dt);st.ord=st.ord.filter(o=>o.t>0);st.no-=dt;
+ if(st.no<=0&&st.ord.length<3){const L=[['근육세포',20,45],['간세포',40,70]],n=stage();if(n>=1)L.push(['뇌세포',60,100]);if(n>=2)L.push(['신장세포',100,120]);if(n>=3)L.push(['심장세포',90,50]);
+  const c=L[Math.floor(R()*L.length)],amt=Math.max(4,Math.round(c[1]*(1+.2*n)*(V.syn?1:.3)*(.8+R()*.4))),tm=Math.round(c[2]*(V.syn?1:1.5));st.ord.push({id:++st.oid,n:c[0],amt,t:tm,max:tm});st.no=Math.max(5,10-1.5*n)+R()*4}}
+function evEnd(){st.nh=Math.max(20,48-7*stage())+R()*25;say('다시 평온해졌어요!')}
+function evStart(){const L=['hyp'];if(stage()>=1)L.push('sh');if(stage()>=2)L.push('cn');if(stage()>=3)L.push('un');
+ const k=st.h1?L[Math.floor(R()*L.length)]:'hyp',d=22+3*stage();st.h1=1;
+ if(k=='hyp'){st.hyp=d;st.sv=st.o2;st.o2=0;st.fk='젖산';say('산소 부족 사태! 전자전달계가 멈춰요. 발효 효소로 NAD⁺를 되살려 버텨요! (사람 세포는 젖산 발효를 해요)')}
+ else if(k=='sh'){st.sh=d;say('포도당 배급 지연! 포도당을 살 수 없어요. 가진 포도당으로 버티세요.')}
+ else if(k=='cn'){st.cn=d;st.fk='젖산';say('시안화물 습격! 복합체 Ⅳ가 막혀 산소가 있어도 전자가 못 나가요. 발효로 버티세요!')}
+ else{st.un=d;say('짝풀림제 침투! 막에 구멍이 나서 H⁺가 새요. 전자는 흘러도 ATP는 덜 만들어져요.')}}
+const codi=()=>{let n=0;for(const k in SL){if(V[k])n++;const d=DC[k];if(d){let h=0,f=0;for(const o in d.own){const x=DEC.find(q=>q[0]==o);if(x&&x[3]=='t')h=1;if(x&&x[3]=='f')f=1}n+=h+f}}return n};
+function progTick(){const CT=Object.keys(SL).length*3,p=Math.max((st.coin-150)/350,codi()/CT);if(p>st.pk)st.pk=p;st.pros=Math.min(100,st.pk*100);const n=stage();if(n>st.sg){st.sg=n;stageUp()}
+ const m=Math.floor(st.T/60)+'분 '+Math.floor(st.T%60)+'초';
+ if(st.coin>=500)endGame('엔딩 ① 부자 공장!','코인 500개를 모았어요!',m);else if(codi()>=CT)endGame('엔딩 ② 코디 완성!','모든 효소를 설치하고, 효소마다 모자와 얼굴 꾸미기를 구매했어요!',m)}
+function endGame(h,d,m){st.over=1;$('endh').textContent=h;$('endt').textContent=d+' 걸린 시간: '+m;$('end').classList.add('on')}
+function buyO2(n,u){st.pend+=u;for(let i=0;i<n;i++){const e=add('o2',668+i*12,-10-i*16,[[684+i*3-6,60],[684,150]],110,o=>{st.o2+=u/n;st.pend-=u/n;o.dead=1});e.full=1}}
+function stuckTick(dt){if(E.some(e=>e.k=='atp'))st.la=st.T;
+ const bad=st.coin<2&&st.glu<1&&st.sh<=0&&!E.some(e=>e.k=='glu'||e.k=='atp')&&st.atp<16,idle=st.T-st.la;
+ if(bad&&idle>6)tip('stuck','코인이 바닥났어요! 이대로 ATP를 못 만들면 공장이 멈춰요.');
+ if(bad&&idle>12){st.gt+=dt;if(st.gt>3){st.over=1;$('got').textContent='걸린 시간 '+Math.floor(st.T/60)+'분 '+Math.floor(st.T%60)+'초 · 진행도 '+Math.floor(st.pros)+'%. 코인이 바닥나서 포도당을 살 수 없고, 더 만들 ATP도 없어요.';$('go').classList.add('on')}}else st.gt=0}
+function hypTick(dt){
+ if(st.hyp>0){st.hyp-=dt;if(st.hyp<=0){st.hyp=0;buyO2(Math.min(8,Math.max(1,Math.round(st.sv/5))),st.sv);evEnd()}}
+ for(const k of ['cn','un','sh'])if(st[k]>0){st[k]-=dt;if(st[k]<=0){st[k]=0;evEnd()}}
+ if(st.hyp>0||st.cn>0||st.un>0||st.sh>0||!(V.c4&&V.syn))return;
+ if(st.nh<0)st.nh=40+R()*20;st.nh-=dt;if(st.nh<=0)evStart()}
+function update(dt){
+ if(st.over||st.paused)return;if(st.bt>0)st.bt-=dt;tip('s0','점선 칸을 눌러 시설을 설치하고, 위쪽 버튼으로 포도당을 사 넣어 보세요!');if(nhc()>=8)tip('jam','NADH가 가득 차면 NAD⁺가 모자라 반응이 멈춰요.');ang+=dt;stuckTick(dt);progTick();if(st.coin<4)tip('low','코인이 거의 없어요! 포도당(2코인)을 사 넣어 ATP를 만들고, 의뢰를 납품해 코인을 벌어요.');spT-=dt;st.T+=dt;ordTick(dt);hypTick(dt);
+ if(A.g&&on.g&&st.sh<=0&&st.glu<1&&E.filter(e=>e.k=='glu'&&!e.use).length<1&&st.coin>=2){st.coin-=2;st.glu++}
+ if(A.o&&on.o&&st.hyp<=0&&st.o2+st.pend<5&&st.coin>=3){st.coin-=3;buyO2(5,5)}
+ for(const e of E)if(e.cy&&!e.use&&((e.k=='pyr'&&!anox())||(e.k=='nadh'&&!nadCy()))){e.cy=0;if(e.k=='pyr'){e.p=[[300,138],[345,172],[372,250]];e.d=pyrD}else{e.g=1;e.p=[[250,235],[360,238],[400,195],[400,178]];e.d=nadhD}}
+ if(V.ferm&&nadCy()){fm.t-=dt;if(fm.t<=0){const p=E.find(e=>e.k=='pyr'&&!e.use&&e.x<290),n=E.find(e=>e.k=='nadh'&&e.cy&&!e.use);if(p&&n){fm.t=.7;p.use=n.use=1;[p,n].forEach(q=>{q.p=[[150,335]];q.v=90});n.d=q=>{q.k='nad';fx(150,335);q.p=[[130,140]];q.d=r=>{st.nad++;r.dead=1}};p.d=q=>{q.dead=1;fx(150,335);const lac=st.fk=='젖산';add(lac?'lac':'eth',150,335,[[150,392],[40,392],[-30,392]],60,kill);if(!lac)add('co2',160,335,[[160,-10]],45,kill);st.fer++}}}}
+ if(spT<=0&&st.glu>=1&&E.filter(e=>e.k=='glu'&&!e.use).length<3){st.glu--;spT=1.5;add('glu',0,110,[[120,110]],60,e=>{e.arr=1})}
+ if(gly.t>0){gly.t-=dt;if(gly.t<=0){gly.u.dead=1;glyOut()}}
+ else{const u=E.find(e=>e.k=='glu'&&e.arr&&!e.use);if(u&&V.glyc&&!glyBlk()){u.use=1;gly.u=u;gly.t=1.5/V.glyc;st.nad-=2}}
+ if(tca.t>0){tca.t-=dt;if(tca.t<=0)tcaOut()}
+ else{const a=E.find(e=>e.k=='ace'&&e.w&&!e.use);if(a&&V.tca&&!anox()&&st.nad>=3&&st.fad>=1){st.nad-=3;st.fad-=1;a.use=1;a.dead=1;tca.t=2/V.tca}}
+ if(anox()||st.un>0){st.lk=(st.lk||0)-dt;if(st.lk<=0){st.lk=st.un>0?.25:.2;const h=E.find(e=>e.k=='hp'&&e.free);if(h)h.dead=1}}
+ for(const e of E)if(e.pw&&V.pdh)pyrD(e);
+ for(const e of E)if(e.fw&&V[CH[e.i][0]]){e.fw=0;eGo(e)}
+ for(const e of E)if(e.hold&&!blocked()&&(e.k=='nadh'?V.c1:V.c2)){e.hold=0;e.dead=1;tip('nadr','NADH가 전자를 내려놓으면 NAD⁺로 돌아가 다시 쓰여요! 그래서 NAD⁺ 풀이 줄어들면 반응이 멈춰요.');if(e.k=='nadh'){eSp(400,'c1');add('nad',400,190,[[440,268]],60,q=>{st.nad++;q.dead=1})}else{eSp(470,'c2');add('fad',470,190,[[510,262]],60,q=>{st.fad++;q.dead=1})}}
+ for(const e of E)if(e.k=='e'&&e.w&&!e.use&&st.o2>0&&!st.cn){st.o2-=.5;e.use=1;
+  add('o2',690,70,[[684,150]],220,o=>{o.dead=1;e.dead=1;pump(680,2);add('h2o',684,150,[[740,70],[740,-10]],45,kill)})}
+ for(const k in SX){if(!V[k])continue;const X=SX[k],S=syn[k]||(syn[k]={c:0,tot:0,a:0});
+  if(E.filter(e=>e.chan==k).length<2){const h=E.find(e=>e.k=='hp'&&e.free&&Math.abs(e.x-X)<16&&e.y>130);
+   if(h){h.free=0;h.chan=k;h.p=[[X,168],[X,214]];h.v=160*(1+.6*(st.sl-1));h.d=q=>{q.dead=1;S.tot++;S.c++;if(S.c>=4){S.c=0;fx(X,222);add('atp',X,238,[[900,250],[925,200],[930,16]],100,atpD)}}}}}
+ for(const e of E)if(e.k=='fx'||e.k=='pt'){e.life-=dt;if(e.life<=0)e.dead=1}
+ for(const e of E)step(e,dt);
+ E=E.filter(e=>!e.dead)}
+const BG=document.createElement('canvas');BG.width=320;BG.height=147;
+function buildBG(){const b=BG.getContext('2d');
+ const P=(x,y,w,h,c)=>{b.fillStyle=c;b.fillRect(x,y,w,h)};
+ const RB=(x,y,w,h,r,c)=>{b.fillStyle=c;for(let j=0;j<h;j++){let d=0;if(j<r)d=r-Math.sqrt(r*r-(r-j-.5)**2);else if(j>=h-r)d=r-Math.sqrt(r*r-(j-(h-r)+.5)**2);b.fillRect(Math.round(x+d),y+j,Math.round(w-2*d),1)}};
+ P(0,0,320,147,'#1d2b4f');
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<260;i++)P(Math.floor(rnd()*94)+4,Math.floor(rnd()*147),1,1,rnd()<.5?'#26396b':'#2f4780');
+ for(let x=10;x<92;x++){const y=118+Math.round(Math.sin(x/4)*3);P(x,y,1,2,'#3d5a9a');P(x,y,1,1,'#5a7bc0')}
+ for(let i=0;i<6;i++)P(14+i*13,112+(i%2)*10,2,2,'#7fa0e0');
+ P(0,0,4,147,'#c2457f');for(let y=0;y<147;y+=4)P(0,y,3,3,'#ff8fc4');P(3,0,1,147,'#6b1f48');
+ RB(95,9,217,134,26,'#2a1020');RB(96,10,215,132,25,'#ff8c42');RB(98,12,211,128,23,'#4a2a45');P(120,14,160,1,'#ffb26b');
+ RB(106,53,198,84,12,'#2a1020');RB(107,54,196,82,11,'#ffcf8a');RB(109,57,192,77,10,'#7a3b25');
+ for(let j=60;j<128;j+=2)for(let i=112;i<298;i+=4)if(((i>>2)+(j>>1))%2==0)P(i+(j%4?0:2),j,1,1,'#8a4a30');
+ for(const x of [200,247]){P(x-1,53,11,46,'#2a1020');RB(x,53,9,46,3,'#ffcf8a');P(x+1,57,7,40,'#4a2a45');P(x+1,53,7,5,'#4a2a45')}
+ }
+function fx(x,y){const e=add('fx',x,y,[],0);e.life=.5}
+function rr(x,y,w,h,c,s){g.fillStyle=c;g.fillRect(x,y,w,h);if(s){g.strokeStyle=s;g.lineWidth=3;g.strokeRect(x,y,w,h)}}
+function tx(s,x,y,c,a){g.fillStyle=c||'#fff';g.textAlign=a||'center';g.fillText(s,x,y)}
+function tl(s,x,y,c){const w=g.measureText(s).width;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x-w/2-3,y-10,w+6,14);tx(s,x,y,c)}
+function bv(x,y,w,h,c,l,d){rr(x-2,y-2,w+4,h+4,'#000');rr(x,y,w,h,c);rr(x,y,w,3,l);rr(x,y,3,h,l);rr(x,y+h-3,w,3,d);rr(x+w-3,y,3,h,d)}
+function pc(x,y,r,c,o){g.fillStyle=o||'#000';g.fillRect(x-r-2,y-r+2,2*r+4,2*r-4);g.fillRect(x-r+2,y-r-2,2*r-4,2*r+4);g.fillStyle=c;g.fillRect(x-r,y-r+2,2*r,2*r-4);g.fillRect(x-r+2,y-r,2*r-4,2*r);g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x-r+2,y-r+2,3,3)}
+function mol(n,x,y,lab){const P=[];for(let i=0;i<n;i++){if(n==6){const a=i*Math.PI/3;P.push([x+Math.cos(a)*12,y+Math.sin(a)*12])}else P.push([x+(i-(n-1)/2)*13,y])}
+ g.strokeStyle='#eee';g.lineWidth=2;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(n==6)g.closePath();g.stroke();
+ P.forEach(p=>pc(Math.round(p[0]),Math.round(p[1]),4,'#555','#eee'));tl(lab,x,y+(n==6?30:20),'#cfe')}
+function pill(x,y,w,c,s){rr(x-w/2-2,y-9,w+4,18,'#000');rr(x-w/2,y-7,w,14,c);rr(x-w/2,y-7,w,3,'rgba(255,255,255,.45)');tx(s,x,y+4,'#000')}
+const SP=["....hhhh....","...hhhhhh...","..hhhhhhhh..","..bbbbbbbb..",".bbwkbbwkbb.",".bbwkbbwkbb.",".bbbbbbbbbb.",".bbbmmmmbbb.","..bbbbbbbb..","..bbb..bbb..","..bbb..bbb..","............"],SC={h:'#ffd23f',b:'#ff8c42',w:'#fff',k:'#222',m:'#c0392b'};
+function spr(x,y,bob,lab){y+=bob?Math.round(Math.sin(ang*14)*3):0;SP.forEach((r,j)=>[...r].forEach((c,i)=>{if(SC[c])rr(x+i*4,y+j*4,4,4,SC[c])}));if(lab)tl(lab,x+24,y+60,'#ffd23f')}
+function deco(t,x,y){
+ if(t=='rib'){rr(x-18,y-14,14,12,'#000');rr(x+4,y-14,14,12,'#000');rr(x-17,y-13,12,10,'#ff4d9a');rr(x+5,y-13,12,10,'#ff4d9a');rr(x-17,y-13,12,3,'#ff9ccc');rr(x+5,y-13,12,3,'#ff9ccc');rr(x-5,y-12,10,10,'#000');rr(x-4,y-11,8,8,'#c2185b');rr(x-4,y-11,8,3,'#ff9ccc')}
+ else if(t=='crown'){for(let i=0;i<3;i++)rr(x-14+i*11,y-15,7,11,'#000');rr(x-14,y-7,28,10,'#000');for(let i=0;i<3;i++)rr(x-13+i*11,y-14,5,9,'#ffd23f');rr(x-13,y-6,26,8,'#ffd23f');rr(x-13,y-6,26,2,'#fff08a');rr(x-2,y-3,4,4,'#ff4d6d')}
+ else{[[-20,-6],[20,-10],[-8,-20],[10,-24]].forEach((o,i)=>{if(Math.sin(ang*6+i*1.7)>-.2){rr(x+o[0]-1,y+o[1]-5,3,11,'#fff7b0');rr(x+o[0]-5,y+o[1]-1,11,3,'#fff7b0')}})}}
+function bunt(){const n=stage();if(!n)return;const C=['#ff4d6d','#ffd23f','#4fd1c5','#b388ff'],x1=n==1?290:n==2?600:866;
+ for(let x=14,i=0;x<x1;x+=18,i++){rr(x,27,16,2,'#fff');rr(x,29,14,8,C[i%4]);rr(x+3,37,8,4,C[i%4]);rr(x+5,41,4,3,C[i%4])}
+ if(n>=3)for(let i=0;i<6;i++)if(Math.sin(ang*5+i*2)>0){const sx=[60,250,380,520,700,840][i],sy=[70,90,60,80,66,86][i];rr(sx-1,sy-6,3,13,'#fff7b0');rr(sx-6,sy-1,13,3,'#fff7b0')}}
+function face(t,s,k){const x=s.x,fy=['glyc','tca','pdh','ferm'].includes(k)?s.y-s.h/2+12:s.y-10,dx=Math.min(10,Math.round(s.w*.2));
+ if(t=='blush'){rr(x-dx-1,fy-2,3,6,'#222');rr(x+dx-1,fy-2,3,6,'#222');rr(x-dx-8,fy+5,7,4,'rgba(255,110,160,.9)');rr(x+dx+1,fy+5,7,4,'rgba(255,110,160,.9)')}
+ else{g.strokeStyle='#222';g.lineWidth=2;g.strokeRect(x-dx-5,fy-4,9,9);g.strokeRect(x+dx-4,fy-4,9,9);rr(x-dx+4,fy,2*dx-8,2,'#222')}}
+function poolDraw(){tl('NAD⁺ 풀',372,388,'#9fd8ff');for(let i=0;i<12;i++){rr(335+i*13,393,12,12,'#000');rr(336+i*13,394,10,10,i<st.nad?'#9fd8ff':'#2a3a55')}
+ tl('FAD 풀',590,388,'#ffb3c6');for(let i=0;i<4;i++){rr(559+i*13,393,12,12,'#000');rr(560+i*13,394,10,10,i<st.fad?'#ffb3c6':'#4a2a3a')}}
+function drawSlots(){
+ const CC={c1:['#ff8c42','#ffb98a','#c25a1a','Ⅰ'],c2:['#ff4d6d','#ff8fa3','#b02040','Ⅱ'],c3:['#4fd1c5','#9ff0e8','#2a8f86','Ⅲ'],c4:['#b388ff','#d6bdff','#7a52c4','Ⅳ']};
+ for(const k in SL){const s=SL[k],l=V[k],x=s.x,y=s.y;
+  if(!l){g.setLineDash([6,4]);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x-s.w/2,y-s.h/2,s.w,s.h);g.setLineDash([]);tx('+',x,y+5,'#fff');tl(s.n,x,y+s.h/2+14+(s.ly||0),'#bbb')}
+  else if(k=='pdh'){bv(x-22,y-14,44,28,'#ffb26b','#ffd7a0','#c27a30');tx('PDH',x,y+4,'#000')}
+  else if(k=='q'||k=='cc'){pc(x,y,9,k=='q'?'#ffd23f':'#ff9ab0');tx(k=='q'?'Q':'c',x,y+4,'#000')}
+  else if(SX[k]){const S=syn[k]||{a:0,tot:0};S.a+=(S.tot*Math.PI/2-S.a)*.15;bv(x-18,148,36,30,'#ffd23f','#fff08a','#c9a000');rr(x-5,178,10,22,'#c9a000');bv(x-20,201,40,30,'#ffd23f','#fff08a','#c9a000');rr(x+Math.round(Math.cos(S.a)*10)-3,214+Math.round(Math.sin(S.a)*3)-3,6,6,'#a07a00');tl(s.n,x,258,'#ffd23f');tl('속도 Lv'+st.sl,x,276,'#ffd23f')}
+  else if(k=='ferm'){bv(x-35,y-27,70,54,'#e0a458','#ffd9a0','#a06a28');tx('발효 효소',x,y-3,'#000');tx(st.fk+' 발효',x,y+13,'#000')}
+  else if(CC[k]){const C=CC[k];bv(x-18,146,36,40,C[0],C[1],C[2]);tx(C[3],x,172,'#000')}
+  if(sel==k){g.strokeStyle='#ffd23f';g.lineWidth=3;g.strokeRect(x-s.w/2-4,y-s.h/2-4,s.w+8,s.h+8)}
+  if(l&&DC[k]){if(DC[k].t)deco(DC[k].t,x,y-s.h/2);if(DC[k].f)face(DC[k].f,s,k)}}}
+function draw(){
+ g.imageSmoothingEnabled=false;g.clearRect(0,0,960,440);g.font=F;g.drawImage(BG,0,0,960,441);
+ const nh=E.filter(e=>e.k=='hp'&&e.free).length;g.fillStyle=`rgba(79,195,255,${Math.min(.4,nh*.02)})`;g.fillRect(303,44,614,106);
+ const EV=[['hyp','산소 부족 사태'],['cn','시안화물 습격'],['un','짝풀림제 침투'],['sh','포도당 배급 지연']].find(a=>st[a[0]]>0);
+ if(EV){g.fillStyle='rgba(255,60,90,.14)';g.fillRect(0,0,960,440);rr(330,4,260,22,'#ff4d6d','#000');tx(EV[1]+'! '+Math.ceil(st[EV[0]])+'초',460,20,'#fff')}
+ bunt();tl('세포질',140,430,'#8fc');tl('세포막',34,26,'#ff8fc4');
+ tl('마이토콘드리아',380,52,'#ffb26b');tl('외막',905,52,'#ffb26b');tl('막 사이 공간',560,100,'#9aa8ff');tl('내막 (크리스타)',470,262,'#ffd7a0');tl('기질',870,395,'#ffb86b');
+ 
+ 
+ 
+ const sh=gly.t>0?Math.round(Math.sin(ang*40)*2):0;
+ if(V.glyc){bv(98+sh,86,64,50,'#4fd1c5','#9ff0e8','#2a8f86');tx('해당과정',130+sh,108,'#000');tx('효소',130+sh,124,'#000')}
+ const a0=tca.t>0?ang*3:0;if(V.tca){
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;rr(Math.round(RC[0]+Math.cos(a)*42-3),Math.round(RC[1]+Math.sin(a)*42-3),6,6,'#ff9a3c')}
+ for(let i=0;i<4;i++){const a=a0+i*Math.PI/2;bv(Math.round(RC[0]+Math.cos(a)*42-9),Math.round(RC[1]+Math.sin(a)*42-9),18,18,'#ff4d6d','#ff9ab0','#a02040')}
+ tl('TCA 회로',RC[0],RC[1]+4,'#fff');}
+ if(st.o2<=0&&blocked())tl('산소 없음! 전자전달계 정지',640,128,'#ff6b6b');
+ if(V.tca&&(st.nad<3||st.fad<1)&&tca.t<=0&&E.some(e=>e.k=='ace'&&e.w))tl(st.nad>=3?'FAD 부족: TCA 회로 정지':'NAD⁺ 부족: TCA 회로 정지',RC[0]-10,RC[1]+66,'#ff6b6b');
+ if(V.glyc&&glyBlk()&&gly.t<=0&&E.some(e=>e.k=='glu'&&e.arr&&!e.use))tl('NAD⁺ 부족: 해당과정 정지',130,160,'#ff6b6b');
+ if(V.glyc)spr(30,34,gly.t>0,'효돌이');if(V.tca)spr(RC[0]+62,RC[1]+8,tca.t>0,'효돌이');
+ drawSlots();poolDraw();
+ for(const e of E){const x=Math.round(e.x),y=Math.round(e.y);if(e.delay>0)continue;
+  if(e.k=='glu')mol(6,x,y,'포도당 6C');else if(e.k=='pyr')mol(3,x,y,'피루브산 3C');else if(e.k=='ace')mol(2,x,y,'아세틸 2C');else if(e.k=='lac')mol(3,x,y,'젖산 3C');else if(e.k=='eth')mol(2,x,y,'에탄올 2C');
+  else if(e.k=='fad')pill(x,y,30,'#ffb3c6','FAD');else if(e.k=='nad')pill(x,y,36,'#9fd8ff','NAD⁺');else if(e.k=='nadh')pill(x,y,36,'#7ae582','NADH');else if(e.k=='fadh')pill(x,y,46,'#ff9ab0','FADH₂');
+  else if(e.k=='co2'){pc(x,y,5,'#aaa');tx('CO₂',x+18,y+4,'#ddd')}
+  else if(e.k=='o2'){if(e.full){pc(x-6,y,4,'#7fd4ff');pc(x+6,y,4,'#7fd4ff');tl('O₂',x,y-12,'#7fd4ff')}else{pc(x,y,4,'#7fd4ff');tl('½O₂',x,y-12,'#7fd4ff')}}
+  else if(e.k=='h2o'){pc(x,y,5,'#3a7bff');tx('H₂O',x+20,y+4,'#8fb4ff')}
+  else if(e.k=='hp'){rr(x-4,y-4,8,8,'#000');rr(x-3,y-3,6,6,'#4fc3ff');rr(x-1,y-1,2,2,'#fff')}
+  else if(e.k=='e'){g.fillStyle=`rgba(255,243,160,${.25+.15*Math.sin(ang*20)})`;g.fillRect(x-10,y-10,20,20);pc(x,y,4,'#fff3a0','#ffd23f');tl(e.w||e.fw?'2e⁻ 막힘':'2e⁻',x,y-14,e.w||e.fw?'#ff8a8a':'#fff3a0')}
+  else if(e.k=='atp')pill(x,y,26,'#ffd23f','ATP');
+  else if(e.k=='pt')tl(e.txt,x,y-Math.round((1.2-e.life)*12),'#9fe8ff');
+  else if(e.k=='fx'){const z=(.5-e.life)*70;g.strokeStyle=`rgba(255,210,63,${e.life*2})`;g.lineWidth=3;g.strokeRect(x-z,y-z,2*z,2*z)}}
+ bv(880,4,76,22,'#2a2000','#ffd23f','#7a5c00');tx('ATP '+st.atp,918,20,'#ffd23f')}
+function hud(){const c=k=>E.filter(e=>e.k==k).length;
+ const bb=$('bub');bb.style.display=st.bt>0?'block':'none';if(st.bt>0)bb.textContent=st.bm;
+ const cd=codi(),CT=Object.keys(SL).length*3;$('pgf').style.width=Math.min(100,st.coin/5)+'%';$('pgt').textContent='① 코인 '+Math.floor(st.coin)+'/500';$('pgf2').style.width=cd/CT*100+'%';$('pgt2').textContent='② 효소·꾸미기 '+cd+'/'+CT;
+ const oh=st.ord.length?st.ord.map(o=>`<div class="oc"><b>${o.n}</b><div>ATP ${o.amt}개</div><small>보상 코인 ${Math.round(o.amt*1.5)}</small><div class="tm"><i style="width:${Math.round(o.t/o.max*20)*5}%"></i></div><button data-id="${o.id}" ${st.atp>=o.amt?'':'disabled'}>납품</button></div>`).join(''):'<div class="oc"><small>손님을 기다리는 중…</small></div>';
+ if(oh!==st.oh){$('ord').innerHTML='<div style="color:#ffd23f;margin-bottom:4px">의뢰</div>'+oh;st.oh=oh}
+ const pn=$('pn');if(!sel)pn.style.display='none';else{const s=SL[sel],l=V[sel];pn.style.display='block';$('pt').textContent=s.n+(l?'':' (미설치)');$('pd').textContent=s.d;$('pw').textContent=(sel=='ferm'&&!V.syn)?'※ ATP 합성효소를 먼저 구매하는 게 좋을 것 같아요!':'';const b=$('pb');b.style.display=l?'none':'inline-block';b.textContent='설치 '+s.c+'코인';b.disabled=st.coin<s.c;const u=$('pu'),us=sel=='syn'&&l;u.style.display=us?'inline-block':'none';if(us){const mx=st.sl>=5,uc=SUC[st.sl-1];u.textContent=mx?'속도 최대 레벨 (Lv5)':'속도 업그레이드 Lv'+st.sl+'→'+(st.sl+1)+' · '+uc+'코인';u.disabled=mx||st.coin<uc}const dc=DC[sel]||{own:{},t:'',f:''};$('pdc').style.display=l?'block':'none';DEC.forEach((d,i)=>{const bt=$('d'+i),o=dc.own[d[0]];bt.textContent=(o&&dc[d[3]]==d[0]?'✔ ':'')+d[1]+(o?'':' '+d[2]+'코인');bt.disabled=!o&&st.coin<d[2]})}
+ $('ag').textContent=A.g?'포도당 자동 투입: '+(on.g?'켬':'끔'):'포도당 자동 투입 해금 (40코인)';$('ag').disabled=!A.g&&st.coin<40;
+ $('ao').textContent=A.o?'산소 자동 투입: '+(on.o?'켬':'끔'):'산소 자동 투입 해금 (30코인)';$('ao').disabled=!A.o&&st.coin<30;
+ $('hud').innerHTML=[['코인',st.coin],['포도당 재고',st.glu],['포도당',c('glu')],['피루브산',c('pyr')],['NADH',c('nadh')],['NAD⁺ 풀',Math.floor(st.nad)+'/12'],['FAD 풀',st.fad+'/4'],['FADH₂',c('fadh')],['H⁺',E.filter(e=>e.k=='hp'&&e.free).length],['O₂ 재고',Math.floor(st.o2*10)/10],['ATP 보유',st.atp]].map(a=>`<span>${a[0]} ${a[1]}</span>`).join('')}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0)*st.sp;last=t;update(dt);draw();hud();requestAnimationFrame(loop)}
+function fit(){const w=$('wrap'),s=Math.min(w.clientWidth/960,w.clientHeight/440);cv.style.width=960*s+'px';cv.style.height=440*s+'px'}
+addEventListener('resize',fit);fit();
+$('bg').onclick=()=>{if(st.sh<=0&&st.coin>=2){st.coin-=2;st.glu++}};$('bo').onclick=()=>{if(st.hyp<=0&&st.coin>=3){st.coin-=3;buyO2(5,5)}};
+cv.onpointerdown=ev=>{const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*960/r.width,y=(ev.clientY-r.top)*440/r.height;let f=null;for(const k in SL){const s=SL[k];if(Math.abs(x-s.x)<=s.w/2+6&&Math.abs(y-s.y)<=s.h/2+6)f=k}sel=f};
+$('pb').onclick=()=>{if(!sel||V[sel])return;const s=SL[sel];if(st.coin>=s.c){st.coin-=s.c;V[sel]=1;tip('i'+sel,TIP[sel]);if(sel=='ferm'&&!V.syn)say('발효 효소는 산소가 없거나 복합체 Ⅰ이 없을 때 일해요. ATP 합성효소를 먼저 구매하는 게 좋을 것 같아요!')}};
+DEC.forEach((d,i)=>$('d'+i).onclick=()=>{if(!sel||!V[sel])return;const c=DC[sel]||(DC[sel]={own:{},t:'',f:''});if(!c.own[d[0]]){if(st.coin>=d[2]){st.coin-=d[2];c.own[d[0]]=1;c[d[3]]=d[0]}}else c[d[3]]=c[d[3]]==d[0]?'':d[0]});
+$('ag').onclick=()=>{if(!A.g){if(st.coin>=40){st.coin-=40;A.g=1}}else on.g=!on.g};
+$('ao').onclick=()=>{if(!A.o){if(st.coin>=30){st.coin-=30;A.o=1}}else on.o=!on.o};
+$('px').onclick=()=>sel=null;
+$('pu').onclick=()=>{if(sel!='syn'||!V.syn||st.sl>=5)return;const c=SUC[st.sl-1];if(st.coin>=c){st.coin-=c;st.sl++;tip('up','합성효소가 더 빨라졌어요! H⁺가 통로를 지나는 속도가 올라가요.')}};
+$('ord').onpointerdown=ev=>{const b=ev.target.closest('button');if(!b||st.over)return;const o=st.ord.find(x=>x.id==+b.dataset.id);if(o&&st.atp>=o.amt){st.atp-=o.amt;st.coin+=Math.round(o.amt*1.5);tip('dl','첫 납품 성공! ATP는 세포의 에너지 화폐예요.');st.ord=st.ord.filter(x=>x!==o);}};
+let rsA=0;$('rs').onclick=()=>{if(rsA){location.reload();return}rsA=1;$('rs').textContent='한 번 더 누르면 처음부터';setTimeout(()=>{rsA=0;$('rs').textContent='다시 시작'},3000)};
+$('bs').onclick=()=>{st.sp=st.sp==1?3:1;$('bs').textContent='배속 x'+st.sp};
+$('isp').innerHTML=SP.map((r,j)=>[...r].map((c,i)=>SC[c]?`<rect x="${i}" y="${j}" width="1" height="1" fill="${SC[c]}"/>`:'').join('')).join('');
+let is=0;$('ist').textContent='다음';
+$('ist').onclick=()=>{if(!is){is=1;$('ib').textContent='이 게임을 완료하는 방법은 두 가지가 있어. 첫째, 열심히 의뢰를 완료해서 500코인을 모으기. 둘째, 세포호흡에 필요한 모든 효소를 설치하고, 효소마다 ‘모자꾸미기’와 ‘얼굴꾸미기’를 1개 이상씩 구매하기. 둘 중 하나의 엔딩을 빠르게 볼 수 있길 바랄게.';$('ist').textContent='시작하기'}else{st.paused=0;$('intro').style.display='none'}};
+buildBG();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
