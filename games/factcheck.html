@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>팩트체크: 광고 속 거짓말을 찾아라</title>
+<meta name="claude:search" content="세포와 물질대사 수업용 팩트체크 활동. 화장품·건강식품 광고를 읽고 교과서, 유튜브, 후기, AI 대화 등 근거 카드를 채택해 광고의 틀린 곳을 찾고 과학 개념으로 이유를 서술한 뒤 모범답안과 비교해 고쳐 쓴다. 휴대폰 세로 화면의 깔끔한 뉴스풍 디자인에 돋보기 마스코트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -298,6 +299,11 @@ const adById = id => ADS.find(a => a.id === id);
 const falseIds = ad => ad.blocks.filter(b => b.f).map(b => b.id);
 const tagsHtml = ad => `<div class="tags">${ad.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`;
 const NUM = '①②③④⑤⑥⑦⑧⑨';
+function ask(msg){ return new Promise(res=>{ const m=document.createElement('div'); m.className='modal'; m.style.alignItems='center';
+  m.innerHTML=`<div class="sheet" style="border-radius:18px;border-bottom:3px solid var(--line);margin:16px"><p style="font-size:16px;line-height:1.5;margin:4px 0 12px">${esc(msg)}</p>
+  <div class="two"><button class="btn light" data-v="0">취소</button><button class="btn" data-v="1">확인</button></div></div>`;
+  m.addEventListener('click',e=>{ const v=e.target.dataset&&e.target.dataset.v; if(v==null&&e.target!==m) return; m.remove(); res(v==='1'); });
+  document.body.appendChild(m); }); }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
 function shuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
@@ -363,7 +369,7 @@ function doLogin(){
   if (S.user && S.user.id !== id) { S.done = {}; S.cur = null; }
   S.user = {id, name}; save(); render();
 }
-function logout(){ if(!confirm('다른 학생으로 바꿀까요? 이 기기의 완료 표시가 지워져요.')) return; S = {done:{}, outbox:S.outbox}; save(); render(); }
+async function logout(){ if(!await ask('다른 학생으로 바꿀까요? 이 기기의 완료 표시가 지워져요.')) return; S = {done:{}, outbox:S.outbox}; save(); render(); }
 
 function renderList(){
   const nDone = Object.keys(S.done).length;
@@ -384,16 +390,16 @@ function renderList(){
   </div>`;
 }
 
-function startAd(id){
+async function startAd(id){
   if (S.cur && S.cur.ad === id) return render();
-  if (S.cur && S.cur.ad !== id && S.cur.step > 0 && !confirm('진행 중인 광고가 있어요. 새 광고를 시작할까요?')) return;
+  if (S.cur && S.cur.ad !== id && S.cur.step > 0 && !await ask('진행 중인 광고가 있어요. 새 광고를 시작할까요?')) return;
   const ad = adById(id);
-  S.cur = { ad:id, step:0, start:Date.now(), order:shuffle(ad.cards.length), adopt:{}, pick:[], cite:{}, first:{}, final:{} };
+  S.cur = { ad:id, step:0, start:Date.now(), order:shuffle(ad.cards.length), adopt:{}, memo:{}, pick:[], cite:{}, first:{}, final:{} };
   save(); render();
 }
 function renderListKeep(){ const c=S.cur; S.cur=null; renderList(); S.cur=c; }
-function backToList(){
-  if (S.cur && S.cur.step!=='done' && S.cur.step>0 && !confirm('목록으로 가도 지금까지 한 내용은 이 기기에 저장돼요. 같은 광고를 누르면 이어서 할 수 있어요.')) return;
+async function backToList(){
+  if (S.cur && S.cur.step!=='done' && S.cur.step>0 && !await ask('목록으로 가도 지금까지 한 내용은 이 기기에 저장돼요. 같은 광고를 누르면 이어서 할 수 있어요.')) return;
   renderListKeep();
 }
 function setStep(n){ S.cur.step = n; save(); render(); }
@@ -439,7 +445,7 @@ function renderCards(){
     <div class="cards">${c.order.map((ci,i)=>{ const cd=ad.cards[ci]; const st=c.adopt[ci];
       return `<button class="cbtn ${st===true?'yes':st===false?'no_':''}" onclick="openCard(${ci},${i})">
         <span class="no">${cardLabel(i)}</span>${st===true?'<span class="st">채택</span>':st===false?'<span class="st">채택 안 함</span>':''}
-        <span class="ic">${ICON[cd.ic]}</span><span class="src">${esc(cd.src)}</span></button>`;}).join('')}</div>
+        <span class="ic">${ICON[cd.ic]}</span><span class="src">${esc(cd.src)}</span>${(c.memo||{})[ci]?'<span class="small muted" style="display:block;margin-top:4px">📝 메모</span>':''}</button>`;}).join('')}</div>
     <details class="box small" style="margin-top:16px"><summary><b>광고 다시 보기</b></summary>${adHtml(ad,'read')}</details>
   </div>${bottom(`<button class="btn" ${decided<total||yes<1?'disabled':''} onclick="setStep(2)">틀린 곳 짚으러 가기</button>`,
     decided<total?`카드 ${total}장을 모두 확인해요 (${decided}/${total})`: yes<1?'근거를 1장 이상 채택해야 해요':`채택 ${yes}장`)}`;
@@ -456,11 +462,14 @@ function openCard(ci, i){
   m.innerHTML = `<div class="sheet">
     <div class="srcline"><span class="ic">${ICON[cd.ic]}</span><div><div class="s1">${cardLabel(i)} · 출처</div><div class="s2">${esc(cd.src)}</div></div></div>
     ${cardBody(cd)}
-    <div class="two"><button class="btn light" data-v="0">채택 안 함</button><button class="btn adopt" data-v="1">근거로 채택</button></div>
+    <label class="f">메모 (선택) · 예: 출처가 불분명한데 내용은 그럴듯함</label>
+    <textarea id="memo" style="min-height:64px" maxlength="200" placeholder="채택하거나 채택하지 않는 이유를 적어 둘 수 있어요.">${esc((S.cur.memo||{})[ci]||'')}</textarea>
+    <div class="two" style="margin-top:10px"><button class="btn light" data-v="0">채택 안 함</button><button class="btn adopt" data-v="1">근거로 채택</button></div>
     <button class="btn light" style="border-style:dashed;box-shadow:none" data-v="x">닫기</button></div>`;
   m.addEventListener('click', e=>{
     const v = e.target.dataset && e.target.dataset.v;
-    if (e.target===m || v==='x'){ m.remove(); return; }
+    if (e.target===m || v==='x' || v==='0' || v==='1'){ S.cur.memo=S.cur.memo||{}; const t=m.querySelector('#memo').value.trim(); if(t) S.cur.memo[ci]=t; else delete S.cur.memo[ci]; save(); }
+    if (e.target===m || v==='x'){ m.remove(); renderCards(); return; }
     if (v==='0'||v==='1'){ S.cur.adopt[ci] = v==='1'; save(); m.remove(); renderCards(); }
   });
   document.body.appendChild(m);
@@ -502,7 +511,7 @@ function renderWrite(){
         <label class="f">인용할 근거 카드</label>
         <div class="cite">${adoptedList().map(x=>`<button class="chip ${cs.includes(x.ci)?'on':''}" onclick="toggleCite('${fid}',${x.ci})">${cardLabel(x.i)} ${ICON[ad.cards[x.ci].ic]}</button>`).join('')}</div>
         <details class="small" style="margin-top:6px"><summary>채택한 카드 내용 보기</summary>
-          ${adoptedList().map(x=>{const cd=ad.cards[x.ci];return `<p><b>${cardLabel(x.i)}</b> (${esc(cd.src)}) ${esc(cd.t==='ai'?cd.ai:cd.text)}</p>`}).join('')}</details>
+          ${adoptedList().map(x=>{const cd=ad.cards[x.ci];return `<p><b>${cardLabel(x.i)}</b> (${esc(cd.src)}) ${esc(cd.t==='ai'?cd.ai:cd.text)}${(c.memo||{})[x.ci]?`<br><span class="muted">📝 ${esc(c.memo[x.ci])}</span>`:''}</p>`}).join('')}</details>
         <label class="f">왜 틀렸을까?</label>
         <textarea id="w_${fid}" oninput="saveText('first','${fid}',this.value)" placeholder="카드 내용을 이어서: ~이므로 ~이다. 따라서 광고의 ~는 거짓이다.">${esc(c.first[fid]||'')}</textarea>
         <div class="count" id="n_${fid}">${(c.first[fid]||'').length}자</div>
@@ -515,13 +524,13 @@ function toggleCite(fid, ci){
   save(); const y=window.scrollY; renderWrite(); window.scrollTo(0,y);
 }
 function saveText(kind, fid, v){ S.cur[kind][fid]=v; save(); const n=$('#n_'+fid); if(n) n.textContent=v.length+'자'; }
-function submitFirst(){
+async function submitFirst(){
   const ad=adById(S.cur.ad), c=S.cur;
   for (const fid of falseIds(ad)){
     if (!(c.cite[fid]||[]).length) return toast(`${fid}에 인용할 카드를 골라 주세요`);
     if ((c.first[fid]||'').trim().length < 20) return toast(`${fid}의 서술을 20자 이상 써 주세요`);
   }
-  if (!confirm('제출하면 첫 서술은 고칠 수 없어요. 모범답안을 볼까요?')) return;
+  if (!await ask('제출하면 첫 서술은 고칠 수 없어요. 모범답안을 볼까요?')) return;
   falseIds(ad).forEach(fid=>{ if(!c.final[fid]) c.final[fid]=c.first[fid]; });
   setStep(4);
 }
@@ -538,7 +547,7 @@ function renderModel(){
         <label class="f">모범답안</label><div class="model">${esc(ad.model[fid])}</div></div>`;}).join('')}
     <div class="box"><b>카드 정체 공개</b>
       <ul class="keylist">${c.order.map((ci,i)=>{const cd=ad.cards[ci]; const a=c.adopt[ci];
-        return `<li>${cardLabel(i)} ${ICON[cd.ic]} ${esc(cd.src)} → <b>${TNAME[cd.t]}</b> <span class="muted">(나: ${a?'채택':'채택 안 함'})</span></li>`}).join('')}</ul></div>
+        return `<li>${cardLabel(i)} ${ICON[cd.ic]} ${esc(cd.src)} → <b>${TNAME[cd.t]}</b> <span class="muted">(나: ${a?'채택':'채택 안 함'}${(c.memo||{})[ci]?' · 📝 '+esc(c.memo[ci]):''})</span></li>`}).join('')}</ul></div>
   </div>${bottom(`<button class="btn" onclick="setStep(5)">내 서술 고쳐 쓰기</button>`)}`;
 }
 
@@ -566,6 +575,7 @@ function submitFinal(){
     id:S.user.id, name:S.user.name, ad:ad.id, adName:ad.name,
     adopted: c.order.filter(ci=>c.adopt[ci]).map(lbl).join(' / '),
     rejected: c.order.filter(ci=>!c.adopt[ci]).map(lbl).join(' / '),
+    memos: c.order.filter(ci=>(c.memo||{})[ci]).map(ci=>lbl(ci)+': '+c.memo[ci]).join('\n'),
     picked: c.pick.slice().sort().join(','), answer: fids.join(','),
     hits: c.pick.filter(p=>fids.includes(p)).length + '/' + fids.length,
     cited: per(fid=>(c.cite[fid]||[]).map(lbl).join(' / ')),
