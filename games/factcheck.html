@@ -763,6 +763,7 @@ function renderCards(){
   const opened = c.order.filter(ci=>jStarted(ci) || c.adopt[ci]!==undefined);
   app.innerHTML = `${topbar('backToList()')}${stepbar(1)}
   <div class="wrap">
+    <details class="box" style="margin:0 0 12px"><summary><b>📰 광고 다시 보기</b></summary>${adHtml(ad,'read')}</details>
     <p class="small" style="line-height:1.6">카드를 열어 ① 판단에 중요한 문장에 <b>🖍 형광펜</b>을 칠하고(여러 개 가능) ② <b>출처·글쓴이</b>와 <b>내용·논리</b>가 각각 믿을 만한지 고른 뒤 ③ 근거로 <b>채택</b>할지 결정하세요.</p>
     <div class="cards">${c.order.map((ci,i)=>{ const cd=ad.cards[ci]; const st=c.adopt[ci]; const jj=jGet(ci);
       return `<button class="cbtn ${st===true?'yes':st===false?'no_':''}" onclick="openCard(${ci},${i})">
@@ -776,7 +777,6 @@ function renderCards(){
           ${c.memo[ci]?`<div class="small" style="margin-top:4px">📝 ${esc(c.memo[ci])}</div>`:''}
           ${checksHtml(ci,cd)}<button class="btn light sm" onclick="openCard(${ci},${i})">카드 다시 열기</button></div>`; }).join('')
         :'<p class="small muted">카드를 열어 판단하면 여기에 모여요.</p>'}</details>
-    <details class="box"><summary><b>광고 다시 보기</b></summary>${adHtml(ad,'read')}</details>
   </div>${bottom(`<button class="btn" ${decided<total||yes<1?'disabled':''} onclick="setStep(2)">틀린 곳 짚으러 가기</button>`,
     decided<total?`카드 ${total}장을 모두 채택/기각해요 (${decided}/${total})`: yes<1?'근거를 1장 이상 채택해야 해요':`채택 ${yes}장 · 기각 ${total-yes}장`)}`;
 }
