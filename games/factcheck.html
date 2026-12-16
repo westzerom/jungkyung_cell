@@ -157,12 +157,12 @@ const KIND = {
    (재구성) 출처는 교과 개념을 출처 형식에 맞춰 다시 쓴 것이에요.
 */
 const AREAS = ['세포막을 통한 물질 수송','효소','탄수화물·단백질·지질·핵산','세포호흡·광합성'];
-const MEMB = {ic:'book', src:'세포와 물질대사 「세포막을 통한 물질 이동」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+const MEMB = {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「세포막을 통한 물질 이동」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
   '세포막은 인지질 이중층에 여러 종류의 막단백질이 박혀 있는 구조이다.',
   '산소나 이산화 탄소처럼 크기가 작고 극성이 없는 분자는 인지질 이중층을 쉽게 통과한다.',
   '반면 크기가 큰 분자나 전하를 띤 물질은 인지질 이중층을 잘 통과하지 못한다.',
   '이러한 물질은 막단백질을 통하거나 세포내 섭취 같은 다른 방법으로 이동한다.']};
-const SKIN = {ic:'pro', src:'피부과학 입문 「피부 장벽」 (재구성)', by:'대학 피부과학 교재', t:'key', lines:[
+const SKIN = {ic:'pro', src:'대학 교재 『피부과학 입문』 「피부 장벽」 (재구성)', by:'피부과학 교수', t:'key', lines:[
   '피부는 바깥쪽부터 표피, 진피, 피하 지방층으로 이루어진다.',
   '표피 가장 바깥의 각질층은 죽은 각질 세포 사이를 지질이 채운 벽돌-시멘트 구조의 장벽이다.',
   '이 장벽 덕분에 몸속 수분이 빠져나가지 않고, 외부 물질도 쉽게 들어오지 못한다.',
@@ -177,7 +177,7 @@ const ADS = [
       {text:'바르는 순간 촉촉한 보습막이 느껴져요.'},
       {text:'지금 주문하면 1+1!'}],
    cards:[ MEMB, SKIN,
-    {ic:'pro', src:'생명과학 전공 교재 「단백질의 구조」 (재구성)', by:'대학 생명과학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『일반생물학』 「단백질의 구조」 (재구성)', by:'생명과학과 교수', t:'key', lines:[
       '콜라겐은 동물의 몸에서 가장 많은 단백질로, 진피와 힘줄, 뼈에 많다.',
       '콜라겐은 폴리펩타이드 세 가닥이 서로 꼬인 섬유 모양 구조이다.',
       '콜라겐 분자 하나의 분자량은 약 300,000이다.',
@@ -215,17 +215,17 @@ const ADS = [
       {text:'시술 없이 집에서 매일 간편하게 관리하세요.'},
       {text:'피부 자극 테스트를 마친 순한 제품이에요.'}],
    cards:[
-    {ic:'book', src:'세포와 물질대사 「핵산」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「핵산」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '핵산에는 DNA와 RNA가 있으며, 뉴클레오타이드가 길게 연결된 중합체이다.',
       '뉴클레오타이드는 인산, 당, 염기로 이루어진다.',
       'DNA의 인산기는 음(−)전하를 띠므로 DNA 전체도 음전하를 띤다.',
       'DNA의 염기 서열에는 유전 정보가 저장되어 있다.']},
     MEMB,
-    {ic:'pro', src:'피부과학 입문 「피부 장벽」 (재구성)', by:'대학 피부과학 교재', t:'sub', lines:[
+    {ic:'pro', src:'대학 교재 『피부과학 입문』 「피부 장벽」 (재구성)', by:'피부과학 교수', t:'sub', lines:[
       '표피 가장 바깥의 각질층은 지질로 된 장벽이다.',
       '일반적으로 분자량이 약 500보다 큰 물질은 이 장벽을 통과해 흡수되기 어렵다.',
       'PDRN은 DNA 조각들로, 분자량이 수만에서 수백만에 이르는 큰 분자이다.']},
-    {ic:'pro', src:'생명과학 전공 교재 「DNA 수선」 (재구성)', by:'대학 생명과학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『일반생물학』 「DNA 수선」 (재구성)', by:'생명과학과 교수', t:'key', lines:[
       '자외선 등으로 DNA가 손상되면 세포는 DNA 수선 과정을 시작한다.',
       '세포 안의 수선 효소가 손상된 부분을 잘라 낸다.',
       '그다음 손상되지 않은 상보적 가닥을 주형으로 삼아 원래 염기 서열대로 다시 합성한다.',
@@ -264,20 +264,20 @@ const ADS = [
       {text:'샤워 후 배에 바르고 3분만 마사지하세요.'},
       {text:'아침저녁 하루 두 번 사용을 권장해요.'}],
    cards:[
-    {ic:'pro', src:'피부과학 입문 「피부의 구조」 (재구성)', by:'대학 피부과학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『피부과학 입문』 「피부의 구조」 (재구성)', by:'피부과학 교수', t:'key', lines:[
       '피부는 바깥쪽부터 표피, 진피, 피하 지방층으로 이루어진다.',
       '지방 세포는 가장 깊은 피하 지방층에 모여 있다.',
       '바깥의 각질층은 지질로 된 장벽이어서 바른 물질이 깊이 들어가기 어렵다.']},
-    {ic:'book', src:'세포와 물질대사 「호흡 기질」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「호흡 기질」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '중성 지방은 라이페이스에 의해 지방산과 글리세롤로 분해된다.',
       '지방산은 혈액을 따라 근육 등 여러 세포로 운반된다.',
       '세포에 들어간 지방산은 아세틸 CoA로 바뀌어 세포호흡에 쓰이며 에너지를 낸다.',
       '쓰이지 않은 지방산은 다시 중성 지방으로 합성되어 저장될 수 있다.']},
-    {ic:'book', src:'세포와 물질대사 「에너지 균형」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「에너지 균형」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '체중은 섭취한 에너지와 소비한 에너지의 차이에 따라 변한다.',
       '섭취 에너지가 소비 에너지보다 많으면 남는 에너지가 주로 지방으로 저장된다.',
       '체지방이 줄려면 소비 에너지가 섭취 에너지보다 많아야 한다.']},
-    {ic:'pro', src:'생명과학 전공 교재 「감각 수용」 (재구성)', by:'대학 생명과학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『일반생물학』 「감각 수용」 (재구성)', by:'생명과학과 교수', t:'key', lines:[
       '고추의 매운맛 성분인 캡사이신은 감각 신경의 열 수용체에 결합한다.',
       '이 수용체는 원래 높은 온도에 반응하는 수용체이다.',
       '그래서 캡사이신이 닿으면 실제 온도가 오르지 않아도 뜨겁다고 느낀다.']},
@@ -313,19 +313,19 @@ const ADS = [
       {text:'하루 한 포, 물 없이 간편하게 드세요.'},
       {text:'새콤달콤한 맛으로 누구나 즐길 수 있어요.'}],
    cards:[
-    {ic:'book', src:'세포와 물질대사 「효소」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「효소」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '효소는 생명체에서 화학 반응을 촉진하는 생체 촉매이다.',
       '대부분 효소의 주성분은 단백질이다.',
       '효소는 반응 전후에 변하지 않으므로 여러 번 다시 쓰인다.']},
-    {ic:'book', src:'생명과학 「소화」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「소화」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '음식 속 녹말, 단백질, 지방은 소화 효소에 의해 작은 분자로 분해된다.',
       '단백질은 위의 펩신, 이자액의 트립신 등에 의해 분해되어 최종적으로 아미노산이 된다.',
       '아미노산은 작은창자(소장)의 융털에서 흡수된다.']},
-    {ic:'book', src:'세포와 물질대사 「효소의 활성」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「효소의 활성」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '효소는 최적 pH에서 가장 활발하게 작용한다.',
       '위액은 pH 약 2의 강산성이다.',
       '최적 pH를 크게 벗어나면 효소의 입체 구조가 변해 기능을 잃을 수 있다.']},
-    {ic:'book', src:'세포와 물질대사 「유전자 발현」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「유전자 발현」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '세포에 필요한 효소는 세포가 DNA의 유전 정보에 따라 직접 합성한다.',
       '이때 세포는 흡수한 아미노산을 재료로 사용한다.']},
     {ic:'blog', src:'오늘의 건강 상식', by:'블로거 「건강지킴이」', date:'2024.12.30', t:'trap', lines:[
@@ -356,19 +356,19 @@ const ADS = [
       {text:'피부 자극을 줄이려면 주 2~3회 사용을 권장해요.'},
       {text:'여행용 개별 포장으로 휴대도 간편!'}],
    cards:[
-    {ic:'book', src:'세포와 물질대사 「효소의 특성」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「효소의 특성」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '효소는 특정한 기질하고만 결합해 반응을 촉진하는데, 이를 기질 특이성이라고 한다.',
       '효소의 활성 부위와 입체 구조가 맞는 기질만 결합할 수 있기 때문이다.',
       '예를 들어 아밀레이스는 녹말을 분해하지만 단백질은 분해하지 못한다.']},
-    {ic:'pro', src:'피부과학 입문 「각질층」 (재구성)', by:'대학 피부과학 교재', t:'sub', lines:[
+    {ic:'pro', src:'대학 교재 『피부과학 입문』 「각질층」 (재구성)', by:'피부과학 교수', t:'sub', lines:[
       '각질층은 수명이 다한 각질 세포가 쌓인 층이다.',
       '각질 세포 안은 케라틴이라는 단백질로 가득 차 있다.',
       '오래된 각질은 저절로 떨어져 나간다.']},
-    {ic:'pro', src:'피부과학 입문 「피지」 (재구성)', by:'대학 피부과학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『피부과학 입문』 「피지」 (재구성)', by:'피부과학 교수', t:'key', lines:[
       '피지는 피지샘에서 분비되어 모공을 통해 피부 표면으로 나온다.',
       '피지의 주성분은 중성 지방, 왁스 에스터, 스쿠알렌 등 지질이다.',
       '피지는 피부와 털이 마르지 않게 보호한다.']},
-    {ic:'book', src:'생명과학 「생활 속 효소」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「생활 속 효소」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '파파인은 파파야에서 얻는 단백질 분해 효소이다.',
       '고기를 연하게 하는 연육제로도 쓰인다.']},
     {ic:'yt', src:'효소 파우더 솔직 리뷰', by:'유튜버 「화장대털이」', date:'조회수 8.4천회', t:'trap', lines:[
@@ -398,14 +398,14 @@ const ADS = [
       {text:'식사 직전에 2정을 물과 함께 드세요.'},
       {text:'누적 판매 100만 병 돌파!'}],
    cards:[
-    {ic:'book', src:'생명과학 「탄수화물의 소화」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「탄수화물의 소화」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '녹말 같은 다당류는 침과 이자액의 아밀레이스 등 소화 효소에 의해 분해된다.',
       '녹말은 최종적으로 단당류인 포도당까지 분해되어야 작은창자(소장)에서 흡수된다.',
       '포도당, 과당 같은 단당류는 더 분해되지 않고 바로 흡수된다.']},
-    {ic:'book', src:'생명과학 「지방의 소화」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「지방의 소화」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '지방은 쓸개즙에 의해 작은 방울로 나뉜 뒤 라이페이스에 의해 분해된다.',
       '분해 산물인 지방산과 모노글리세리드는 작은창자(소장)에서 흡수된다.']},
-    {ic:'pro', src:'영양학 연구 리뷰 (재구성)', by:'영양학 연구자', t:'sub', lines:[
+    {ic:'pro', src:'영양학 학술지 리뷰 논문 (재구성)', by:'영양학 연구팀', t:'sub', lines:[
       '흰강낭콩 추출물에는 아밀레이스의 작용을 방해하는 물질이 들어 있다.',
       '이 물질은 녹말의 분해를 일부 늦출 수 있다.',
       '하지만 억제는 부분적이어서 녹말의 분해와 흡수를 완전히 막지는 못한다.',
@@ -436,11 +436,11 @@ const ADS = [
       {text:'지방이 없으니 아무리 먹어도 살찌지 않아요.', f:true},
       {text:'한 봉지에 과일 5가지 맛이 들어 있어요.'}],
    cards:[
-    {ic:'book', src:'세포와 물질대사 「물질대사의 연결」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「물질대사의 연결」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '세포호흡에 쓰이고 남은 포도당은 글리코젠으로 저장되거나 지방으로 전환된다.',
       '포도당은 해당 과정을 거쳐 아세틸 CoA가 되고, 아세틸 CoA로 지방산이 합성된다.',
       '지방산은 글리세롤과 결합해 중성 지방이 되어 지방 세포에 저장된다.']},
-    {ic:'book', src:'세포와 물질대사 「에너지 균형」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「에너지 균형」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '체중은 섭취한 에너지와 소비한 에너지의 차이에 따라 변한다.',
       '섭취 에너지가 소비 에너지보다 많으면 남는 에너지가 주로 지방으로 저장된다.']},
     {ic:'label', src:'제품 영양 성분표', by:'제조사', t:'key', lines:[
@@ -448,7 +448,7 @@ const ADS = [
       '탄수화물 80 g (당류 50 g)',
       '단백질 2 g',
       '지방 0 g']},
-    {ic:'book', src:'생명과학 「영양소」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「영양소」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '탄수화물과 지방은 1 g당 각각 약 4 kcal, 9 kcal의 에너지를 낸다.']},
     {ic:'yt', src:'3분 과학', by:'유튜버 「과학하는 곰」', date:'조회수 12만회', t:'trap', lines:[
       '탄수화물과 지방은 모두 탄소(C), 수소(H), 산소(O)로 이루어져 있어요.',
@@ -476,19 +476,19 @@ const ADS = [
       {text:'차갑게 마시면 더 상쾌해요.'},
       {text:'500 mL 휴대용 병으로 언제 어디서나.'}],
    cards:[
-    {ic:'book', src:'생명과학 「기체 교환」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「기체 교환」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '들숨으로 폐포에 들어온 산소는 확산에 의해 모세혈관의 혈액으로 들어간다.',
       '혈액 속 산소는 대부분 적혈구의 헤모글로빈과 결합해 온몸으로 운반된다.',
       '조직 세포에 도착한 산소는 마이토콘드리아에서 세포호흡에 쓰인다.']},
-    {ic:'pro', src:'생리학 교재 「산소 운반」 (재구성)', by:'대학 생리학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『인체 생리학』 「산소 운반」 (재구성)', by:'의대 생리학 교수', t:'key', lines:[
       '헤모글로빈 산소 포화도는 헤모글로빈이 산소와 결합한 비율이다.',
       '건강한 사람의 동맥혈 산소 포화도는 평소 약 95~100%이다.',
       '즉 폐를 지난 혈액은 이미 산소를 거의 가득 싣고 있다.']},
-    {ic:'pro', src:'생리학 교재 「호흡량」 (재구성)', by:'대학 생리학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『인체 생리학』 「호흡량」 (재구성)', by:'의대 생리학 교수', t:'key', lines:[
       '사람은 쉬고 있을 때 1분에 약 250 mL의 산소를 소비한다.',
       '산소가 일반 물의 10배 녹은 물 500 mL에 들어 있는 산소는 기체로 약 30 mL이다.',
       '한 번 숨을 들이쉴 때 폐로 들어오는 산소는 약 100 mL이다.']},
-    {ic:'book', src:'생명과학 「소화계와 호흡계」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『생명과학』 교과서 「소화계와 호흡계」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '위와 작은창자(소장)는 음식물을 소화하고 영양소와 물을 흡수하는 기관이다.',
       '몸의 기체 교환은 폐에서 일어난다.']},
     {ic:'yt', src:'집에서 하는 과학 실험', by:'유튜버 「실험왕」', date:'조회수 4.7만회', t:'trap', lines:[
@@ -519,17 +519,17 @@ const ADS = [
       {text:'잎에 물을 저장해서 물을 자주 주지 않아도 돼요.'},
       {text:'초보 식집사도 키우기 쉬운 반려 식물!'}],
    cards:[
-    {ic:'book', src:'세포와 물질대사 「광합성」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「광합성」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '광합성은 명반응과 탄소 고정 반응(캘빈 회로)으로 이루어진다.',
       '명반응은 틸라코이드 막에서 일어나며, 빛에너지를 이용해 물을 분해한다.',
       '이때 물이 분해되면서 산소(O₂)가 발생한다.',
       '빛이 없으면 명반응이 일어나지 않는다.']},
-    {ic:'pro', src:'식물생리학 「CAM 식물」 (재구성)', by:'대학 식물생리학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『식물생리학』 「CAM 식물」 (재구성)', by:'식물학 교수', t:'key', lines:[
       '건조한 곳에 사는 CAM 식물은 낮에 기공을 닫아 수분 손실을 줄인다.',
       '대신 밤에 기공을 열어 CO₂를 흡수하고, 이를 유기산으로 바꾸어 액포에 저장한다.',
       '낮이 되면 저장한 유기산에서 CO₂를 꺼내 캘빈 회로에 이용한다.',
       '선인장, 파인애플, 산세베리아 등이 CAM 식물이다.']},
-    {ic:'book', src:'세포와 물질대사 「세포호흡」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「세포호흡」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '식물 세포에도 마이토콘드리아가 있다.',
       '식물은 빛이 있든 없든 밤낮없이 세포호흡을 하며 산소를 소비한다.',
       '낮에는 광합성으로 내놓는 산소가 호흡으로 쓰는 산소보다 많다.']},
@@ -563,18 +563,18 @@ const ADS = [
       {text:'24시간 켜 두면 성장이 극대화돼요.', f:true},
       {text:'USB 연결로 어디서나 간편하게 설치!'}],
    cards:[
-    {ic:'book', src:'세포와 물질대사 「광합성에 영향을 주는 요인」 (재구성)', by:'고등학교 교과서', t:'key', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「광합성에 영향을 주는 요인」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'key', lines:[
       '빛의 세기가 강해지면 광합성 속도도 빨라진다.',
       '그러나 빛의 세기가 광포화점에 이르면 광합성 속도는 더 이상 증가하지 않는다.',
       '이때는 CO₂ 농도나 온도 같은 다른 요인이 광합성 속도를 제한한다.']},
-    {ic:'pro', src:'식물생리학 「광저해」 (재구성)', by:'대학 식물생리학 교재', t:'key', lines:[
+    {ic:'pro', src:'대학 교재 『식물생리학』 「광저해」 (재구성)', by:'식물학 교수', t:'key', lines:[
       '식물이 흡수한 빛에너지가 광합성에 쓰일 수 있는 양보다 지나치게 많으면 문제가 생긴다.',
       '남는 에너지가 광계 Ⅱ를 손상시켜 광합성 효율이 떨어지는데, 이를 광저해라고 한다.',
       '식물은 잎의 방향을 바꾸거나 색소를 이용해 지나친 빛을 피하기도 한다.']},
-    {ic:'pro', src:'원예학 자료 「실내 재배」 (재구성)', by:'원예학 연구자', t:'key', lines:[
+    {ic:'pro', src:'농업 연구기관 보고서 「실내 재배」 (재구성)', by:'원예학 연구원', t:'key', lines:[
       '토마토 등 일부 식물은 하루 24시간 빛을 계속 받으면 잎이 누렇게 변하는 등 생장 장애가 나타난다.',
       '그래서 실내 재배에서는 보통 하루에 몇 시간씩 불을 꺼 어두운 시간을 둔다.']},
-    {ic:'book', src:'세포와 물질대사 「광합성 색소」 (재구성)', by:'고등학교 교과서', t:'sub', lines:[
+    {ic:'book', src:'고등학교 『세포와 물질대사』 교과서 「광합성 색소」 (재구성)', by:'교과서 집필진 (교수·교사, 교육부 검정)', t:'sub', lines:[
       '엽록소는 주로 적색광과 청색광을 흡수하고, 녹색광은 상대적으로 적게 흡수한다.']},
     {ic:'qa', src:'상품 문의 게시판', by:'판매자 답변', date:'2025.10.27', t:'trap', lines:[
       'Q. 왜 LED가 보라색이에요?',
@@ -739,16 +739,16 @@ function renderAd(){
 }
 
 /* 2. 근거 카드 */
-function J(ci){ let j=S.cur.checks[ci]; if(!j||Array.isArray(j)) j=S.cur.checks[ci]={src:null,logic:null,hl:null}; return j; }
-function jGet(ci){ const j=S.cur.checks[ci]; return j&&!Array.isArray(j)?j:null; }
-function jDone(ci){ const j=jGet(ci); return !!j && j.src!==null && j.logic!==null && j.hl!==null; }
-function jStarted(ci){ const j=jGet(ci); return !!j && (j.src!==null||j.logic!==null||j.hl!==null); }
+function jGet(ci){ const j=S.cur.checks[ci]; if(!j||Array.isArray(j)) return null; if(!Array.isArray(j.hl)) j.hl = j.hl==null?[]:[j.hl]; return j; }
+function J(ci){ return jGet(ci) || (S.cur.checks[ci]={src:null,logic:null,hl:[]}); }
+function jDone(ci){ const j=jGet(ci); return !!j && j.src!==null && j.logic!==null && j.hl.length>0; }
+function jStarted(ci){ const j=jGet(ci); return !!j && (j.src!==null||j.logic!==null||j.hl.length>0); }
 const YN = v => v===true?'<span class="ok">✔ 믿을 만함</span>':v===false?'<span class="bad">✖ 의심스러움</span>':'<span class="muted">아직</span>';
 const YN1 = v => v===true?'믿음':v===false?'의심':'-';
 function checksHtml(ci, cd){
   const j=jGet(ci); if(!jStarted(ci)) return '';
   return `<div class="jsum"><div><span class="c">출처·글쓴이</span>${YN(j.src)}</div><div><span class="c">내용·논리</span>${YN(j.logic)}</div>
-    ${j.hl!==null?`<div class="hlq">🖍 ${esc(segText(cd,j.hl))}</div>`:''}</div>`;
+    ${j.hl.map(k=>`<div class="hlq">🖍 ${esc(segText(cd,k))}</div>`).join('')}</div>`;
 }
 function renderCards(){
   const ad = adById(S.cur.ad), c = S.cur;
@@ -756,12 +756,12 @@ function renderCards(){
   const opened = c.order.filter(ci=>jStarted(ci) || c.adopt[ci]!==undefined);
   app.innerHTML = `${topbar('backToList()')}${stepbar(1)}
   <div class="wrap">
-    <p class="small" style="line-height:1.6">카드를 열어 ① 가장 결정적인 문장 하나에 <b>🖍 형광펜</b>을 칠하고 ② <b>출처·글쓴이</b>와 <b>내용·논리</b>가 각각 믿을 만한지 고른 뒤 ③ 근거로 <b>채택</b>할지 결정하세요.</p>
+    <p class="small" style="line-height:1.6">카드를 열어 ① 판단에 중요한 문장에 <b>🖍 형광펜</b>을 칠하고(여러 개 가능) ② <b>출처·글쓴이</b>와 <b>내용·논리</b>가 각각 믿을 만한지 고른 뒤 ③ 근거로 <b>채택</b>할지 결정하세요.</p>
     <div class="cards">${c.order.map((ci,i)=>{ const cd=ad.cards[ci]; const st=c.adopt[ci]; const jj=jGet(ci);
       return `<button class="cbtn ${st===true?'yes':st===false?'no_':''}" onclick="openCard(${ci},${i})">
         <span class="no">${cardLabel(i)}</span>${st===true?'<span class="st">채택</span>':st===false?'<span class="st">기각</span>':''}
         <span class="ic">${KIND[cd.ic][0]}</span><span class="kd">${KIND[cd.ic][1]}</span><span class="src">${esc(cardTitle(cd))}</span>
-        ${jStarted(ci)?`<span class="cnt">출처 ${YN1(jj.src)} · 내용 ${YN1(jj.logic)}${jj.hl!==null?' · 🖍':''}${c.memo[ci]?' · 📝':''}</span>`:''}</button>`;}).join('')}</div>
+        ${jStarted(ci)?`<span class="cnt">출처 ${YN1(jj.src)} · 내용 ${YN1(jj.logic)}${jj.hl.length?' · 🖍'+jj.hl.length:''}${c.memo[ci]?' · 📝':''}</span>`:''}</button>`;}).join('')}</div>
     <details class="box" style="margin-top:16px" ${opened.length?'open':''}><summary><b>내 판단 모아 보기</b> <span class="small muted">(${opened.length}장)</span></summary>
       ${opened.length?opened.map(ci=>{ const i=c.order.indexOf(ci), cd=ad.cards[ci], st=c.adopt[ci];
         return `<div style="margin-top:12px"><b>${cardLabel(i)} ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}</b>
@@ -776,8 +776,8 @@ function renderCards(){
 
 function segBtn(ci, k, html, extraCls=''){
   if (k==='m') return `<div class="seg ${extraCls}">${html}</div>`;
-  const j=jGet(ci), on = j && j.hl===k;
-  return `<button class="seg ${extraCls} ${on?'hl':''}" data-k="${k}">${on?'<span class="lab">🖍 핵심</span>':''}${html}</button>`;
+  const j=jGet(ci), on = j && j.hl.includes(k);
+  return `<button class="seg ${extraCls} ${on?'hl':''}" data-k="${k}">${on?'<span class="lab">🖍</span>':''}${html}</button>`;
 }
 function cardDoc(ci, cd){
   const ad = adById(S.cur.ad);
@@ -799,18 +799,19 @@ function openCard(ci, i){
     const yn = f => `<div class="opt"><button data-f="${f}" data-ok="1" class="${j[f]===true?'on g':''}">믿을 만하다</button><button data-f="${f}" data-ok="0" class="${j[f]===false?'on r':''}">의심스럽다</button></div>`;
     m.innerHTML = `<div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="kindb">${KIND[cd.ic][1]}</span><span class="small muted">${cardLabel(i)}</span></div>
-      <div class="tip">① 가장 결정적인 문장 <b>하나</b>를 눌러 🖍 형광펜을 칠해요. ② 아래에서 출처와 내용을 각각 판단해요.</div>
+      <div class="tip">① 판단에 중요한 문장을 눌러 🖍 형광펜을 칠해요 (여러 개 가능, 다시 누르면 지워져요). ② 아래에서 출처와 내용을 각각 판단해요.</div>
       ${cardDoc(ci, cd)}
       <div class="judge">
-        <div class="q" style="margin-top:0">🖍 핵심 문장</div>
-        <div class="quote">${j.hl!==null?esc(segText(cd,j.hl)):'<span class="muted">위 카드에서 문장 하나를 눌러요</span>'}</div>
-        <div class="q">출처·글쓴이는 믿을 만한가요?</div>${yn('src')}
+        <div class="q" style="margin-top:0">출처·글쓴이는 믿을 만한가요?</div>
+        <div class="quote">${esc(segText(cd,'m'))}</div>${yn('src')}
+        <div class="q">🖍 형광펜 칠한 문장 ${j.hl.length?j.hl.length+'개':''}</div>
+        <div class="quote">${j.hl.length?j.hl.slice().sort((a,b)=>a-b).map(k=>`<div style="margin:2px 0">🖍 ${esc(segText(cd,k))}</div>`).join(''):'<span class="muted">위 카드에서 중요한 문장을 눌러요</span>'}</div>
         <div class="q">내용·논리는 믿을 만한가요?</div>${yn('logic')}
       </div>
       <label class="f">메모 (선택)</label>
       <textarea id="cmemo" style="min-height:56px" maxlength="200" placeholder="예: 출처가 불분명한데 내용은 그럴듯함"></textarea>
       <div class="two" style="margin-top:6px"><button class="btn light" data-v="0" ${done?'':'disabled'}>기각</button><button class="btn adopt" data-v="1" ${done?'':'disabled'}>근거로 채택</button></div>
-      ${done?'':'<p class="small muted" style="text-align:center;margin:6px 0 0">핵심 문장과 두 판단을 마치면 채택·기각할 수 있어요.</p>'}
+      ${done?'':'<p class="small muted" style="text-align:center;margin:6px 0 0">형광펜 1개 이상과 두 판단을 마치면 채택·기각할 수 있어요.</p>'}
       <button class="btn light" style="border-style:dashed;box-shadow:none" data-v="x">닫기</button></div>`;
     m.querySelector('#cmemo').value = S.cur.memo[ci]||'';
     m.querySelector('.sheet').scrollTop = top;
@@ -821,7 +822,7 @@ function openCard(ci, i){
     if (e.target===m) return close();
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset, j = J(ci); keep();
-    if (d.k!==undefined){ const k=+d.k; j.hl = j.hl===k ? null : k; save(); return draw(); }
+    if (d.k!==undefined){ const k=+d.k; j.hl = j.hl.includes(k) ? j.hl.filter(x=>x!==k) : [...j.hl,k]; save(); return draw(); }
     if (d.f){ j[d.f] = d.ok==='1'; save(); return draw(); }
     if (d.v==='x') return close();
     if (d.v==='0'||d.v==='1'){ S.cur.adopt[ci] = d.v==='1'; return close(); }
@@ -920,8 +921,8 @@ function submitFinal(){
   const lbl = ci => cardLabel(c.order.indexOf(ci)) + ' ' + cardTitle(ad.cards[ci]);
   const per = f => fids.map(fid=>`[${ad.s[fid].text}] ${f(fid)}`).join('\n');
   const judged = c.order.filter(ci=>jStarted(ci)||c.memo[ci]).map(ci=>{
-    const cd=ad.cards[ci], j=jGet(ci)||{src:null,logic:null,hl:null};
-    return `${lbl(ci)} (${c.adopt[ci]?'채택':'기각'}) 출처·글쓴이 ${YN1(j.src)} / 내용·논리 ${YN1(j.logic)}` + (j.hl!==null?`\n  - 핵심 문장: ${segText(cd,j.hl)}`:'') + (c.memo[ci]?`\n  - 메모: ${c.memo[ci]}`:'');
+    const cd=ad.cards[ci], j=jGet(ci)||{src:null,logic:null,hl:[]};
+    return `${lbl(ci)} (${c.adopt[ci]?'채택':'기각'}) 출처·글쓴이 ${YN1(j.src)} / 내용·논리 ${YN1(j.logic)}` + j.hl.map(k=>`\n  - 형광펜: ${segText(cd,k)}`).join('') + (c.memo[ci]?`\n  - 메모: ${c.memo[ci]}`:'');
   }).join('\n');
   const row = {
     id:S.user.id, name:S.user.name, ad:ad.id, adName:ad.name,
