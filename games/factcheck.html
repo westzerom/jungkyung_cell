@@ -112,6 +112,8 @@ label.f{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted)}
 .score{font-family:"Black Han Sans",sans-serif;font-size:22px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tags span{font-size:11px;color:#3a6ff7;background:#eef3ff;border-radius:8px;padding:1px 6px}
 .count{font-size:12px;color:var(--muted);text-align:right}
 </style>
 </head>
@@ -134,7 +136,7 @@ const ICON = { book:'📘', gov:'🏛️', pro:'🎓', yt:'▶️', blog:'📝',
 */
 const AREAS = ['세포막을 통한 물질 수송','효소','탄수화물·단백질·지질·핵산','세포호흡·광합성'];
 const ADS = [
- { id:'collagen', area:0, name:'콜라겐 크림', em:'🧴', color:'#d9467a', brand:'촉촉탱탱 콜라겐 크림',
+ { id:'collagen', tags:['세포막', '물질수송', '단백질'], area:0, name:'콜라겐 크림', em:'🧴', color:'#d9467a', brand:'촉촉탱탱 콜라겐 크림',
    blocks:[
     {id:'A', text:'피부 속 콜라겐이 줄면 탄력이 떨어집니다.'},
     {id:'B', text:'고농축 콜라겐이 피부 속 깊이 흡수되어 빠져나간 콜라겐을 직접 채워 줍니다.', f:true},
@@ -148,7 +150,7 @@ const ADS = [
     {ic:'ai', src:'AI 챗봇에게 물어본 대화', t:'ai', ai:'콜라겐은 피부 탄력에 중요한 단백질이 맞아요. 저분자 콜라겐 형태라면 피부 흡수가 가능하다는 연구도 있어, 제품에 따라 탄력 개선 효과를 기대할 수 있어요.'}],
    model:{ B:'콜라겐은 분자량이 약 300,000인 큰 단백질이다. 각질층은 지질로 된 장벽이라 분자량 약 500 이하의 물질만 통과할 수 있으므로, 바른 콜라겐은 피부 속까지 흡수되지 못한다. 따라서 바른 콜라겐이 피부 콜라겐을 직접 채운다는 것은 거짓이고, 피부 표면에서 보습막 역할을 할 뿐이다.' } },
 
- { id:'pdrn', area:0, name:'연어 PDRN 화장품', em:'🐟', color:'#f08a4b', brand:'연어 DNA 리페어 앰플',
+ { id:'pdrn', tags:['세포막', '물질수송', '핵산'], area:0, name:'연어 PDRN 화장품', em:'🐟', color:'#f08a4b', brand:'연어 DNA 리페어 앰플',
    blocks:[
     {id:'A', text:'연어에서 추출한 PDRN(DNA 조각) 성분을 담았어요.'},
     {id:'B', text:'PDRN이 피부 세포 속까지 들어가', f:true},
@@ -164,7 +166,7 @@ const ADS = [
    model:{ B:'PDRN은 크기가 크고 인산기 때문에 음전하를 띠는 DNA 조각이다. 이런 분자는 각질층 장벽과 세포막의 인지질 이중층을 통과하기 어려우므로 바른 PDRN이 세포 속으로 들어간다는 것은 거짓이다.',
            C:'DNA 손상은 세포 자신의 수선 효소가 상보적 가닥을 주형으로 고친다. 밖에서 온 DNA 조각이 세포의 DNA를 복구한다는 것은 거짓이다. 주사 시술의 효과는 바늘로 장벽을 건너뛰기 때문이므로 바르는 화장품과 같다고 볼 수 없다.' } },
 
- { id:'fatcream', area:0, name:'바르는 지방 분해 크림', em:'🔥', color:'#e5484d', brand:'뱃살 버닝 슬리밍 크림',
+ { id:'fatcream', tags:['물질수송', '지질', '세포호흡'], area:0, name:'바르는 지방 분해 크림', em:'🔥', color:'#e5484d', brand:'뱃살 버닝 슬리밍 크림',
    blocks:[
     {id:'A', text:'몸속 지방(중성 지방)은 지방산과 글리세롤로 분해될 수 있어요.'},
     {id:'B', text:'크림 성분이 뱃살 지방 세포까지 전달되어 바르기만 해도 지방이 녹아 없어집니다.', f:true},
@@ -180,7 +182,7 @@ const ADS = [
    model:{ B:'지방 세포는 피부 가장 깊은 피하 지방층에 있고, 바깥 각질층은 지질 장벽이라 성분이 충분히 전달되기 어렵다. 또 중성 지방이 분해되더라도 지방산이 세포호흡으로 소모되지 않으면 다시 중성 지방으로 저장된다. 체지방은 소비 에너지가 섭취 에너지보다 많아야 줄어들므로 바르기만 해서 지방이 없어진다는 것은 거짓이다.',
            C:'열감은 캡사이신 같은 성분이 감각 신경의 열 수용체를 자극해 생긴 느낌일 뿐, 지방이 세포호흡으로 소모된다는 신호가 아니다.' } },
 
- { id:'enzymefood', area:1, name:'효소 식품', em:'🌾', color:'#b7791f', brand:'곡물 발효 생효소',
+ { id:'enzymefood', tags:['효소', '단백질', '소화'], area:1, name:'효소 식품', em:'🌾', color:'#b7791f', brand:'곡물 발효 생효소',
    blocks:[
     {id:'A', text:'효소는 우리 몸의 화학 반응을 돕는 생체 촉매예요.'},
     {id:'B', text:'곡물 발효 효소를 먹으면 부족한 몸속 효소가 그대로 보충되어 소화와 신진대사가 활발해져요.', f:true}],
@@ -194,7 +196,7 @@ const ADS = [
     {ic:'ai', src:'AI 챗봇에게 물어본 대화', t:'ai', ai:'효소는 소화를 돕는 물질이므로 효소 식품을 먹으면 소화 기능 개선에 도움이 될 수 있어요. 개인차가 있으니 꾸준히 드셔 보는 것을 추천해요.'}],
    model:{ B:'효소의 주성분은 단백질이고, 입으로 먹은 단백질은 아미노산으로 분해된 뒤 흡수된다. 따라서 효소 식품 속 효소도 아미노산으로 분해되어 흡수될 뿐, 효소 그대로 몸속에 보충되지 않는다. 몸속 효소는 세포가 유전 정보에 따라 직접 합성한다.' } },
 
- { id:'enzymewash', area:1, name:'효소 세안제', em:'🫧', color:'#3a9bd9', brand:'파파야 효소 클렌징 파우더',
+ { id:'enzymewash', tags:['효소', '기질특이성', '지질'], area:1, name:'효소 세안제', em:'🫧', color:'#3a9bd9', brand:'파파야 효소 클렌징 파우더',
    blocks:[
     {id:'A', text:'파파야에서 얻은 단백질 분해 효소(파파인)가 피부 표면의 묵은 각질을 분해해요.'},
     {id:'B', text:'물을 묻히면 효소가 활성화되는 파우더 타입이에요.'},
@@ -208,7 +210,7 @@ const ADS = [
     {ic:'ai', src:'AI 챗봇에게 물어본 대화', t:'ai', ai:'효소 세안제는 단백질 분해 효소로 각질과 피지를 모두 분해해 모공을 깨끗하게 해 줘요. 광고 내용은 과학적으로 타당해요.'}],
    model:{ C:'효소는 기질 특이성이 있어 특정 기질에만 작용한다. 각질은 케라틴 단백질이라 단백질 분해 효소로 분해되지만, 피지는 지질이 주성분이므로 단백질 분해 효소가 피지를 분해한다는 것은 거짓이다. (효소 식품과 달리 이 효소는 소화되지 않는 피부 표면에서 작용하므로 각질 제거는 맞다.)' } },
 
- { id:'carbblock', area:2, name:'탄수화물 차단제', em:'🫘', color:'#7c5cd6', brand:'카브 컷 흰강낭콩 정',
+ { id:'carbblock', tags:['탄수화물', '효소', '지질'], area:2, name:'탄수화물 차단제', em:'🫘', color:'#7c5cd6', brand:'카브 컷 흰강낭콩 정',
    blocks:[
     {id:'A', text:'흰강낭콩 추출물이 녹말 분해 효소(아밀레이스)의 작용을 억제해요.'},
     {id:'B', text:'밥, 빵, 음료 속 모든 탄수화물의 흡수를 원천 차단!', f:true},
@@ -224,7 +226,7 @@ const ADS = [
    model:{ B:'흰강낭콩 추출물은 아밀레이스를 억제해 녹말(다당류)의 분해를 일부 늦출 뿐이다. 음료 속 포도당 같은 단당류는 분해 없이 바로 흡수되므로 모든 탄수화물의 흡수를 차단한다는 것은 거짓이다.',
            C:'지방은 아밀레이스가 아니라 라이페이스에 의해 분해·흡수된다. 따라서 아밀레이스 억제는 치킨, 피자 속 지방의 흡수와 무관하므로 마음껏 먹어도 된다는 것은 거짓이다.' } },
 
- { id:'nofat', area:2, name:'무지방 간식', em:'🍬', color:'#e86aa6', brand:'제로팻 말랑 젤리',
+ { id:'nofat', tags:['탄수화물', '지질', '물질대사'], area:2, name:'무지방 간식', em:'🍬', color:'#e86aa6', brand:'제로팻 말랑 젤리',
    blocks:[
     {id:'A', text:'지방 0 g! 영양 성분표로 확인하세요.'},
     {id:'B', text:'지방이 없으니 아무리 먹어도 살찌지 않아요.', f:true}],
@@ -237,7 +239,7 @@ const ADS = [
     {ic:'ai', src:'AI 챗봇에게 물어본 대화', t:'ai', ai:'지방은 1 g당 9 kcal로 탄수화물보다 열량이 높아요. 무지방 제품은 지방 섭취를 줄여 주므로 체중 관리에 도움이 될 수 있어요.'}],
    model:{ B:'지방이 없어도 탄수화물(당류)이 많다. 쓰고 남은 포도당은 아세틸 CoA를 거쳐 지방산으로 합성되어 중성 지방으로 저장되므로, 무지방 간식도 많이 먹어 섭취 에너지가 소비 에너지보다 많아지면 살이 찐다.' } },
 
- { id:'o2water', area:3, name:'산소수', em:'💧', color:'#2f8fd1', brand:'O₂ 플러스 산소수',
+ { id:'o2water', tags:['세포호흡', '기체교환', '헤모글로빈'], area:3, name:'산소수', em:'💧', color:'#2f8fd1', brand:'O₂ 플러스 산소수',
    blocks:[
     {id:'A', text:'우리 세포는 산소를 이용해 세포호흡으로 ATP를 만들어요.'},
     {id:'B', text:'일반 물보다 녹아 있는 산소가 10배!'},
@@ -252,7 +254,7 @@ const ADS = [
     {ic:'ai', src:'AI 챗봇에게 물어본 대화', t:'ai', ai:'산소는 세포호흡에 꼭 필요하므로 산소수를 마시면 체내 산소 공급에 도움이 될 수 있어요. 운동 후 피로 회복에 좋다는 의견도 있어요.'}],
    model:{ C:'산소는 폐포에서 혈액으로 들어가 헤모글로빈과 결합해 운반되는데, 헤모글로빈 포화도는 평소에도 거의 100%라 더 실을 여지가 거의 없다. 게다가 산소수 한 병의 산소(약 30 mL)는 쉬는 동안 몇 초 만에 쓰는 양에 불과하다. 따라서 마셔서 세포의 산소 공급이 늘고 피로가 회복된다는 것은 거짓이다.' } },
 
- { id:'sansevieria', area:3, name:'산세베리아', em:'🪴', color:'#2f9e6b', brand:'꿀잠 산세베리아 화분',
+ { id:'sansevieria', tags:['광합성', 'CAM식물', '세포호흡'], area:3, name:'산세베리아', em:'🪴', color:'#2f9e6b', brand:'꿀잠 산세베리아 화분',
    blocks:[
     {id:'A', text:'밤에도 이산화 탄소를 흡수하는 특별한 식물!'},
     {id:'B', text:'밤새 산소를 내뿜어 침실 공기를 상쾌하게 해 줘요.', f:true},
@@ -266,7 +268,7 @@ const ADS = [
     {ic:'ai', src:'AI 챗봇에게 물어본 대화', t:'ai', ai:'산세베리아는 CAM 식물이라 밤에 기공을 열고 광합성을 하기 때문에 밤에 산소를 방출해요. 그래서 침실에 두기 좋은 식물로 알려져 있어요.'}],
    model:{ B:'산세베리아는 CAM 식물이라 밤에 기공을 열어 CO₂를 흡수·저장하는 것은 맞다. 그러나 산소는 명반응에서 빛에너지로 물이 분해될 때 발생하므로 빛이 없는 밤에는 산소가 나오지 않는다. 오히려 밤에도 세포호흡으로 산소를 소비하므로 밤새 산소를 내뿜는다는 것은 거짓이다.' } },
 
- { id:'growled', area:3, name:'식물 성장 LED', em:'💡', color:'#8e44ad', brand:'그로우 맥스 식물등',
+ { id:'growled', tags:['광합성', '광포화', '광저해'], area:3, name:'식물 성장 LED', em:'💡', color:'#8e44ad', brand:'그로우 맥스 식물등',
    blocks:[
     {id:'A', text:'광합성에 잘 쓰이는 빨간빛과 파란빛 위주의 LED예요.'},
     {id:'B', text:'빛이 강할수록 광합성이 계속 늘어나요. 최대 밝기로 쓰세요!', f:true},
@@ -294,6 +296,7 @@ const app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const adById = id => ADS.find(a => a.id === id);
 const falseIds = ad => ad.blocks.filter(b => b.f).map(b => b.id);
+const tagsHtml = ad => `<div class="tags">${ad.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`;
 const NUM = '①②③④⑤⑥⑦⑧⑨';
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
 function shuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
@@ -374,7 +377,7 @@ function renderList(){
         <button class="adbtn" onclick="startAd('${a.id}')">
           ${S.done[a.id]?'<span class="done">완료</span>':''}
           <span class="em">${a.em}</span><span class="nm">${a.name}</span>
-          <span class="small muted">틀린 곳 ${falseIds(a).length}개</span>
+          <span class="small muted">틀린 곳 ${falseIds(a).length}개</span>${tagsHtml(a)}
         </button>`).join('')}</div>`).join('')}
     <button class="btn light" style="margin-top:22px" onclick="logout()">학생 바꾸기</button>
     ${S.outbox.length?`<p class="small muted" style="text-align:center">전송 대기 중인 기록 ${S.outbox.length}개 · <a href="#" onclick="flush(true);return false">다시 보내기</a></p>`:''}
@@ -410,7 +413,7 @@ function adHtml(ad, mode){
       const tag = mode==='pick' ? 'button' : 'div';
       return `<${tag} class="${cls}" ${mode==='pick'?`onclick="togglePick('${b.id}')"`:''}><span class="id">${b.id}</span>${esc(b.text)}${extra}</${tag}>`;
     }).join('')}</div>
-    <div class="foot">※ 실제 광고 문구를 바탕으로 만든 활동용 광고예요.</div>
+    <div class="foot">${tagsHtml(ad)}<div style="margin-top:6px">※ 실제 광고 문구를 바탕으로 만든 활동용 광고예요.</div></div>
   </div>`;
 }
 
@@ -595,6 +598,7 @@ function renderDone(){
     <span class="stamp ok" style="font-size:38px;margin-top:30px">팩트체크 완료</span>
     ${mascot(120)}
     <h2 style="margin-top:8px">${ad.em} ${esc(ad.name)}</h2>
+    <div style="display:flex;justify-content:center">${tagsHtml(ad)}</div>
     <p class="muted">틀린 곳 찾기 ${S.cur.hits} · 기록이 제출됐어요.</p>
     <div class="bubble" style="text-align:left">광고를 볼 때마다 <b>“그 성분이 정말 그곳까지 갈 수 있을까?”</b>, <b>“그 효소는 무엇을 분해할까?”</b>를 떠올려 보세요. 출처가 좋아도, AI가 그렇다고 해도, 개념을 이어 보면 답이 보여요.</div>
   </div>${bottom(`<button class="btn" onclick="S.cur=null;save();render()">다른 광고 도전하기</button>`)}`;
