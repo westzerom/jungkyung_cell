@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#145b3b">
+<title>SoliTCA</title>
+<style>
+:root{--felt:#176b45;--felt2:#105638;--gold:#f3d98a;--ink:#17251d;--cream:#fffdf4;--red:#c8323d;--black:#20252a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0c432d;color:#fff;overscroll-behavior:none}
+body{min-height:100svh;background:radial-gradient(ellipse at 50% 10%,#238456 0,#145b3b 58%,#0d442e 100%);touch-action:pan-y}
+button{font:inherit;cursor:pointer;border:0}
+#app{max-width:520px;margin:auto;min-height:100svh;padding:16px 12px 24px;display:flex;flex-direction:column}
+.screen{display:none;flex:1}.screen.active{display:flex}
+#titleScreen{align-items:center;justify-content:center;text-align:center;gap:18px}
+.logo{width:150px;height:150px;filter:drop-shadow(0 10px 8px #052b1c88)}
+h1{font-size:clamp(42px,12vw,64px);line-height:1;margin:0;color:#fff4cf;letter-spacing:-2px;text-shadow:0 4px 0 #804b29}
+.subtitle{color:#d4f2dc;font-weight:700;letter-spacing:2px}
+.panel{background:#0b432f99;border:1px solid #ffffff30;border-radius:20px;padding:16px;width:100%;max-width:420px;box-shadow:0 12px 28px #062c1d55}
+.panel p{margin:6px 0;color:#e7f5e8;line-height:1.55;font-size:14px}
+.primary{background:linear-gradient(#ffe9a6,#e8bd5d);color:#3b2a11;font-weight:900;padding:14px 30px;border-radius:14px;box-shadow:0 5px 0 #9b6b28;font-size:18px}
+.secondary{background:#ffffff18;border:1px solid #ffffff55;color:white;padding:10px 16px;border-radius:12px;font-weight:700}
+#gameScreen{gap:10px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand{font-weight:1000;font-size:22px;color:#fff0bd;letter-spacing:-1px}
+.stats{font-size:12px;color:#d7f2dc;text-align:right;line-height:1.5}
+.toolbar{display:flex;gap:7px;justify-content:space-between}
+.toolbar button{flex:1;font-size:12px;padding:8px 4px;border-radius:10px;background:#ffffff1b;color:white;border:1px solid #ffffff3a}
+.piles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:start}
+.pile{min-width:0;position:relative}
+.pilehead{height:92px;display:flex;gap:5px}
+.slot{width:100%;height:88px;border:1.5px dashed #ffffff70;border-radius:8px;background:#ffffff0b;display:flex;align-items:center;justify-content:center;color:#ffffff70;font-size:11px;text-align:center;padding:2px}
+.stockslot{width:calc(50% - 3px);height:88px;position:relative}
+.tableau{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1;align-items:start;min-height:260px}
+.column{min-height:220px;border-radius:8px;background:#ffffff09;position:relative}
+.card{height:88px;width:100%;border-radius:8px;background:var(--cream);color:var(--black);border:1px solid #e1d9c7;box-shadow:0 2px 4px #062d1d66;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+.card.red{color:var(--red)}.card.black{color:var(--black)}
+.card.back{background:repeating-linear-gradient(135deg,#174d86 0 5px,#e9e0c6 5px 7px,#174d86 7px 12px);border:3px solid #f5e9c9;color:transparent}
+.card.back:after{content:"";position:absolute;inset:5px;border:1px solid #fff9;border-radius:4px}
+.card .rank{position:absolute;left:5px;top:3px;font-weight:1000;font-size:11px;line-height:1.05;text-align:center}
+.card .rank small{display:block;font-size:12px}
+.card .suit{font-size:25px;line-height:1}
+.card .name{font-size:9px;font-weight:900;text-align:center;line-height:1.1;padding:0 2px;margin-top:3px}
+.card .carbon{position:absolute;right:4px;bottom:3px;font-size:8px;opacity:.75;font-weight:800}
+.card.selected{outline:3px solid #ffe08b;transform:translateY(-2px);z-index:50}
+.card.dragging{opacity:.35}
+.card.foundation{height:88px}
+.column .card{position:absolute;left:0}
+.column .card.face{cursor:grab}
+.emptyhint{font-size:9px;color:#ffffff66;text-align:center;padding:6px 1px}
+#stock{cursor:pointer}
+#stock:active{transform:scale(.97)}
+.sectionlabel{font-size:10px;font-weight:900;color:#d4efda;text-align:center;margin-bottom:4px}
+.pilearea{display:flex;gap:6px;min-width:0}
+.pilearea .pile{flex:1}
+#message{min-height:35px;text-align:center;color:#fff1bf;font-size:12px;font-weight:700;padding:4px 2px}
+.legend{font-size:10px;color:#d2edda;text-align:center;line-height:1.5}
+#resultScreen{align-items:center;justify-content:center;text-align:center;gap:15px}
+.score{font-size:52px;font-weight:1000;color:#ffe8a2}
+#resultScreen h2{font-size:30px;margin:0;color:#fff1c7}
+#resultScreen p{color:#e3f5e6;line-height:1.5}
+.dragghost{position:fixed;z-index:9999;pointer-events:none;width:64px;opacity:.95;filter:drop-shadow(0 8px 8px #001a10)}
+@media(min-width:420px){.card{height:98px}.pilehead{height:102px}.stockslot,.slot{height:98px}.card.foundation{height:98px}.column .card{height:98px}}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="titleScreen" class="screen active">
+<svg class="logo" viewBox="0 0 160 160" aria-label="귀여운 미토콘드리아 캐릭터">
+<defs><linearGradient id="mito" x2="1" y2="1"><stop stop-color="#ffdf82"/><stop offset="1" stop-color="#e68a45"/></linearGradient></defs>
+<path d="M24 81C14 48 42 22 78 29c29-18 68 1 65 35 20 27-3 66-38 62-29 19-70 2-67-24C25 98 20 91 24 81Z" fill="url(#mito)" stroke="#793e29" stroke-width="5"/>
+<path d="M36 72c13-20 19 18 33-2s18 17 32-2 20 16 28-1M38 96c12-17 19 17 32-1s19 15 32-2 19 13 27-3" fill="none" stroke="#a84f36" stroke-width="6" stroke-linecap="round"/>
+<circle cx="63" cy="62" r="5" fill="#38251e"/><circle cx="101" cy="61" r="5" fill="#38251e"/>
+<path d="M73 78q10 10 20 0" fill="none" stroke="#793e29" stroke-width="4" stroke-linecap="round"/>
+<path d="M44 38l-9-12m79 8 11-12" stroke="#fff1bf" stroke-width="5" stroke-linecap="round"/>
+<path d="M23 111q-9 9-1 17m116-7q13 3 13 14" fill="none" stroke="#ffdf82" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<h1>SoliTCA</h1><div class="subtitle">카드로 완성하는 TCA 회로</div>
+<div class="panel">
+<p><b>게임 목표</b><br>카드를 옮겨 TCA 회로의 순서를 완성해 보세요.</p>
+<p>피루브산 → 아세틸조효소 A → 시트르산 → C5 → C4 → 옥살아세트산</p>
+<p>빨강·검정 번갈아 놓기, 같은 색끼리는 겹칠 수 없어요.</p>
+</div>
+<button class="primary" id="startBtn">게임 시작</button>
+<div class="legend">세로 화면에 최적화 · 터치 또는 드래그로 조작</div>
+</section>
+
+<section id="gameScreen" class="screen">
+<div class="topbar"><div class="brand">SoliTCA</div><div class="stats">점수 <b id="score">0</b>　이동 <b id="moves">0</b><br>완성 <b id="done">0</b> / 4 묶음</div></div>
+<div class="toolbar"><button id="undoBtn">↶ 되돌리기</button><button id="hintBtn">힌트</button><button id="restartBtn">처음부터</button></div>
+<div>
+<div class="sectionlabel">카드 더미와 TCA 회로 완성 칸</div>
+<div class="piles">
+<div class="pile"><div class="pilehead"><div class="stockslot"><div class="slot" id="stock">뒤집기</div></div><div class="stockslot"><div class="slot" id="waste">버린 카드</div></div></div></div>
+<div class="pile"><div class="pilehead"><div class="slot" id="foundation0">TCA<br>1</div></div></div>
+<div class="pile"><div class="pilehead"><div class="slot" id="foundation1">TCA<br>2</div></div></div>
+<div class="pile"><div class="pilehead"><div class="slot" id="foundation2">TCA<br>3</div></div></div>
+<div class="pile"><div class="pilehead"><div class="slot" id="foundation3">TCA<br>4</div></div></div>
+<div class="pile"><div class="pilehead"><div class="slot" style="border-color:#f3d98a;color:#f3d98a">회로<br>완성</div></div></div>
+</div>
+</div>
+<div class="tableau" id="tableau"></div>
+<div id="message">카드를 옮겨 TCA 회로를 완성하세요.</div>
+<div class="legend">기본 카드열: 높은 단계에서 낮은 단계로, 빨강·검정 교차<br>빈 열에는 피루브산이 맨 아래인 묶음만 놓을 수 있어요.</div>
+</section>
+
+<section id="resultScreen" class="screen">
+<svg width="120" height="120" viewBox="0 0 120 120" aria-label="완성된 회로 캐릭터">
+<circle cx="60" cy="60" r="52" fill="#f4d47e" stroke="#8c552e" stroke-width="5"/>
+<path d="M25 61q12-24 24 0t24 0 24 0M28 78q12-20 24 0t24 0 18-2" fill="none" stroke="#a44c35" stroke-width="5" stroke-linecap="round"/>
+<circle cx="45" cy="43" r="4" fill="#38251e"/><circle cx="76" cy="43" r="4" fill="#38251e"/><path d="M50 55q10 10 20 0" fill="none" stroke="#793e29" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<h2 id="resultTitle">회로 완성!</h2>
+<div class="score" id="finalScore">0점</div>
+<p id="resultText">TCA 회로 순서를 확인했어요.</p>
+<button class="primary" id="againBtn">다시하기</button>
+<button class="secondary" id="titleBtn">타이틀로</button>
+</section>
+</div>
+<script>
+const stages=[
+ {name:"피루브산",short:"피루브산",n:1,carbon:"3C"},
+ {name:"아세틸조효소 A",short:"아세틸-CoA",n:2,carbon:"2C"},
+ {name:"시트르산",short:"시트르산",n:3,carbon:"6C"},
+ {name:"C5",short:"C5",n:4,carbon:"5C"},
+ {name:"C4",short:"C4",n:5,carbon:"4C"},
+ {name:"옥살아세트산",short:"옥살아세트산",n:6,carbon:"4C"}
+];
+const suits=[{s:"♥",color:"red"},{s:"♦",color:"red"},{s:"♣",color:"black"},{s:"♠",color:"black"}];
+let deck=[],columns=[],stock=[],waste=[],foundations=[[],[],[],[]],score=0,moves=0,history=[],selected=null,drag=null;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newDeck(){let d=[];for(let st=0;st<6;st++)for(let su=0;su<4;su++)d.push({id:st+"-"+su,stage:st,suit:suits[su].s,color:suits[su].color,face:false});return shuffle(d)}
+function snapshot(){history.push(JSON.stringify({columns,stock,waste,foundations,score,moves}));if(history.length>40)history.shift()}
+function restore(){if(!history.length){say("되돌릴 동작이 없어요.");return}let s=JSON.parse(history.pop());({columns,stock,waste,foundations,score,moves}=s);selected=null;render();say("한 단계 되돌렸어요.")}
+function start(){deck=newDeck();columns=Array.from({length:6},()=>[]);let k=0;for(let c=0;c<6;c++)for(let j=0;j<=c;j++){let x=deck[k++];x.face=j===c;columns[c].push(x)}stock=deck.slice(k);waste=[];foundations=[[],[],[],[]];score=0;moves=0;history=[];selected=null;show("gameScreen");render();say("뒤집기 더미를 누르거나 카드를 드래그해 보세요.")}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active")}
+function say(t){$("message").textContent=t}
+function cardHTML(c,where,idx){let st=stages[c.stage],suitColor=c.color;return `<div class="card ${c.face?"face "+suitColor:"back"}" data-where="${where}" data-index="${idx}" data-id="${c.id}">${c.face?`<div class="rank">${c.stage+1}<small>${c.suit}</small></div><div class="suit">${c.suit}</div><div class="name">${st.short}</div><div class="carbon">${st.carbon}</div>`:""}</div>`}
+function render(){
+ $("score").textContent=score;$("moves").textContent=moves;$("done").textContent=foundations.filter(f=>f.length===6).length;
+ $("tableau").innerHTML=columns.map((col,ci)=>`<div class="column" data-col="${ci}">${col.length?col.map((c,i)=>`<div style="position:absolute;left:0;right:0;top:${i*(c.face?28:17)}px;z-index:${i+1}">${cardHTML(c,"col:"+ci,i)}</div>`).join(""):`<div class="emptyhint">빈 열</div>`}</div>`).join("");
+ let stockEl=$("stock");stockEl.innerHTML=stock.length?`<div class="card back" style="height:100%;width:100%"></div>`:"↻";
+ $("waste").innerHTML=waste.length?cardHTML(waste[waste.length-1],"waste",waste.length-1):"버린 카드";
+ for(let i=0;i<4;i++){let el=$("foundation"+i),f=foundations[i];el.innerHTML=f.length?cardHTML(f[f.length-1],"foundation:"+i,f.length-1):`TCA<br>${i+1}`}
+ attach();
+}
+function attach(){
+ document.querySelectorAll(".card.face").forEach(el=>{
+  el.addEventListener("pointerdown",pointerDown);
+  el.addEventListener("click",e=>{if(drag&&drag.moved)return; if(selected){let dest=e.currentTarget.closest(".column");if(dest){tryMove(selected,parseInt(dest.dataset.col));selected=null;render()}}else{let w=el.dataset.where;if(w.startsWith("col:")){let ci=+w.split(":")[1],idx=+el.dataset.index;selected={where:"col",col:ci,index:idx};el.classList.add("selected")}else if(w==="waste"){selected={where:"waste",index:+el.dataset.index};el.classList.add("selected")}}});
+ });
+ document.querySelectorAll(".column").forEach(el=>{el.addEventListener("pointerup",e=>{if(drag&&drag.moved){let ci=+el.dataset.col;tryMove(drag.source,ci);finishDrag()} });});
+ document.querySelectorAll(".slot").forEach(el=>{el.addEventListener("pointerup",e=>{if(drag&&drag.moved&&el.id.startsWith("foundation")){tryFoundation(drag.source,+el.id.replace("foundation",""));finishDrag()}})});
+}
+function pointerDown(e){let el=e.currentTarget,w=el.dataset.where,source=w.startsWith("col:")?{where:"col",col:+w.split(":")[1],index:+el.dataset.index}:w==="waste"?{where:"waste",index:+el.dataset.index}:null;if(!source)return;drag={source,startX:e.clientX,startY:e.clientY,moved:false,el};el.setPointerCapture?.(e.pointerId)}
+document.addEventListener("pointermove",e=>{if(!drag)return;if(Math.abs(e.clientX-drag.startX)+Math.abs(e.clientY-drag.startY)>8){drag.moved=true;drag.el.classList.add("dragging")}});
+document.addEventListener("pointerup",e=>{if(!drag)return;if(drag.moved){let target=document.elementFromPoint(e.clientX,e.clientY);let col=target?.closest(".column");let found=target?.closest(".slot");if(col)tryMove(drag.source,+col.dataset.col);else if(found&&found.id.startsWith("foundation"))tryFoundation(drag.source,+found.id.replace("foundation",""));}finishDrag()});
+function finishDrag(){if(drag?.el)drag.el.classList.remove("dragging");drag=null;selected=null;render()}
+function getRun(src){if(src.where==="waste")return [waste[waste.length-1]];return columns[src.col].slice(src.index)}
+function removeRun(src){if(src.where==="waste")waste.pop();else{let col=columns[src.col];col.splice(src.index);if(col.length&&!col[col.length-1].face)col[col.length-1].face=true}}
+function validRun(run){if(!run.length||run.some(c=>!c.face))return false;for(let i=0;i<run.length-1;i++){let a=run[i],b=run[i+1];if(a.stage!==b.stage+1||a.color===b.color)return false}return true}
+function tryMove(src,dest){if(!src)return;let run=getRun(src),target=columns[dest];if(!validRun(run)){say("카드는 단계가 높은 순서로, 빨강·검정 번갈아 놓아야 해요.");return}
+ if(src.where==="col"&&src.col===dest)return;
+ let bottom=run[run.length-1],top=target[target.length-1];
+ if(!target.length){if(bottom.stage!==0){say("빈 열에는 묶음의 맨 아래가 피루브산인 경우에만 놓을 수 있어요.");return}}
+ else if(!top.face||top.stage!==bottom.stage+1||top.color===bottom.color){say("단계가 하나 높고 색이 반대인 카드 위에 놓아야 해요.");return}
+ snapshot();removeRun(src);target.push(...run);moves++;score+=5;selected=null;render();say("좋아요! 빨강·검정 교차 규칙을 지켰어요.");checkWin()}
+function tryFoundation(src,index){let run=getRun(src);if(run.length!==1){say("완성 칸에는 한 번에 카드 한 장씩 놓을 수 있어요.");return}let c=run[0],f=foundations[index],prev=f[f.length-1];if(c.stage!==(f.length)|| (prev&&c.color===prev.color)){say("TCA 회로 순서대로, 빨강·검정 번갈아 놓아야 해요.");return}
+ snapshot();removeRun(src);f.push(c);moves++;score+=15;selected=null;render();say(`${stages[c.stage].name} 카드 완성! 다음 단계를 찾아보세요.`);checkWin()}
+function checkWin(){if(foundations.every(f=>f.length===6)){showResult(true)}}
+$("stock").addEventListener("click",()=>{snapshot();if(stock.length){let c=stock.pop();c.face=true;waste.push(c);moves++;}else if(waste.length){stock=waste.reverse();waste=[];stock.forEach(c=>c.face=false);moves++;}render();say("카드 더미에서 한 장을 뒤집었어요.")});
+$("undoBtn").onclick=restore;$("restartBtn").onclick=()=>{if(confirm("현재 게임을 처음부터 다시 시작할까요?"))start()};
+$("hintBtn").onclick=()=>{let hints=[];for(let c=0;c<6;c++)for(let i=0;i<columns[c].length;i++){let r=columns[c].slice(i);if(!validRun(r))continue;for(let d=0;d<6;d++)if(d!==c){let t=columns[d].at(-1);if((!t&&r.at(-1).stage===0)||(t&&t.stage===r.at(-1).stage+1&&t.color!==r.at(-1).color)){hints.push("카드 열 사이에 옮길 수 있는 묶음이 있어요.");break}}}for(let i=0;i<6;i++){let c=columns[i].at(-1);if(c?.face&&foundations.some(f=>c.stage===f.length&&(!f.length||f.at(-1).color!==c.color)))hints.push(`${stages[c.stage].name} 카드를 TCA 완성 칸에 놓을 수 있어요.`)}say(hints[0]|| (stock.length?"카드 더미를 뒤집어 새 카드를 확인해 보세요.":"다른 열의 카드 묶음을 살펴보세요."))};
+function showResult(win){show("resultScreen");$("resultTitle").textContent=win?"TCA 회로 완성!":"게임 종료";$("finalScore").textContent=score+"점";$("resultText").textContent=win?`축하해요! ${moves}번의 이동으로 네 묶음을 완성했어요. 순서를 다시 말해 볼까요? 피루브산, 아세틸조효소 A, 시트르산, C5, C4, 옥살아세트산!`:"게임을 마쳤어요. 다시 도전하면서 TCA 회로 순서를 익혀 보세요."}
+$("startBtn").onclick=start;$("againBtn").onclick=start;$("titleBtn").onclick=()=>show("titleScreen");
+</script>
+</body></html>

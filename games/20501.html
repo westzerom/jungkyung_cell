@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Energy Adventure</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, sans-serif; background:#eaf7e8; color:#21402b; text-align:center; }
+  .wrap { max-width:760px; margin:18px auto; padding:14px; }
+  h1 { margin:8px 0; color:#23743c; }
+  .info { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  .pill { background:white; border:2px solid #b6d9b6; border-radius:14px; padding:8px 14px; font-weight:bold; }
+  canvas { width:100%; max-width:700px; background:linear-gradient(#bdeaff 0%,#e5f8ff 62%,#8ed18a 62%,#64b96b 100%); border:3px solid #4c9c5c; border-radius:16px; display:block; margin:auto; touch-action:none; }
+  .mission { background:white; border-radius:12px; padding:10px; margin:12px auto; max-width:700px; min-height:44px; }
+  .controls { display:flex; justify-content:center; gap:18px; margin:12px; }
+  button { border:0; border-radius:14px; padding:12px 22px; font-size:18px; font-weight:bold; background:#32894b; color:white; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  #restart { background:#386b9c; font-size:15px; }
+  .hint { font-size:13px; color:#49664e; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌱 Cell Energy Adventure</h1>
+  <div class="info">
+    <div class="pill" id="score">Score: 0</div>
+    <div class="pill" id="level">Level 1</div>
+    <div class="pill" id="collected">Collected: 0/3</div>
+  </div>
+  <div class="mission" id="mission">Collect ☀️ Sunlight, 💧 Water, and ☁️ CO₂ for photosynthesis!</div>
+  <canvas id="game" width="700" height="360" aria-label="Cell Energy Adventure game"></canvas>
+  <div class="controls">
+    <button id="left">⬅️ Left</button>
+    <button id="right">Right ➡️</button>
+  </div>
+  <button id="restart">Restart Game</button>
+  <p class="hint">Use the ← → arrow keys or the buttons to move your character.</p>
+</div>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const collectedEl = document.getElementById('collected');
+const missionEl = document.getElementById('mission');
+
+const player = { x: 330, y: 300, w: 42, h: 46, speed: 5 };
+const keys = { left:false, right:false };
+let level = 1, score = 0, items = [], got = new Set(), finished = false;
+const recipes = {
+  1: [
+    {name:'Sunlight', emoji:'☀️'},
+    {name:'Water', emoji:'💧'},
+    {name:'CO₂', emoji:'☁️'}
+  ],
+  2: [
+    {name:'Glucose', emoji:'🍬'},
+    {name:'Oxygen', emoji:'🫧'}
+  ]
+};
+
+function updateText() {
+  scoreEl.textContent = 'Score: ' + score;
+  levelEl.textContent = 'Level ' + level;
+  collectedEl.textContent = 'Collected: ' + got.size + '/' + recipes[level].length;
+  missionEl.textContent = level === 1
+    ? 'Collect ☀️ Sunlight, 💧 Water, and ☁️ CO₂ for photosynthesis!'
+    : 'Great! Now collect 🍬 Glucose and 🫧 Oxygen to make ATP in cellular respiration!';
+}
+function spawnItem() {
+  const options = recipes[level].filter(x => !got.has(x.name));
+  if (!options.length || finished) return;
+  const item = options[Math.floor(Math.random() * options.length)];
+  items.push({ x: 25 + Math.random()*630, y: -35, speed: 1.7 + Math.random()*1.1, ...item });
+}
+function draw() {
+  ctx.clearRect(0,0,700,360);
+  // clouds and sun
+  ctx.font = '30px Arial'; ctx.fillText('☀️', 38, 48);
+  ctx.font = '24px Arial'; ctx.fillText('☁️', 570, 55);
+  // ground
+  ctx.fillStyle = '#4b9b50'; ctx.fillRect(0,330,700,30);
+  for (let x=15; x<700; x+=55) { ctx.fillStyle='#347b3b'; ctx.fillRect(x,330,22,5); }
+  // player
+  ctx.font = '39px Arial'; ctx.fillText('🧑‍🔬', player.x, player.y+38);
+  // falling items
+  items.forEach(it => {
+    ctx.font='30px Arial'; ctx.fillText(it.emoji, it.x, it.y);
+  });
+  if (finished) {
+    ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(90,105,520,125);
+    ctx.fillStyle='#216b39'; ctx.textAlign='center';
+    ctx.font='bold 30px Arial'; ctx.fillText('🎉 GAME CLEAR!',350,153);
+    ctx.font='18px Arial'; ctx.fillText('You made ATP and learned cell energy!',350,188);
+    ctx.textAlign='left';
+  }
+}
+function loop() {
+  if (!finished) {
+    if (keys.left) player.x -= player.speed;
+    if (keys.right) player.x += player.speed;
+    player.x = Math.max(0, Math.min(658, player.x));
+    items.forEach(it => it.y += it.speed);
+    items = items.filter(it => {
+      const hit = it.x < player.x+player.w && it.x+28 > player.x &&
+                  it.y > player.y-5 && it.y < player.y+player.h;
+      if (hit) {
+        if (!got.has(it.name)) { got.add(it.name); score += 10; updateText(); }
+        if (got.size === recipes[level].length) {
+          if (level === 1) {
+            level = 2; got = new Set(); items = [];
+            missionEl.textContent = 'Photosynthesis complete! Glucose and oxygen were made. Next: cellular respiration!';
+            updateText();
+          } else {
+            finished = true; updateText();
+          }
+        }
+        return false;
+      }
+      return it.y < 370;
+    });
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+function restart() {
+  level=1; score=0; items=[]; got=new Set(); finished=false;
+  player.x=330; updateText();
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='ArrowLeft') { keys.left=true; e.preventDefault(); }
+  if (e.key==='ArrowRight') { keys.right=true; e.preventDefault(); }
+});
+document.addEventListener('keyup', e => {
+  if (e.key==='ArrowLeft') keys.left=false;
+  if (e.key==='ArrowRight') keys.right=false;
+});
+function holdButton(id, dir) {
+  const b=document.getElementById(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir]=true; });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev,()=>keys[dir]=false));
+}
+holdButton('left','left'); holdButton('right','right');
+document.getElementById('restart').addEventListener('click',restart);
+setInterval(spawnItem, 1050);
+updateText(); loop();
+</script>
+</body>
+</html>

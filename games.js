@@ -21,4 +21,7 @@ const GAMES = [
   { file: "life-merge.html", title: "생명 머지 프로토타입", desc: "생물을 합치고 번식시켜 생태계를 완성하는 머지 게임.", by: "teacher", author: "선생님", tags: ["생태계"], emoji: "🌱" },
   { file: "quark-to-universe.html", title: "쿼크에서 우주까지", desc: "같은 단계끼리 합쳐 쿼크부터 우주까지 점점 더 큰 세계를 만들어요.", by: "teacher", author: "선생님", tags: ["자연의 구성"], emoji: "🌌" },
   { file: "fencing.html", title: "펜싱 — 플뢰레 에페 사브르", desc: "세 가지 무기를 실제 규칙(우선권, 유효면) 그대로 겨루는 CPU 대전 펜싱.", by: "teacher", author: "선생님", tags: ["스포츠"], emoji: "🤺" },
+  { file: "20118.html", title: "오버쿡드 - 세포질 주방의 해당과정", desc: "세포질 주방에서 재료를 모아 포도당을 분해하는 해당과정 요리 게임.", by: "student", author: "20118", tags: ["세포호흡"], emoji: "🍳" },
+  { file: "20501.html", title: "Cell Energy Adventure", desc: "햇빛, 물, 이산화 탄소를 모아 광합성을 일으키는 모험 게임.", by: "student", author: "20501", tags: ["광합성"], emoji: "🌱" },
+  { file: "20505.html", title: "SoliTCA", desc: "카드를 옮겨 TCA 회로의 순서를 완성하는 카드 게임.", by: "student", author: "20505", tags: ["세포호흡"], emoji: "🃏" },
 ];

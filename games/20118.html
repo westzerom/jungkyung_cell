@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오버쿡드 - 세포질 주방의 해당과정</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jua@5/400.css" media="print" onload="this.media='all'">
+<style>
+:root{
+  --ink:#3d3763; --sub:#645e8a; --line:#cfc9ea; --card:#ffffff;
+  --cell1:#e3f5f1; --cell2:#cde8ee; --coral:#e8604c; --coral-d:#b9402f;
+  --butter:#ffd873; --lilac:#b7a3ee; --mint:#6fcbab; --mint-d:#1f7a5c;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);
+  background:linear-gradient(170deg,var(--cell1),var(--cell2));word-break:keep-all;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+svg{display:block}
+[hidden]{display:none!important}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+
+.screen{position:fixed;inset:0;display:flex;overflow-y:auto;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.inner{margin:auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.big{font-size:20px;color:#fff;background:var(--coral);border-radius:20px;padding:14px 34px;min-height:56px;
+  box-shadow:0 5px 0 var(--coral-d);transition:transform .08s,box-shadow .08s}
+.big:hover{filter:brightness(1.05)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--coral-d)}
+.plain{font-size:16px;padding:12px 18px;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+
+/* 타이틀 */
+h1{font-size:clamp(56px,18vw,88px);line-height:1;font-weight:400;color:var(--coral);letter-spacing:-.02em;
+  -webkit-text-stroke:10px #fff;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #b9b0e2)}
+h1 span{display:inline-block}
+h1 span:nth-child(odd){transform:rotate(-5deg)} h1 span:nth-child(even){transform:rotate(4deg) translateY(4px)}
+.lead{font-size:18px;line-height:1.5}
+.heroWrap{position:relative;width:250px;height:212px}
+.heroWrap .chef{position:absolute;left:55px;bottom:0;width:140px}
+.heroWrap .ic{position:absolute;width:54px;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px)}}
+
+/* 게임 방법 */
+h2{font-size:26px;font-weight:400;line-height:1.25}
+.card{width:100%;background:var(--card);border-radius:22px;padding:14px 16px;text-align:left}
+.card h3{font-size:18px;font-weight:400;margin-bottom:8px}
+.eq{display:flex;align-items:flex-end;justify-content:center;gap:6px;flex-wrap:wrap}
+.eq .u{display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1.3}
+.eq .u .ic{width:44px}
+.eq .op{font-size:22px;padding-bottom:26px;color:var(--sub)}
+.card p{font-size:15px;line-height:1.5;margin-top:6px}
+.terms{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px;line-height:1.45;align-items:baseline}
+.terms dt{color:#6a4fc0}.terms dd{margin:0}
+
+/* 플레이 */
+#play{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));touch-action:none}
+#stats{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:0 4px}
+.scoreBox{min-width:0}
+.scoreBox .row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--sub)}
+.scoreBox b{font-size:21px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{height:9px;border-radius:9px;background:#c3d6e2;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--coral);border-radius:9px;transform-origin:left;transform:scaleX(0);transition:transform .25s}
+#time{font-size:24px;min-width:54px;text-align:center;font-variant-numeric:tabular-nums;background:#fff;border-radius:14px;padding:4px 8px}
+#time.low{background:var(--coral);color:#fff}
+#lives{display:flex;gap:2px}
+#lives svg{width:23px;height:23px;transition:transform .2s}
+#lives .off{opacity:.45;transform:scale(.8)} #lives .off path{fill:#b9b4cc;stroke:#8f89a8}
+.tools{display:flex}
+.tools button{width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
+.tools button:hover{background:#ffffff90}.tools svg{width:24px;height:24px}
+#recipe{background:#fff;border-radius:20px;padding:9px 12px}
+#stepName{font-size:16px;display:flex;align-items:center;gap:8px}
+#stepName em{font-style:normal;font-size:14px;color:#fff;background:#6a4fc0;border-radius:9px;padding:3px 9px;white-space:nowrap}
+#recipe.s2 #stepName em{background:var(--mint-d)}
+#chance{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:14px;color:var(--sub);white-space:nowrap}
+#chance i{width:13px;height:13px;border-radius:50%;background:var(--coral);border:2px solid var(--coral-d)}
+#chance i.used{background:#fff;border-color:var(--line)}
+#chance.tight{color:var(--coral-d)}
+#recipe.fail{animation:shake .3s 2}
+#slots{display:flex;gap:8px;margin-top:7px}
+.slot{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:14px;padding:3px 6px;font-size:15px;line-height:1.2;min-width:0}
+.slot .ic{width:36px;flex:none}
+.slot b{display:block;font-weight:400;font-size:17px;font-variant-numeric:tabular-nums}
+.slot.full{border:2px solid var(--mint);background:#e6f7f0;color:var(--mint-d)}
+.slot.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.1)}}
+#made{font-size:14px;color:var(--sub);margin-top:6px;display:flex;flex-wrap:wrap;gap:0 10px;justify-content:center}
+#made b{font-weight:400;color:var(--ink)}
+#field{position:relative;overflow:hidden;border-radius:24px;background:#ffffff73;touch-action:none;min-height:0}
+#field.hurt{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.mol{position:absolute;left:0;top:0;width:68px;margin-left:-34px;will-change:transform;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.mol .ic{width:56px}
+.mol span{font-size:14px;line-height:1;background:#fff;border-radius:9px;padding:4px 7px;white-space:nowrap;margin-top:-3px}
+#hero{position:absolute;left:0;bottom:4px;width:112px;margin-left:-56px;will-change:transform;pointer-events:none}
+.chef .sad,.chef .smoke{display:none}
+.chef.bad .ok{display:none}.chef.bad .sad,.chef.bad .smoke{display:block}
+#hero.good svg{animation:hop .25s}
+@keyframes hop{50%{transform:translateY(-7px)}}
+.float{position:absolute;font-size:22px;color:var(--mint-d);transform:translateX(-50%);animation:rise .8s forwards;pointer-events:none;-webkit-text-stroke:5px #fff;paint-order:stroke fill;white-space:nowrap}
+.float.minus{color:#c0392b}
+@keyframes rise{to{transform:translate(-50%,-46px);opacity:0}}
+#tip{white-space:pre-line;position:absolute;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);background:var(--ink);color:#fff;border-radius:14px;padding:9px 14px;font-size:16px;line-height:1.35;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:3}
+#tip.on{opacity:1}
+
+/* 겹침 창 */
+.over{position:fixed;inset:0;background:#3d376399;display:flex;padding:14px;overflow-y:auto;z-index:10}
+.panel{margin:auto;width:100%;max-width:400px;background:#fff;border-radius:26px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.react{width:100%;display:flex;flex-direction:column;gap:8px}
+.rx{display:grid;grid-template-columns:140px 1fr;align-items:center;gap:8px;background:#eef7f6;border-radius:16px;padding:6px 10px;min-height:70px}
+.rx .pics{display:flex;justify-content:center;flex-wrap:wrap}
+.rx .txt{font-size:17px;line-height:1.35;text-align:left}
+.rx small{font-size:14px;color:var(--sub);display:block}
+.morph{position:relative;width:54px;height:54px}
+.four .morph{width:34px;height:34px}
+.morph .ic{position:absolute;inset:0;width:100%;transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1)}
+.morph .b{opacity:0;transform:scale(.3)}
+.go .morph .a{opacity:0;transform:scale(.3)}.go .morph .b{opacity:1;transform:none}
+.split{position:relative;width:130px;height:60px}
+.split .ic{position:absolute;top:2px;left:37px;width:56px;transition:opacity .3s,transform .6s cubic-bezier(.3,1.5,.5,1)}
+.split .b{opacity:0}
+.go .split .a{opacity:0;transform:scale(1.3)}.go .split .b{opacity:1}
+.go .split .b1{transform:translateX(-33px)}.go .split .b2{transform:translateX(33px)}
+.go .ready{animation:pop .4s 2}
+.key{font-size:17px;line-height:1.5}
+mark{background:var(--butter);color:inherit;border-radius:6px;padding:1px 6px}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.two .card{padding:12px 10px;text-align:center}.two h3{font-size:16px}
+/* 결과 */
+#result{padding-bottom:0}
+.final{font-size:58px;line-height:1;font-variant-numeric:tabular-nums;color:var(--coral-d)}
+.goods{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px;font-size:14px}
+.goods .ic{width:46px;margin:auto}.goods b{display:block;font-size:20px;font-weight:400}
+.route{display:grid;grid-template-columns:1fr 26px 1fr;align-items:stretch;gap:4px;text-align:center;font-size:14px;line-height:1.4}
+.route div{border-radius:14px;padding:9px 6px}
+.route .r1{background:#fff0c4}.route .r2{background:#ffe0da}
+.route b{display:block;font-size:16px;font-weight:400}
+.route svg{width:26px;align-self:center}
+.btns{position:sticky;bottom:0;z-index:2;width:100%;padding:8px;border-radius:24px;background:#d7edef;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
+
+/* 가로 화면(PC) */
+@media (min-aspect-ratio:11/10) and (min-width:640px){
+  #play{grid-template:minmax(0,1fr)/minmax(170px,240px) minmax(0,620px) minmax(170px,240px);gap:18px;justify-content:center;padding:18px}
+  #stats{grid-column:1;grid-row:1;align-self:start;grid-template-columns:1fr;gap:14px;justify-items:start;background:#fff;border-radius:22px;padding:16px}
+  .scoreBox{width:100%}.scoreBox b{font-size:30px}.scoreBox .row{font-size:15px}
+  #time{font-size:30px;background:#eef7f6}#lives svg{width:30px;height:30px}
+  #field{grid-column:2;grid-row:1}
+  #recipe{grid-column:3;grid-row:1;align-self:start;padding:16px}
+  #stepName{flex-direction:column;align-items:flex-start;font-size:19px}
+  #slots{flex-direction:column}#chance{margin-left:0;font-size:15px}.slot{flex:none;justify-content:flex-start;padding:6px 12px}.slot .ic{width:46px}
+  #made{flex-direction:column;font-size:15px;line-height:1.6;margin-top:12px}
+  .mol{width:80px;margin-left:-40px}.mol .ic{width:66px}.mol span{font-size:15px}
+  #hero{width:124px;margin-left:-62px}
+}
+@media (max-height:520px){
+  #title .inner{display:grid;grid-template-columns:200px 1fr;max-width:640px;gap:8px 20px}
+  #title .heroWrap{grid-row:1/5;width:250px;transform:scale(.9);margin-left:-25px}
+  #title h1{font-size:60px;justify-self:center}#title .big{justify-self:center}
+  #play{padding:8px!important;gap:8px!important}
+  #made{margin-top:4px!important;line-height:1.35!important}
+  #hero{width:84px!important;margin-left:-42px!important}.mol .ic{width:48px}
+  #stats{gap:8px!important;padding:10px!important}#recipe{padding:10px!important}.slot .ic{width:32px!important}
+}
+@media (max-height:520px) and (min-width:640px){#play{grid-template-columns:150px minmax(0,1fr) 150px!important}.scoreBox .row{flex-direction:column}}
+@media (prefers-reduced-motion:reduce){.heroWrap .ic,#field.hurt,#hero.good svg{animation:none}}
+</style>
+</head>
+<body>
+
+<!-- SVG 그림 모음 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="face"><circle cx="-8" cy="0" r="3" fill="#3d3763"/><circle cx="8" cy="0" r="3" fill="#3d3763"/><path d="M-4 5q4 5 8 0" fill="none" stroke="#3d3763" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="-13" cy="6" rx="3.4" ry="2.2" fill="#ff8f7a" opacity=".6"/><ellipse cx="13" cy="6" rx="3.4" ry="2.2" fill="#ff8f7a" opacity=".6"/></g>
+  <g id="grump"><path d="M-12-6l7 3M12-6l-7 3" stroke="#3d3763" stroke-width="2.4" stroke-linecap="round"/><circle cx="-7" cy="1" r="2.6" fill="#3d3763"/><circle cx="7" cy="1" r="2.6" fill="#3d3763"/><path d="M-4 9q4-4 8 0" fill="none" stroke="#3d3763" stroke-width="2.4" stroke-linecap="round"/></g>
+
+  <symbol id="glu" viewBox="0 0 80 80"><path d="M40 11 66 25.500V54.500L40 69 14 54.500V25.500Z" fill="#ffd873" stroke="#d99a1c" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="#fff" stroke="#d99a1c" stroke-width="3"><circle cx="40" cy="11" r="7"/><circle cx="66" cy="25.500" r="7"/><circle cx="66" cy="54.500" r="7"/><circle cx="40" cy="69" r="7"/><circle cx="14" cy="54.500" r="7"/><circle cx="14" cy="25.500" r="7"/></g><use href="#face" x="40" y="38"/></symbol>
+
+  <symbol id="pyr" viewBox="0 0 80 80"><path d="M14 52 40 30 66 52" fill="none" stroke="#3f9b78" stroke-width="27" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 52 40 30 66 52" fill="none" stroke="#a5e3c9" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+    <g fill="#fff" stroke="#3f9b78" stroke-width="3"><circle cx="14" cy="54" r="7"/><circle cx="40" cy="20" r="7"/><circle cx="66" cy="54" r="7"/></g><use href="#face" x="40" y="37"/></symbol>
+
+  <symbol id="atp" viewBox="0 0 80 80"><path d="M30 44 50 25 63 39 61 58" fill="none" stroke="#c24a3a" stroke-width="5"/><circle cx="27" cy="46" r="21" fill="#ffab9b" stroke="#c24a3a" stroke-width="3.500"/><use href="#face" x="26" y="44"/>
+    <g stroke="#c24a3a" stroke-width="3"><circle cx="50" cy="23" r="9.500" fill="#fff0ec"/><circle cx="66" cy="38" r="9.500" fill="#fff0ec"/><circle cx="61" cy="58" r="10.500" fill="#ffd873"/></g>
+    <path d="M62 51l-6 8h5l-2 7 7-9h-5z" fill="#c24a3a"/><path d="M75 52l4-2M74 64l4 3M62 73v4" stroke="#e0a020" stroke-width="3" stroke-linecap="round"/></symbol>
+
+  <symbol id="adp" viewBox="0 0 80 80"><path d="M30 44 50 25 63 39" fill="none" stroke="#9a6f8a" stroke-width="5"/><circle cx="27" cy="46" r="21" fill="#f2d3df" stroke="#9a6f8a" stroke-width="3.500"/>
+    <path d="M14 44q4 4 8 0M30 44q4 4 8 0" fill="none" stroke="#3d3763" stroke-width="2.400" stroke-linecap="round"/><circle cx="26" cy="53" r="2.500" fill="#3d3763"/>
+    <g stroke="#9a6f8a" stroke-width="3"><circle cx="50" cy="23" r="9.500" fill="#fff"/><circle cx="66" cy="38" r="9.500" fill="#fff"/><circle cx="61" cy="59" r="9" fill="none" stroke-dasharray="4 4"/></g></symbol>
+
+  <g id="cart"><path d="M12 38H68L61 66Q60 70 56 70H24Q20 70 19 66Z" fill="#cdbef7" stroke="#6f57bd" stroke-width="3.500" stroke-linejoin="round"/><path d="M8 38H72" stroke="#6f57bd" stroke-width="6" stroke-linecap="round"/><use href="#face" x="40" y="53"/></g>
+  <symbol id="nad" viewBox="0 0 80 80"><g fill="none" stroke="#6f57bd" stroke-width="2.500" stroke-dasharray="4 4"><circle cx="29" cy="23" r="10"/><circle cx="51" cy="23" r="10"/></g><use href="#cart"/></symbol>
+  <symbol id="nadh" viewBox="0 0 80 80"><g fill="#8fd6f7" stroke="#2c7ea8" stroke-width="3"><circle cx="29" cy="25" r="11"/><circle cx="51" cy="25" r="11"/></g><path d="M25 25h8M47 25h8" stroke="#1d5a7a" stroke-width="3" stroke-linecap="round"/><path d="M40 8V3M14 14l-4-4M66 14l4-4" stroke="#e0a020" stroke-width="3" stroke-linecap="round"/><use href="#cart"/></symbol>
+
+  <symbol id="o2" viewBox="0 0 80 80"><g fill="#a9d4fa" stroke="#3f7fb8" stroke-width="3.500"><circle cx="54" cy="40" r="21"/><circle cx="27" cy="40" r="21"/></g><use href="#grump" x="27" y="38"/><use href="#grump" x="55" y="38"/></symbol>
+  <symbol id="co2" viewBox="0 0 80 80"><g stroke="#69708a" stroke-width="3.500"><circle cx="16" cy="42" r="13" fill="#dfe3ee"/><circle cx="64" cy="42" r="13" fill="#dfe3ee"/><circle cx="40" cy="40" r="20" fill="#b3bace"/></g><use href="#grump" x="40" y="37"/></symbol>
+
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C3 14 2 9 4 6c2-3.500 6-3 8 .5C14 3 18 2.500 20 6c2 3 1 8-8 15z" fill="#ff8f7a" stroke="#c24a3a" stroke-width="1.800" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<svg id="bg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <circle cx="90" cy="720" r="190" fill="#d9cdf6" opacity=".7"/><circle cx="90" cy="720" r="140" fill="#c8b8f0" opacity=".6"/><circle cx="125" cy="690" r="46" fill="#b39ee6" opacity=".6"/>
+  <g transform="translate(655 170) rotate(-24)" opacity=".75"><rect x="-120" y="-58" width="240" height="116" rx="58" fill="#ffd2c8"/><path d="M-85 0q10-44 22 0t22 0 22 0 22 0 22 0 22 0 22 0" fill="none" stroke="#f3a596" stroke-width="9" stroke-linecap="round"/></g>
+  <g transform="translate(330 610) rotate(18)" opacity=".5"><rect x="-70" y="-34" width="140" height="68" rx="34" fill="#ffd2c8"/><path d="M-44 0q8-28 16 0t16 0 16 0 16 0 16 0" fill="none" stroke="#f3a596" stroke-width="6" stroke-linecap="round"/></g>
+  <g fill="none" stroke="#a6dccb" stroke-width="16" stroke-linecap="round" opacity=".6"><path d="M-20 200q90-60 170 0t150-20"/><path d="M-20 240q90-60 170 0t130-10"/><path d="M620 700q60-40 110 0t110-20"/></g>
+  <g fill="#fff" opacity=".7"><circle cx="420" cy="90" r="16"/><circle cx="470" cy="140" r="9"/><circle cx="240" cy="400" r="12"/><circle cx="560" cy="460" r="20"/><circle cx="610" cy="500" r="9"/><circle cx="730" cy="400" r="13"/></g>
+</svg>
+
+<!-- 타이틀 -->
+<main class="screen" id="title"><div class="inner">
+  <h1 aria-label="오버쿡드"><span>오</span><span>버</span><span>쿡</span><span>드</span></h1>
+  <div class="heroWrap" id="titleHero"></div>
+  <p class="lead">산소 호흡의 첫 단계, <mark>해당과정</mark>!<br>세포질 주방에서 포도당을 분해해 보세요.</p>
+  <button class="big" id="toHow">시작하기</button>
+  <p id="best" style="font-size:15px"></p>
+</div></main>
+
+<!-- 게임 방법 -->
+<section class="screen" id="how" hidden><div class="inner">
+  <h2>오늘의 요리법</h2>
+  <div class="two"><div class="card"><h3>1단계. 에너지 투자</h3><div class="eq" id="eq1"></div><p>이 재료를 받으면 ATP가 쓰이고 ADP로 바뀌어요.</p></div>
+  <div class="card"><h3>2단계. 에너지 회수</h3><div class="eq" id="eq2"></div><p>피루브산, NADH, 더 많은 ATP가 완성돼요.</p></div></div>
+  <dl class="card terms"><dt>NAD⁺</dt><dd>전자를 받아 NADH가 되는 물질</dd><dt>NADH</dt><dd>포도당에서 나온 전자를 운반하는 물질</dd><dt>ADP</dt><dd>인산과 결합해 ATP가 되는 물질</dd></dl>
+  <p style="font-size:16px;line-height:1.5">손가락, 마우스, ← → 키로 움직여요.<br>단계마다 <b style="font-weight:400;color:var(--coral-d)">정해진 기회</b> 안에 재료를 다 모으세요!<br>필요 없는 물질은 감점, <b style="font-weight:400;color:var(--coral-d)">산소와 이산화 탄소는 생명력 감소!</b></p>
+  <button class="big" id="start">요리 시작</button>
+</div></section>
+
+<!-- 플레이 -->
+<section id="play" hidden>
+  <div id="stats">
+    <div class="scoreBox"><div class="row"><b id="score">0</b><span>목표 1800점</span></div><div class="bar"><i id="goalBar"></i></div></div>
+    <div id="time" role="timer" aria-label="남은 시간">60</div>
+    <div id="lives" aria-label="생명력"></div>
+    <div class="tools">
+      <button id="mute" aria-label="소리 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="#3d3763" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#3d3763"/><path class="on" d="M17 9q2.500 3 0 6M19.500 6.500q5 5.500 0 11"/><path class="off" d="M17 9.500l5 5M22 9.500l-5 5" hidden style="display:none"/></svg></button>
+      <button id="pause" aria-label="일시정지"><svg viewBox="0 0 24 24" fill="#3d3763"><rect x="6" y="5" width="4.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="4.500" height="14" rx="1.500"/></svg></button>
+    </div>
+  </div>
+  <div id="recipe"><div id="stepName"></div><div id="slots"></div><div id="made"></div></div>
+  <div id="field"><div id="tip" role="status"></div><div id="hero" class="chef"></div></div>
+</section>
+
+<!-- 반응 장면 -->
+<div class="over" id="scene" hidden><div class="panel"><h2 id="scTitle"></h2><div class="react" id="scBody"></div><p class="key" id="scKey"></p><button class="big" id="scNext">계속하기</button></div></div>
+<!-- 일시정지 -->
+<div class="over" id="paused" hidden><div class="panel"><h2>잠깐 쉬는 중</h2><button class="big" id="resume">이어서 하기</button><button class="plain" id="quit">처음 화면으로</button></div></div>
+
+<!-- 결과 -->
+<section class="screen" id="result" hidden><div class="inner">
+  <h2 id="rTitle"></h2>
+  <div><div class="final" id="rScore"></div><p id="rBest" style="font-size:15px;margin-top:6px"></p></div>
+  <div class="card"><h3 id="rMade"></h3><div class="goods" id="rGoods"></div><p id="rAtp"></p></div>
+  <div class="card"><h3>산소 호흡은 이렇게 이어져요</h3>
+    <div class="route"><div class="r1"><b>세포질</b>해당과정<br>포도당 → 피루브산</div>
+    <svg viewBox="0 0 26 26" fill="none" stroke="#3d3763" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h19M15 6l7 7-7 7"/></svg>
+    <div class="r2"><b>미토콘드리아</b>산소를 이용해<br>더 많은 ATP 생성</div></div>
+    <p>산소가 있으면 피루브산은 미토콘드리아로 들어가 더 분해돼요.</p></div>
+  <p id="rMiss" style="font-size:16px;line-height:1.5"></p>
+  <div class="btns"><button class="big" id="again">다시하기</button><button class="plain" id="home">처음 화면으로</button></div>
+</div></section>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const ic = (t, c='') => `<svg class="ic ${c}" viewBox="0 0 80 80" aria-hidden="true"><use href="#${t}"/></svg>`;
+const NAME = {glu:'포도당',atp:'ATP',adp:'ADP',nad:'NAD⁺',nadh:'NADH',pyr:'피루브산',o2:'산소',co2:'이산화 탄소'};
+const GOAL = 1800, TIME = 60, LIVES = 3;
+const STEP = {
+  1:{name:'에너지 투자', need:{glu:1,atp:2}},
+  2:{name:'에너지 회수', need:{nad:2,adp:4}}   // ADP 2개는 1단계에서 ATP가 쓰이며 생긴 것
+};
+// 단계마다 받을 수 있는 횟수 = 필요한 개수 + 여유. 포도당 1, 2, 3번째로 갈수록 여유가 줄어듦
+const SPARE = [2,1,0];
+const CHEF = `<svg class="chefSvg" viewBox="0 0 120 150" aria-hidden="true">
+  <g class="smoke" fill="#8f89a8" opacity=".7"><circle cx="14" cy="60" r="7"/><circle cx="7" cy="46" r="5"/><circle cx="106" cy="58" r="7"/><circle cx="114" cy="44" r="5"/></g>
+  <path d="M26 98Q8 78 14 34M94 98Q112 78 106 34" fill="none" stroke="#d99a1c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M46 138v7M74 138v7" stroke="#d99a1c" stroke-width="9" stroke-linecap="round"/>
+  <path d="M60 70 95 89V122L60 141 25 122V89Z" fill="#ffd873" stroke="#d99a1c" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M38 121h44l-5 11-17 8-17-8z" fill="#fff" stroke="#b9b0e2" stroke-width="2.500" stroke-linejoin="round"/>
+  <path d="M42 80V66q-12-4-8-14 5-9 14-5 12-11 24 0 10-4 14 5 4 10-8 14v14q-18 6-36 0z" fill="#fff" stroke="#9d93cf" stroke-width="3" stroke-linejoin="round"/>
+  <g class="ok"><use href="#face" transform="translate(60 102) scale(1.250)"/></g>
+  <g class="sad"><path d="M45 98l8 6-8 5M75 98l-8 6 8 5" fill="none" stroke="#3d3763" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M54 115q6-6 12 0" fill="none" stroke="#3d3763" stroke-width="3" stroke-linecap="round"/></g>
+  <path d="M10 10H110L99 40Q97 44 92 44H28Q23 44 21 40Z" fill="#ffb9ac" stroke="#c24a3a" stroke-width="3.500" stroke-linejoin="round"/>
+  <path d="M18 22H102M22 33H98M38 11l5 32M60 11v32M82 11l-5 32" stroke="#e58a7b" stroke-width="2.500"/>
+  <path d="M6 10H114" stroke="#c24a3a" stroke-width="8" stroke-linecap="round"/></svg>`;
+
+$('hero').innerHTML = CHEF;
+$('titleHero').innerHTML = `<div class="chef">${CHEF}</div>` +
+  [['glu',4,60,0],['atp',196,52,.5],['nad',18,0,1],['pyr',180,0,1.4]].map(([t,x,y,d]) =>
+    ic(t).replace('<svg',`<svg style="left:${x}px;top:${y}px;animation-delay:-${d}s"`)).join('');
+const unit = (t,n,s='') => `<div class="u">${ic(t)}<span>${NAME[t]} ${n}</span>${s}</div>`, op = s => `<span class="op">${s}</span>`;
+$('eq1').innerHTML = unit('glu',1)+op('+')+unit('atp',2);
+$('eq2').innerHTML = unit('nad',2)+op('+')+unit('adp',4);
+
+/* 소리 */
+let AC, muted = false;
+function beep(notes, type='sine', vol=.12){
+  if(muted) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.08;
+      o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);
+      o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.17)});
+  }catch(e){}
+}
+let best = 0; try{best = +localStorage.getItem('overcooked-best')||0}catch(e){}
+
+/* 상태 */
+let G = null, mode = 'title', last = 0;
+const keys = {};
+const field = $('field'), hero = $('hero');
+let FW = 0, FH = 0, HW = 0, HH = 0;
+function measure(){
+  const oldW = FW; FW = field.clientWidth; FH = field.clientHeight; HW = hero.offsetWidth; HH = hero.offsetHeight;
+  if(G && oldW && FW!==oldW){const k = FW/oldW; G.x*=k; G.tx*=k; G.items.forEach(m=>m.x*=k)}
+}
+addEventListener('resize', ()=>{ if(!$('play').hidden){measure(); if(G) draw()} });
+
+function show(id){
+  ['title','how','play','result'].forEach(s=>$(s).hidden = s!==id);
+  $('scene').hidden = $('paused').hidden = true;
+  if(id==='title') $('best').textContent = best ? `최고 점수 ${best}점` : '';
+  if(id!=='play') $(id).scrollTop = 0;
+}
+
+function newGame(){
+  field.querySelectorAll('.mol,.float').forEach(e=>e.remove());
+  show('play'); G = null; measure();
+  G = {score:0,time:TIME,lives:LIVES,step:1,got:{},rounds:0,items:[],spawn:.3,junk:0,lastX:-999,x:FW/2,tx:FW/2,miss:{},hurt:0,tipT:0,seen:{}};
+  hero.classList.remove('bad','good'); $('tip').classList.remove('on');
+  setStep(1); hud(); draw();
+  tip('포도당 1개와 ATP 2개를 받으세요!', 2.5);
+  mode = 'play'; beep([392,523,659]);
+}
+function setStep(s){
+  G.step = s; G.got = s===1 ? {glu:0,atp:0} : {nad:0,adp:2};
+  G.gain = 0; G.max = G.left = remain()+SPARE[Math.min(G.rounds,SPARE.length-1)];
+  $('recipe').className = 's'+s;
+  $('stepName').innerHTML = `<em>${s}단계</em><span>${STEP[s].name}</span><div id="chance"></div>`;
+  slots(); chance();
+}
+function remain(){ const n = STEP[G.step].need; return Object.keys(n).reduce((a,t)=>a+n[t]-G.got[t],0); }
+function chance(){
+  const c = $('chance'); c.className = G.left===remain()?'tight':''; c.setAttribute('aria-label',`남은 기회 ${G.left}번`);
+  c.innerHTML = '기회 '+Array.from({length:G.max},(_,i)=>`<i class="${i<G.left?'':'used'}"></i>`).join('');
+}
+// 남은 기회로 재료를 다 모을 수 없으면 이 단계를 처음부터 (이 단계에서 얻은 점수도 사라짐)
+function failStep(why){
+  G.score = Math.max(0,G.score-G.gain); G.items.forEach(m=>m.el.remove()); G.items = [];
+  setStep(G.step); G.spawn = .9; G.junk = 0;
+  tip(`${why}\n기회가 모자라 ${G.step}단계를 다시 시작해요!`,3.4);
+  const p = $('recipe'); void p.offsetWidth; p.classList.add('fail'); beep([330,247,165],'triangle');
+}
+function slots(pop){
+  const n = STEP[G.step].need;
+  $('slots').innerHTML = Object.keys(n).map(t=>`<div class="slot ${G.got[t]>=n[t]?'full':''} ${pop===t?'pop':''}" data-t="${t}">${ic(t)}<span>${NAME[t]}<b>${G.got[t]} / ${n[t]}</b></span></div>`).join('');
+}
+function hud(){
+  $('score').textContent = G.score;
+  $('goalBar').style.transform = `scaleX(${Math.min(1,G.score/GOAL)})`;
+  const t = Math.ceil(G.time); $('time').textContent = t; $('time').classList.toggle('low', t<=10);
+  if(G.drawnLives!==G.lives){G.drawnLives = G.lives;
+    $('lives').innerHTML = [0,1,2].map(i=>`<svg class="${i<G.lives?'':'off'}" viewBox="0 0 24 24"><path d="M12 21C3 14 2 9 4 6c2-3.500 6-3 8 .5C14 3 18 2.500 20 6c2 3 1 8-8 15z" fill="#ff8f7a" stroke="#c24a3a" stroke-width="1.800" stroke-linejoin="round"/></svg>`).join('');
+    $('lives').setAttribute('aria-label',`생명력 ${G.lives}`);
+  }
+  const r = G.rounds;
+  $('made').innerHTML = `<span>만든 물질</span><span>피루브산 <b>${r*2}</b></span><span>NADH <b>${r*2}</b></span><span>ATP 순이익 <b>${r*2}</b></span>`;
+}
+function tip(s, sec=2){ $('tip').textContent = s; $('tip').classList.add('on'); G.tipT = sec; }
+function floatText(s, minus){
+  const e = document.createElement('div'); e.className = 'float'+(minus?' minus':''); e.textContent = s;
+  e.style.left = Math.min(FW-45,Math.max(45,G.x))+'px'; e.style.top = (FH-HH-34)+'px';
+  field.append(e); setTimeout(()=>e.remove(),800);
+}
+
+/* 분자 떨어뜨리기 */
+const pick = a => a[Math.random()*a.length|0];
+function spawn(){
+  const need = STEP[G.step].need, want = Object.keys(need).filter(t=>G.got[t]<need[t]);
+  let t;
+  if(G.junk>=2 || Math.random()<.58){
+    // 화면에 가장 적게 있는 필요한 물질을 우선
+    const cnt = k => G.items.filter(m=>m.t===k).length;
+    const min = Math.min(...want.map(cnt)); t = pick(want.filter(k=>cnt(k)===min)); G.junk = 0;
+  }else{
+    const other = ['glu','atp','nad','adp'].filter(k=>!want.includes(k));
+    if(G.rounds>0) other.push('pyr','nadh');
+    t = Math.random()<.5 ? pick(['o2','co2']) : pick(other); G.junk++;
+  }
+  const pad = 42; let x, n = 0;
+  do{ x = pad+Math.random()*(FW-pad*2) }while(Math.abs(x-G.lastX)<85 && ++n<12);
+  // 피할 수 없을 만큼 멀지 않게
+  if(G.lastX>0){ const far = Math.max(230, FW*.6); x = Math.max(G.lastX-far, Math.min(G.lastX+far, x)); }
+  G.lastX = x;
+  const el = document.createElement('div'); el.className = 'mol'; el.dataset.t = t;
+  el.innerHTML = ic(t)+`<span>${NAME[t]}</span>`; field.insertBefore(el, hero);
+  G.items.push({t,x,y:-85,el,r:Math.random()*6});
+}
+function reason(t){
+  if(t==='o2') return '산소는 해당과정에 직접 쓰이지 않아요. 나중에 미토콘드리아에서 쓰여요!';
+  if(t==='co2') return '이산화 탄소는 해당과정에 쓰이지 않아요!';
+  if(t==='pyr'||t==='nadh') return `${NAME[t]}${t==='pyr'?'은':'는'} 재료가 아니라 해당과정에서 만들어지는 물질이에요.`;
+  if(t in STEP[G.step].need) return `${NAME[t]}${t==='glu'?'은':'는'} 이미 충분해요.`;
+  if(G.step===1) return `${NAME[t]}는 2단계 에너지 회수에서 필요해요.`;
+  return t==='glu' ? '지금은 먼저 넣은 포도당을 분해하는 중이에요.' : 'ATP는 2단계에서 만들어지는 물질이에요.';
+}
+function caught(m){
+  const need = STEP[G.step].need, t = m.t;
+  G.left--;
+  if(G.got[t] < need[t]){
+    G.got[t]++; G.score += 50; G.gain += 50; chance(); floatText('+50'); slots(t); beep([660,880]);
+    hero.classList.remove('good'); void hero.offsetWidth; hero.classList.add('good');
+    if(Object.keys(need).every(k=>G.got[k]>=need[k])) return react();
+    hud(); if(G.score>=GOAL) end('goal');
+    return;
+  }
+  G.miss[t] = (G.miss[t]||0)+1; tip(reason(t),2.6);
+  hero.classList.add('bad'); G.hurt = .7;
+  if(t==='o2'||t==='co2'){
+    G.lives--; floatText('생명력 -1',true); beep([196,131],'square',.06);
+    field.classList.remove('hurt'); void field.offsetWidth; field.classList.add('hurt');
+  }else{
+    G.score = Math.max(0,G.score-30); floatText('-30',true); beep([247,196],'triangle');
+  }
+  chance();
+  if(G.lives>0 && G.left<remain()) failStep(reason(t));
+  hud(); if(G.lives<=0) end('life');
+}
+
+/* 반응 장면: 여기서는 시간이 멈춤 */
+let scTimers = [];
+const morph = (a,b,n) => Array(n).fill(`<div class="morph">${ic(a,'a')}${ic(b,'b')}</div>`).join('');
+function react(){
+  mode = 'scene';
+  const s = G.step, first = !G.seen[s]; G.seen[s] = true;
+  if(s===1) G.score += 50; else {G.score += 200; G.rounds++;}
+  hud();
+  G.items.forEach(m=>m.el.remove()); G.items = []; $('tip').classList.remove('on');
+  const body = $('scBody'); body.classList.remove('go');
+  if(s===1){
+    $('scTitle').textContent = '1단계 완료! 에너지 투자';
+    body.innerHTML = `<div class="rx"><div class="pics">${ic('glu','ready').replace('<svg','<svg width="56"')}</div><div class="txt">포도당 1<small>분해되기 쉬운 상태가 돼요</small></div></div>
+      <div class="rx"><div class="pics">${morph('atp','adp',2)}</div><div class="txt">ATP 2 → ADP 2<small>ATP의 에너지를 먼저 써요</small></div></div>`;
+    $('scKey').innerHTML = '새로 생긴 <mark>ADP 2개</mark>는 2단계 재료로 쓰여요.';
+  }else{
+    $('scTitle').textContent = '2단계 완료! 에너지 회수';
+    body.innerHTML = `<div class="rx"><div class="pics"><div class="split">${ic('glu','a')}${ic('pyr','b b1')}${ic('pyr','b b2')}</div></div><div class="txt">포도당 1 → 피루브산 2<small>탄소 6개가 3개씩 나뉘어요</small></div></div>
+      <div class="rx"><div class="pics">${morph('nad','nadh',2)}</div><div class="txt">NAD⁺ 2 → NADH 2<small>포도당에서 나온 전자를 받아요</small></div></div>
+      <div class="rx four"><div class="pics">${morph('adp','atp',4)}</div><div class="txt">ADP 4 → ATP 4<small>인산과 결합해요</small></div></div>`;
+    $('scKey').innerHTML = 'ATP를 2개 쓰고 4개 얻었으니<br><mark>순이익은 ATP 2개</mark>';
+  }
+  $('scNext').hidden = !first;
+  $('scene').hidden = false; beep(s===1?[523,659]:[523,659,784,1047]);
+  scTimers = [setTimeout(()=>{body.classList.add('go');beep([784,988])},650)];
+  if(first) $('scNext').focus({preventScroll:true});
+  else scTimers.push(setTimeout(sceneDone, s===1?2200:2900));
+}
+function sceneDone(){
+  if(mode!=='scene') return;
+  scTimers.forEach(clearTimeout); $('scene').hidden = true;
+  if(G.score>=GOAL) return end('goal');
+  const s = G.step===1?2:1; setStep(s); G.spawn = .25; G.junk = 0; hud();
+  tip(s===2?'NAD⁺ 2개와 ADP 2개를 더 받으세요!':'새 포도당으로 다시 시작! 더 빨라지고 기회도 줄어요.', 2.2);
+  mode = 'play';
+}
+
+/* 끝 */
+function end(why){
+  mode = 'result'; const s = G.score, r = G.rounds, isBest = s>best;
+  if(isBest){best = s; try{localStorage.setItem('overcooked-best',s)}catch(e){}}
+  G.items.forEach(m=>m.el.remove()); G.items = [];
+  $('rTitle').textContent = why==='goal'?'목표 달성! 완벽한 요리예요':why==='life'?'오버쿡드! 주방이 타 버렸어요':'시간 끝! 요리를 마칠게요';
+  $('rScore').textContent = s+'점';
+  $('rBest').textContent = isBest?'최고 점수를 새로 썼어요!':`최고 점수 ${best}점`;
+  const n = r||1;
+  $('rMade').textContent = r?`포도당 ${r}분자를 분해해 만든 물질`:'포도당 1분자를 분해하면 생기는 물질';
+  $('rGoods').innerHTML = [['pyr','피루브산'],['nadh','NADH'],['atp','ATP 순이익']].map(([t,l])=>`<div>${ic(t)}${l}<b>${n*2}</b></div>`).join('');
+  $('rAtp').textContent = r>1 ? `포도당 1분자마다 피루브산 2, NADH 2, ATP 2(4개 생성 - 2개 사용)가 남아요.` : 'ATP는 4개가 생기지만 먼저 2개를 썼기 때문에 2개가 남아요.';
+  const miss = Object.entries(G.miss).sort((a,b)=>b[1]-a[1])[0];
+  const WHY = {o2:'해당과정이 아니라 미토콘드리아에서 쓰여요.',co2:'해당과정의 재료도, 생성물도 아니에요.',pyr:'해당과정에서 만들어지는 물질이에요.',nadh:'NAD⁺가 전자를 받아 만들어지는 물질이에요.',
+    glu:'한 번의 해당과정에 1분자만 필요해요.',atp:'1단계에서 2개를 쓰고, 2단계에서 만들어져요.',adp:'2단계에서 ATP를 만드는 재료예요.',nad:'2단계에서 전자를 받는 재료예요.'};
+  $('rMiss').innerHTML = miss?`가장 헷갈린 물질: <mark>${NAME[miss[0]]}</mark><br>${WHY[miss[0]]}`:'실수 없이 재료를 골랐어요!';
+  show('result'); beep(why==='life'?[330,262,196]:[523,659,784,1047]);
+}
+
+/* 반복 */
+function draw(){
+  hero.style.transform = `translateX(${G.x}px)`;
+  for(const m of G.items) m.el.style.transform = `translate(${m.x}px,${m.y}px) rotate(${Math.sin(m.r)*6}deg)`;
+}
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt = Math.min(.05,(now-last)/1000); last = now;
+  if(mode!=='play') return;
+  G.time -= dt;
+  const dir = (keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
+  if(dir){ G.tx = G.x + dir*Math.max(430,FW*1.05)*dt; G.x = G.tx; }
+  const half = HW/2; G.tx = Math.max(half,Math.min(FW-half,G.tx));
+  G.x += (G.tx-G.x)*Math.min(1,dt*22); G.x = Math.max(half,Math.min(FW-half,G.x));
+  const lv = Math.min(3,G.rounds), v = (FH+85)/[3.3,2.9,2.5,2.2][lv];
+  G.spawn -= dt; if(G.spawn<=0){ spawn(); G.spawn = [.8,.72,.64,.58][lv]; }
+  const rim = FH-HH+4, hit = [];   // 바구니 높이
+  for(let i=G.items.length-1;i>=0;i--){
+    const m = G.items[i], prev = m.y+58; m.y += v*dt; m.r += dt*2;
+    const bot = m.y+58;
+    if(prev<rim+22 && bot>=rim && Math.abs(m.x-G.x)<HW/2+10){ G.items.splice(i,1); m.el.remove(); hit.push(m); }
+    else if(m.y>FH+10){ G.items.splice(i,1); m.el.remove(); }
+  }
+  if(G.hurt>0 && (G.hurt-=dt)<=0) hero.classList.remove('bad');
+  if(G.tipT>0 && (G.tipT-=dt)<=0) $('tip').classList.remove('on');
+  draw();
+  for(const m of hit){ if(mode!=='play') return; caught(m); }
+  if(mode!=='play') return;
+  const t = Math.ceil(G.time); if(t!==G.shown){ G.shown = t; hud(); if(t<=5&&t>0) beep([880],'sine',.05); }
+  if(G.time<=0) end('time');
+}
+requestAnimationFrame(tick);
+
+/* 조작 */
+function aim(e){ if(mode==='play') G.tx = e.clientX-field.getBoundingClientRect().left; }
+addEventListener('pointermove', aim);
+$('play').addEventListener('pointerdown', e=>{ if(!e.target.closest('button')) aim(e); });
+addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ keys[e.key]=true; e.preventDefault(); }
+  if((e.key==='p'||e.key==='P'||e.key==='Escape')&&!e.repeat){ if(mode==='play') pause(); else if(mode==='pause') resume(); }
+});
+addEventListener('keyup', e=>{ keys[e.key]=false; });
+addEventListener('blur', ()=>{ keys.ArrowLeft = keys.ArrowRight = false; });
+addEventListener('contextmenu', e=>{ if(mode==='play') e.preventDefault(); });
+function pause(){ if(mode!=='play') return; mode='pause'; $('paused').hidden=false; $('resume').focus({preventScroll:true}); }
+function resume(){ if(mode!=='pause') return; $('paused').hidden=true; mode='play'; }
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) pause(); });
+function goHome(){ mode='title'; show('title'); }
+$('toHow').onclick = ()=>{ show('how'); beep([523]); };
+$('start').onclick = $('again').onclick = newGame;
+$('scNext').onclick = sceneDone; $('pause').onclick = pause; $('resume').onclick = resume;
+$('quit').onclick = $('home').onclick = goHome;
+$('mute').onclick = e=>{ muted=!muted; const b=e.currentTarget; b.setAttribute('aria-label',muted?'소리 켜기':'소리 끄기');
+  b.querySelector('.on').style.display=muted?'none':''; b.querySelector('.off').style.display=muted?'':'none'; b.blur(); };
+show('title');
+})();
+</script>
+</body>
+</html>
