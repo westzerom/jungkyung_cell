@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>세포 왕국을 구하자!</title>
+<meta name="claude:search" content="고등학교 생물 학습 게임. 가로 화면에서 햇빛, 물, 이산화탄소를 모아 광합성을 일으키고 포도당과 산소를 미토콘드리아 성에 전달해 ATP 100개를 모으는 90초 플랫폼 아케이드 게임. 파스텔 톤의 귀여운 세포 왕국 모험.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fdeef6;--ink:#4a3a5c;--pink:#ff8fb8;--mint:#8fe3b5;--card:#fffafc;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a2236}}
+:root[data-theme="dark"]{--bg:#2a2236}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);font-family:"Jua","Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+#app{position:relative;width:min(100vw,200vh);aspect-ratio:2/1;container-type:size;background:#cdeeff;overflow:hidden;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--ink);background:linear-gradient(#ffe3f1,#d9f7e6);gap:2.2cqh;padding:3cqh}
+.ov.on{display:flex}
+h1{margin:0;font-size:9cqh;color:#ff6fa5;text-shadow:0 .6cqh 0 #fff}
+p{margin:0;font-size:4.4cqh;line-height:1.35}
+.btn{font:inherit;font-size:6cqh;padding:1.2cqh 6cqw;border:0;border-radius:99px;background:var(--pink);color:#fff;box-shadow:0 1cqh 0 #e0679b;cursor:pointer}
+.btn.g{background:#6fd6a0;box-shadow:0 1cqh 0 #46b27c}
+.btn:active{transform:translateY(.6cqh)}
+.row{display:flex;gap:3cqw;align-items:center}
+.row img{height:16cqh}
+#pad{position:absolute;inset:auto 0 3cqh 0;display:none;justify-content:space-between;padding:0 3cqw;pointer-events:none}
+#pad.on{display:flex}
+#pad div{display:flex;gap:2cqw}
+#pad b{pointer-events:auto;width:17cqh;height:17cqh;border-radius:50%;background:rgba(255,255,255,.7);border:.8cqh solid #ff8fb8;color:#e0679b;font-size:8cqh;display:flex;align-items:center;justify-content:center;touch-action:none}
+#pad b.on{background:#ffd3e5}
+#res{font-size:5cqh;color:#e0679b}
+</style></head><body>
+<div id="app">
+<canvas id="c" width="800" height="400"></canvas>
+<div id="pad"><div><b id="bl">◀</b><b id="br">▶</b></div><b id="bj">점프</b></div>
+<div class="ov on" id="title">
+<h1>세포 왕국을 구하자!</h1>
+<div class="row"><img id="i1"><img id="i2"><img id="i3"><img id="i4"></div>
+<p>세포 왕국의 에너지가 바닥났어요!<br>광합성으로 포도당과 산소를 만들어 미토콘드리아 성에 전달하고, 90초 안에 ATP 100개를 모아 왕국을 구하세요.</p>
+<button class="btn" id="go">시작하기</button>
+</div>
+<div class="ov" id="end">
+<h1 id="ttl"></h1>
+<p id="res"></p>
+<p id="sum"></p>
+<div class="row"><button class="btn" id="again">다시하기</button><button class="btn g" id="home">처음으로</button></div>
+</div>
+</div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=i=>document.getElementById(i);
+const S=v=>{const i=new Image();i.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" font-family="sans-serif" font-weight="bold">'+v+'</svg>');return i};
+const F='<circle cx="24" cy="32" r="3" fill="#4a3a5c"/><circle cx="40" cy="32" r="3" fill="#4a3a5c"/><path d="M27 39q5 5 10 0" stroke="#4a3a5c" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="19" cy="38" r="3" fill="#ff9ab8" opacity=".7"/><circle cx="45" cy="38" r="3" fill="#ff9ab8" opacity=".7"/>';
+const IM={
+pl:S('<ellipse cx="32" cy="58" rx="14" ry="4" fill="#0001"/><circle cx="32" cy="34" r="23" fill="#ffc9dd" stroke="#ff8fb8" stroke-width="3"/><path d="M32 12q-2-10 10-9q2 11-10 9" fill="#7fdcaa" stroke="#46b27c" stroke-width="2"/>'+F),
+sun:S('<g stroke="#ffc83d" stroke-width="4" stroke-linecap="round"><path d="M32 3v9M32 52v9M3 32h9M52 32h9M12 12l6 6M46 46l6 6M52 12l-6 6M18 46l-6 6"/></g><circle cx="32" cy="32" r="16" fill="#ffe46b" stroke="#ffc83d" stroke-width="3"/><circle cx="26" cy="30" r="2.4" fill="#4a3a5c"/><circle cx="38" cy="30" r="2.4" fill="#4a3a5c"/><path d="M27 36q5 5 10 0" stroke="#4a3a5c" stroke-width="2" fill="none"/>'),
+wat:S('<path d="M32 5Q10 30 14 43a18 18 0 0 0 36 0Q54 30 32 5z" fill="#9ad8ff" stroke="#4fb0f0" stroke-width="3"/><circle cx="26" cy="40" r="2.6" fill="#4a3a5c"/><circle cx="38" cy="40" r="2.6" fill="#4a3a5c"/><path d="M28 46q4 4 8 0" stroke="#4a3a5c" stroke-width="2" fill="none"/>'),
+co2:S('<circle cx="32" cy="32" r="25" fill="#d8d3ea" stroke="#9d93c8" stroke-width="3"/><text x="32" y="39" font-size="19" text-anchor="middle" fill="#4a3a5c">CO₂</text>'),
+glu:S('<polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#ffd0a8" stroke="#ff9a5c" stroke-width="3"/><text x="32" y="37" font-size="13" text-anchor="middle" fill="#4a3a5c">포도당</text>'),
+o2:S('<circle cx="32" cy="32" r="25" fill="#c6efff" stroke="#6cc6ee" stroke-width="3"/><text x="32" y="39" font-size="20" text-anchor="middle" fill="#2c6f96">O₂</text>'),
+atp:S('<circle cx="32" cy="32" r="26" fill="#ffe27a" stroke="#f0b52c" stroke-width="3"/><path d="M36 10 20 36h11l-4 18 17-27H33z" fill="#fff" stroke="#f0b52c" stroke-width="2"/>'),
+ob:S('<path d="M32 2l7 14 15-5-4 15 12 6-13 8 4 14-15-3-6 14-6-14-15 3 4-14L3 32l12-6-4-15 15 5z" fill="#b79cff" stroke="#8466e0" stroke-width="2.5"/><path d="M21 28l9 4M43 28l-9 4" stroke="#4a3a5c" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="34" r="3" fill="#4a3a5c"/><circle cx="39" cy="34" r="3" fill="#4a3a5c"/>')};
+['pl','sun','wat','atp'].forEach((k,n)=>$('i'+(n+1)).src=IM[k].src);
+const GY=340,K={l:0,r:0,j:0};let st='title',P,it,ob,fx,t,atp,inv,glu,o2,spT,obT,invT,last=0,best=0,tick=0;
+function start(){P={x:90,y:GY-52,vy:0,d:1};it=[];ob=[];fx=[];inv={s:0,w:0,c:0};glu=o2=atp=0;t=90;spT=0;obT=2;invT=0;st='play';$('title').classList.remove('on');$('end').classList.remove('on');$('pad').classList.add('on')}
+function fin(w){st='end';$('pad').classList.remove('on');const sc=atp*10+(w?Math.ceil(t)*20:0);best=Math.max(best,sc);
+$('ttl').textContent=w?'세포 왕국을 구했어요!':'에너지가 부족했어요';
+$('res').textContent='ATP '+atp+'개 · 점수 '+sc+'점 · 최고 '+best+'점';
+$('sum').innerHTML='광합성(엽록체): 빛에너지 → 포도당의 화학 에너지<br>세포호흡(미토콘드리아): 포도당의 화학 에너지 → ATP';
+$('end').classList.add('on')}
+const ft=(x,y,s,c)=>fx.push({x,y,s,c,a:1.2});
+const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+function upd(dt){
+t-=dt;if(t<=0){t=0;return fin(false)}
+const m=(K.r-K.l);P.x=Math.max(0,Math.min(748,P.x+m*250*dt));if(m)P.d=m;
+const gr=P.y>=GY-52;if(K.j&&gr)P.vy=-600;P.vy+=1700*dt;P.y=Math.min(GY-52,P.y+P.vy*dt);if(P.y>=GY-52)P.vy=0;
+invT=Math.max(0,invT-dt);
+if((spT-=dt)<=0){spT=.75;const k=['s','w','c'][Math.random()*3|0];it.push({k,x:20+Math.random()*740,y:-30,v:90+Math.random()*50})}
+if((obT-=dt)<=0){obT=2+Math.random()*1.8;ob.push({x:810,y:GY-40,w:40,h:40})}
+const pb={x:P.x+8,y:P.y+8,w:36,h:40};
+it=it.filter(o=>{o.y+=o.v*dt;if(hit(pb,{x:o.x,y:o.y,w:34,h:34})){inv[o.k]=Math.min(9,inv[o.k]+1);ft(o.x,o.y,'+1','#4a3a5c');return false}return o.y<GY});
+ob=ob.filter(o=>{o.x-=150*dt;if(invT<=0&&hit(pb,{x:o.x+6,y:o.y+6,w:o.w-12,h:o.h-10})){t=Math.max(0,t-3);invT=1.5;ft(P.x,P.y-10,'-3초','#e0455f')}return o.x>-50});
+while(inv.s&&inv.w&&inv.c){inv.s--;inv.w--;inv.c--;glu++;o2++;ft(P.x,P.y-20,'광합성 성공!','#2f9b62')}
+if(P.x>640&&glu&&o2){const n=Math.min(glu,o2);glu-=n;o2-=n;atp+=10*n;inv.w=Math.min(9,inv.w+n);inv.c=Math.min(9,inv.c+n);ft(P.x-40,P.y-30,'세포호흡! ATP +'+10*n,'#d99200');if(atp>=100)return fin(true)}
+fx.forEach(f=>{f.y-=30*dt;f.a-=dt});fx=fx.filter(f=>f.a>0)}
+function bg(){
+let q=g.createLinearGradient(0,0,0,GY);q.addColorStop(0,'#bfe9ff');q.addColorStop(1,'#ffe8f3');g.fillStyle=q;g.fillRect(0,0,800,GY);
+g.fillStyle='#fff';[[120,70],[420,50],[600,90]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,16,0,7);g.arc(x+20,y-6,20,0,7);g.arc(x+42,y,15,0,7);g.fill()});
+g.fillStyle='#c8f2d8';g.fillRect(0,GY-6,620,66);g.fillStyle='#e6d6ff';g.fillRect(620,GY-6,180,66);
+[[30,'#9ee8bd'],[150,'#8fe3b5']].forEach(([x,c])=>{g.fillStyle=c;g.strokeStyle='#46b27c';g.lineWidth=3;g.beginPath();g.roundRect(x,GY-95,100,90,[50,50,8,8]);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.roundRect(x+38,GY-45,24,40,[12,12,0,0]);g.fill()});
+g.fillStyle='#2f9b62';g.font='16px sans-serif';g.textAlign='center';g.fillText('엽록체 마을',140,GY-110);
+g.fillStyle='#d9c2ff';g.strokeStyle='#8466e0';g.lineWidth=3;
+[[655,GY-150,30,150],[755,GY-150,30,150]].forEach(([x,y,w,h])=>{g.beginPath();g.rect(x,y,w,h);g.fill();g.stroke();g.beginPath();g.moveTo(x-6,y);g.lineTo(x+w/2,y-34);g.lineTo(x+w+6,y);g.closePath();g.fillStyle='#ff9ec4';g.fill();g.stroke();g.fillStyle='#d9c2ff'});
+g.beginPath();g.rect(680,GY-105,75,105);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.roundRect(702,GY-60,30,60,[15,15,0,0]);g.fill();g.stroke();
+g.fillStyle='#6a4cc0';g.fillText('미토콘드리아 성',718,GY-188)}
+function draw(){
+tick+=1;bg();
+if(st==='title'||st==='end'&&0)return;
+it.forEach(o=>g.drawImage(IM[{s:'sun',w:'wat',c:'co2'}[o.k]],o.x,o.y,34,34));
+ob.forEach(o=>g.drawImage(IM.ob,o.x,o.y,o.w,o.h));
+if(!(invT>0&&(tick>>2)%2)){g.save();g.translate(P.x+26,P.y+26);g.scale(P.d,1);g.drawImage(IM.pl,-26,-26,52,52);g.restore()}
+g.font='bold 20px sans-serif';fx.forEach(f=>{g.globalAlpha=Math.max(0,f.a);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=5;g.strokeText(f.s,f.x+20,f.y);g.fillStyle=f.c;g.fillText(f.s,f.x+20,f.y)});g.globalAlpha=1;
+g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.roundRect(8,6,784,60,14);g.fill();
+g.fillStyle='#4a3a5c';g.textAlign='left';g.font='bold 18px sans-serif';g.fillText('시간 '+Math.ceil(t)+'초',20,28);
+g.fillStyle='#ffe0ee';g.beginPath();g.roundRect(120,14,330,20,10);g.fill();g.fillStyle='#ffc83d';g.beginPath();g.roundRect(120,14,Math.max(0,330*Math.min(atp,100)/100),20,10);g.fill();
+g.fillStyle='#4a3a5c';g.fillText('ATP '+atp+' / 100',462,30);
+[['sun',inv.s],['wat',inv.w],['co2',inv.c],['glu',glu],['o2',o2]].forEach(([k,n],i)=>{const x=20+i*86;g.drawImage(IM[k],x,38,24,24);g.font='bold 16px sans-serif';g.fillStyle='#4a3a5c';g.fillText('×'+n,x+27,56)});
+g.font='13px sans-serif';g.fillStyle='#7a6a8c';g.textAlign='right';g.fillText('햇빛·물·CO₂ → 광합성 → 포도당·O₂를 성으로!',784,56)}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min((ts-last)/1000||0,.05);last=ts;if(st==='play')upd(dt);draw()}
+requestAnimationFrame(loop);
+const hold=(id,k)=>{const e=$(id),on=v=>ev=>{ev.preventDefault();K[k]=v;e.classList.toggle('on',!!v)};e.addEventListener('pointerdown',on(1));['pointerup','pointercancel','pointerleave'].forEach(n=>e.addEventListener(n,on(0)))};
+hold('bl','l');hold('br','r');hold('bj','j');
+const km={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'j',w:'j',' ':'j'};
+addEventListener('keydown',e=>{if(km[e.key]){K[km[e.key]]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{if(km[e.key])K[km[e.key]]=0});
+$('go').onclick=$('again').onclick=start;
+$('home').onclick=()=>{st='title';$('end').classList.remove('on');$('title').classList.add('on')};
+addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>

@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>팩트체크: 광고 속 거짓말을 찾아라</title>
+<meta name="claude:search" content="세포와 물질대사 수업용 팩트체크 활동. 화장품·건강식품 광고를 읽고 교과서, 유튜브, 인스타그램, 카카오톡, AI 대화 등 근거 카드의 문장마다 출처·글쓴이와 내용·논리를 판단해 채택하고, 광고의 틀린 문장을 찾아 과학 개념으로 이유를 서술한 뒤 모범답안과 비교해 고쳐 쓴다. 휴대폰 세로 화면의 깔끔한 뉴스풍 디자인에 돋보기 마스코트.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1b1f;--paper:#fbfaf6;--line:#1b1b1f;--muted:#6b6b73;--true:#2f9e6b;--false:#e5484d;--warn:#f5b301;--blue:#3a6ff7;--card:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#e9e6dd;color:var(--ink);font-family:"Gowun Dodum",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative;padding-bottom:120px;background-image:radial-gradient(#e7e3d8 1px,transparent 1px);background-size:18px 18px}
+h1,h2,h3{font-family:"Black Han Sans","Apple SD Gothic Neo",sans-serif;font-weight:400;margin:0}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.top .logo{font-family:"Black Han Sans",sans-serif;font-size:18px}.top .logo b{color:var(--warn);font-weight:400}
+.top .who{margin-left:auto;font-size:12px;opacity:.8}
+.top .back{background:none;border:0;color:#fff;font-size:20px;padding:0 6px 0 0}
+.wrap{padding:16px}
+.steps{display:flex;gap:4px;padding:10px 16px 0}.steps i{flex:1;height:5px;border-radius:3px;background:#ddd8cc}.steps i.on{background:var(--ink)}
+.stepname{padding:6px 16px 0;font-size:12px;color:var(--muted)}
+.box{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;box-shadow:3px 3px 0 var(--line)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{display:block;width:100%;border:2px solid var(--line);background:var(--ink);color:#fff;border-radius:12px;padding:14px;font-size:17px;font-family:"Black Han Sans",sans-serif;box-shadow:3px 3px 0 #0003;margin-top:10px}
+.btn.light{background:#fff;color:var(--ink)}.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.sm{padding:9px;font-size:15px;margin-top:6px}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;pointer-events:none}
+.bottom>div{width:100%;max-width:480px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 30%);pointer-events:auto}
+.bottom .hint{font-size:12px;color:var(--muted);text-align:center;margin-bottom:-2px}
+input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+label.f{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted)}
+.err{color:var(--false);font-size:13px;margin-top:8px;min-height:18px}
+.title{text-align:center;padding:34px 16px 6px}
+.title .kicker{display:inline-block;background:var(--ink);color:#fff;padding:4px 10px;border-radius:4px;font-size:13px;letter-spacing:2px}
+.title h1{font-size:40px;line-height:1.1;margin-top:12px}.title h1 .f{color:var(--false)}
+.title p{margin:10px 0 0;color:var(--muted)}
+.mascot{display:block;margin:10px auto 0}
+.bubble{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;margin:8px 0 0;line-height:1.5}
+.area{margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+.area .tag{font-family:"Black Han Sans",sans-serif;background:var(--warn);border:2px solid var(--line);border-radius:6px;padding:2px 8px;font-size:14px}
+.adlist{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adbtn{position:relative;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;box-shadow:3px 3px 0 var(--line);min-height:96px}
+.adbtn .em{font-size:28px}.adbtn .nm{display:block;font-family:"Black Han Sans",sans-serif;font-size:16px;margin-top:4px}
+.adbtn .cp{display:block;font-size:13px;color:#444;margin:4px 0 2px;line-height:1.35}
+.adbtn .done{position:absolute;top:8px;right:8px;font-size:11px;color:#fff;background:var(--true);border-radius:10px;padding:2px 7px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tags span{font-size:11px;color:#3a6ff7;background:#eef3ff;border-radius:8px;padding:1px 6px}
+.ad{border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;box-shadow:4px 4px 0 var(--line);margin-top:12px}
+.ad .head{padding:16px;color:#fff;position:relative}
+.ad .head .badge{font-size:11px;background:#fff3;border:1px solid #fff8;border-radius:10px;padding:2px 8px}
+.ad .head .cp2{font-size:15px;margin-top:8px;padding-right:56px}
+.ad .head h2{font-size:26px;margin-top:4px;line-height:1.15}
+.ad .head .em{position:absolute;right:14px;top:12px;font-size:46px}
+.ad .body{padding:14px 16px;font-size:17px;line-height:2}
+.sen{text-decoration:underline dotted #9a9488 2px;text-underline-offset:5px;border-radius:4px}
+button.sen{background:none;border:0;padding:0 1px;font:inherit;line-height:inherit;text-align:left;display:inline}
+.sen.pick{text-decoration:underline solid var(--false) 3px;color:#b4232a;font-weight:700}
+.sen.isf{text-decoration:underline solid var(--false) 3px;background:#ffe9ea}
+.sen.ist{text-decoration:none}
+.sen.wrong{background:#eee;text-decoration:line-through #999 2px}
+.sen sup{font-size:11px;font-family:"Black Han Sans",sans-serif;color:var(--false);margin-left:2px}
+.sen.wrong sup{color:#888}
+.ad .foot{font-size:11px;color:var(--muted);padding:0 16px 10px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cbtn{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;text-align:left;box-shadow:3px 3px 0 var(--line);min-height:96px;position:relative}
+.cbtn .no{font-family:"Black Han Sans",sans-serif;font-size:13px;color:var(--muted)}
+.cbtn .ic{font-size:22px;display:block;margin:2px 0}
+.cbtn .src{font-size:13px;line-height:1.3;display:block}
+.cbtn .kd{font-size:11px;color:var(--muted)}
+.cbtn .st{position:absolute;top:8px;right:8px;font-size:11px;border-radius:10px;padding:2px 7px;color:#fff}
+.cbtn .cnt{display:block;font-size:11px;margin-top:4px}
+.cbtn.yes{background:#eef4ff}.cbtn.yes .st{background:var(--blue)}
+.cbtn.no_ .st{background:#888}.cbtn.no_{background:#f3f1ec}
+.ok{color:var(--true)}.bad{color:var(--false)}
+.modal{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:var(--paper);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;border:3px solid var(--line);border-bottom:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.modal.center{align-items:center}.modal.center .sheet{border-radius:18px;border-bottom:3px solid var(--line);margin:16px}
+.kindb{display:inline-block;background:var(--warn);border:1.5px solid var(--line);font-size:12px;border-radius:5px;padding:1px 7px;font-family:"Black Han Sans",sans-serif}
+.doc{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.seg{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dashed #ddd;padding:8px 6px;font-size:15.5px;line-height:1.55;border-radius:6px}
+.seg.meta{font-size:13px;color:#444;background:#f6f4ee;border-bottom:0;margin-bottom:6px}
+.seg.hl{background:linear-gradient(transparent 8%,#fff09a 8%,#fff09a 92%,transparent 92%)}
+.tip{margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#fff6d6;border:1.5px solid #f0c94a;font-size:13px;line-height:1.55}
+.viewer .vt{font-weight:700;margin-bottom:6px}
+.vcard{margin-top:10px;padding:10px;background:#f8f7f3;border-radius:10px;font-size:13.5px;line-height:1.55}
+.vcard .vh{margin-bottom:4px}
+.vcard .vmeta{font-size:12px;color:#666;margin-bottom:6px}
+.vcard .vrow{padding:4px 6px;border-radius:6px;margin:2px 0}
+.vcard .vrow.hl{background:#fff09a}
+.vcard .vj{font-size:12.5px;margin-top:6px}
+.jsum{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.7}
+.jsum .c{display:inline-block;min-width:84px;font-weight:700;color:#444}
+.jsum .hlq{margin-top:4px;background:#fff6c4;border-radius:6px;padding:5px 8px;font-size:12.5px;line-height:1.5}
+.seg .lab{font-size:11px;font-family:"Black Han Sans",sans-serif;margin-right:4px}
+.chat{background:#b2c7d9;border-radius:12px;padding:10px}
+.chat.ai{background:#f1f1f4}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin:6px 0}
+.msg.me{align-items:flex-end}
+.msg .nm{font-size:11px;color:#333;margin:0 4px 2px}
+.msg .seg,.msg .bb{max-width:85%;width:auto;background:#fff;border:0;border-radius:4px 14px 14px 14px;padding:8px 10px;font-size:15px;margin-bottom:4px}
+.msg.me .bb,.msg.me .seg{background:#fee500;border-radius:14px 4px 14px 14px}
+.chat.ai .msg.me .bb{background:#dfe7ff}
+.msg .seg.hl{background:#fff09a;box-shadow:inset 0 0 0 2px #e0b800}
+.cap{width:230px;border:1px solid #bbb;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 3px #0003}
+.cap .ad{margin:0;box-shadow:none;border-radius:0;border:0}
+.cap .ad .head{padding:8px 10px}.cap .ad .head h2{font-size:15px}.cap .ad .head .cp2{font-size:10px;margin-top:3px}.cap .ad .head .em{font-size:24px;top:6px;right:8px}
+.cap .ad .head .badge{font-size:9px}.cap .ad .body{font-size:10.5px;line-height:1.6;padding:8px 10px}.cap .ad .foot{display:none}
+.cap .capbar{font-size:10px;color:#777;padding:3px 6px;background:#f3f3f3;border-bottom:1px solid #ddd}
+.judge{background:#fff;border:2px solid var(--blue);border-radius:12px;padding:12px;margin:10px 0}
+.judge .q{font-size:13px;color:var(--muted);margin:8px 0 6px}
+.opt{display:flex;gap:8px}
+.opt button{flex:1;border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 6px;font-size:15px}
+.opt button.on{background:var(--ink);color:#fff}
+.opt button.on.g{background:var(--true);border-color:var(--true)}.opt button.on.r{background:var(--false);border-color:var(--false)}
+.quote{font-size:14px;background:#f6f4ee;border-radius:8px;padding:8px 10px;line-height:1.5}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.col{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px;min-height:70px;min-width:0}
+.col h4{margin:0 0 6px;font-size:14px;font-family:"Black Han Sans",sans-serif;font-weight:400}
+.item{font-size:12.5px;line-height:1.4;padding:6px;border-radius:6px;margin-bottom:6px;overflow-wrap:anywhere}
+.item.g{background:#e8f7ef}.item.r{background:#ffecec}
+.item .c{display:inline-block;font-size:10.5px;color:#fff;border-radius:4px;padding:0 5px;margin-right:4px}
+.item.g .c{background:var(--true)}.item.r .c{background:var(--false)}
+.item .m{display:block;color:#555;margin-top:3px}
+.two{display:flex;gap:10px}.two .btn{margin-top:6px}
+.btn.adopt{background:var(--blue);border-color:var(--blue)}
+.cite{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:20px;padding:6px 10px;font-size:13px}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.qt{border-left:4px solid var(--false);padding:6px 10px;background:#fff0f0;border-radius:0 8px 8px 0;font-size:15px;line-height:1.5}
+.model{border-left:4px solid var(--true);background:#effaf4;padding:10px 12px;border-radius:0 10px 10px 0;line-height:1.6}
+.mine{border-left:4px solid #aaa;background:#f4f4f4;padding:10px 12px;border-radius:0 10px 10px 0;line-height:1.6;white-space:pre-wrap}
+.quoteq{position:relative;background:#fff;border-left:4px solid var(--blue);border-radius:0 8px 8px 0;padding:7px 30px 7px 10px;margin:5px 0;font-size:14px;line-height:1.5;box-shadow:0 0 0 1px #e4e1d8}
+.quoteq .qs{font-size:11px;color:#888;margin-top:2px}
+.quoteq .qx{position:absolute;top:4px;right:4px;border:0;background:none;font-size:14px;color:#999;padding:4px}
+.pk{margin:10px 0;padding:8px;background:#f8f7f3;border-radius:10px}
+.pk .pkh{font-size:13px;font-weight:700;margin-bottom:4px}
+.pkr{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid #e4e1d8;border-radius:8px;padding:7px 9px;margin:4px 0;font-size:14px;line-height:1.5}
+.pkr.on{border-color:var(--blue);background:#eaf1ff;font-weight:700}
+.note .wn{margin-top:10px;padding:10px;border-radius:10px;font-size:14px;line-height:1.5}
+.note .wn.bad{background:#fff0ef;border:1.5px solid #f2b8b5}
+.note .wn.miss{background:#eef4ff;border:1.5px solid #b9cdf5}
+.note .wt{font-weight:700;margin-bottom:4px}
+.fb .fbh{font-weight:700;margin:12px 0 4px}
+.fb .fbh.good{color:var(--true)}.fb .fbh.sorry{color:#c27a00}
+.fbi{font-size:13.5px;line-height:1.55;padding:8px 10px;border-radius:8px;margin:5px 0}
+.fbi.good{background:#effaf4}.fbi.sorry{background:#fff6e5}
+.keylist{font-size:13px;line-height:1.6;margin:6px 0 0;padding-left:18px}
+.stamp{display:inline-block;border:4px solid var(--false);color:var(--false);font-family:"Black Han Sans",sans-serif;font-size:30px;padding:4px 14px;border-radius:8px;transform:rotate(-8deg);margin:10px 0}
+.stamp.okk{border-color:var(--true);color:var(--true)}
+.score{font-family:"Black Han Sans",sans-serif;font-size:22px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.count{font-size:12px;color:var(--muted);text-align:right}
+details summary{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   설정: 앱스크립트 웹앱 주소 (설치 안내 참고). 비워 두면 기록은 이 기기에만 남아요.
+   ============================================================ */
+const SCRIPT_URL = '';
+
+const KIND = {
+  book:['📘','공개 교과서'], pro:['🩺','의학 정보'], gov:['🏛️','기관 자료'], paper:['📄','논문'], news:['📰','기사·칼럼'], ency:['📚','백과사전'], yt:['▶️','유튜브'], blog:['📝','블로그'],
+  insta:['📸','인스타그램'], kakao:['💬','카카오톡'], review:['⭐','쇼핑몰 후기'], qa:['🙋','쇼핑몰 Q&A'], ai:['🤖','AI 챗봇'], label:['🏷️','제품 정보']
+};
+
+/* ===================== 광고 데이터 =====================
+   s : 광고 문장들. f:true 이면 틀린 문장
+   cards: t = key(핵심 근거) / sub(보조 근거) / trap(출처는 약하지만 핵심 내용은 맞음) / bad(믿기 어려운 근거) / ai(AI 대화)
+          lines = 글 문장들, chat = 대화([보낸 사람, 내용], '나'는 내 말풍선), ai = AI 답변 문장들
+   카드의 출처는 실제 공개 자료이고, 문장은 원문을 번역·요약한 것이에요. why = 오답노트 설명(없으면 종류별 기본 설명)
+*/
+const AREAS = ['세포막을 통한 물질 수송','효소','탄수화물·단백질·지질·핵산','세포호흡·광합성'];
+/* 근거 카드 출처: 공개 교과서·논문·기관 자료를 번역·요약한 것. url로 원문을 확인할 수 있어요. */
+const ADS = [
+ {
+  "id": "collagen",
+  "area": 0,
+  "name": "콜라겐 크림",
+  "em": "🧴",
+  "color": "#d9467a",
+  "brand": "촉촉탱탱 콜라겐 크림",
+  "copy": "탱탱한 애기 피부로 돌아가자",
+  "tags": [
+   "세포막",
+   "물질수송",
+   "단백질"
+  ],
+  "s": [
+   {
+    "text": "거울 속 처진 볼, 나이 탓만 하고 계신가요?"
+   },
+   {
+    "text": "피부 속 콜라겐이 줄면 탄력이 떨어집니다."
+   },
+   {
+    "text": "촉촉탱탱 크림에는 고농축 콜라겐이 듬뿍 들어 있어요."
+   },
+   {
+    "text": "바르면 콜라겐이 피부 속 깊이 흡수되어 빠져나간 콜라겐을 직접 채워 줍니다.",
+    "f": true
+   },
+   {
+    "text": "바르는 순간 촉촉한 보습막이 느껴져요."
+   },
+   {
+    "text": "지금 주문하면 1+1!"
+   }
+  ],
+  "cards": [
+   {
+    "ic": "pro",
+    "src": "MSD 매뉴얼(일반인용) 「피부 구조 및 기능」 (요약)",
+    "by": "J. Benedetti (미국 하버드 의대 피부과 전문의)",
+    "date": "2024 검토",
+    "url": "https://www.msdmanuals.com/ko/home/피부-질환/피부의-생물학/피부-구조-및-기능",
+    "t": "key",
+    "lines": [
+     "피부는 바깥쪽부터 표피, 진피, 지방층(피하층)의 세 층으로 이루어진다.",
+     "표피의 가장 바깥인 각질층은 비교적 물이 스며들지 않아, 대부분의 세균·바이러스·외부 물질이 들어오지 못하게 막는다.",
+     "진피는 대부분 콜라겐으로 이루어진 섬유·탄력 조직이다.",
+     "가장 안쪽 지방층에는 지방을 담은 지방 세포가 모여 있다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『Experimental Dermatology』 논문 「피부 흡수의 500달톤 규칙」 (번역·요약)",
+    "by": "J. D. Bos, M. Meinardi (네덜란드 암스테르담대 피부과)",
+    "date": "2000",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/10839713/",
+    "t": "key",
+    "lines": [
+     "피부에 발라 쓰는 약 성분과 피부 알레르기를 일으키는 물질을 조사했더니, 거의 모두 분자량이 500 이하였다.",
+     "분자량이 500보다 큰 물질은 각질층을 통과하기 어렵다는 것이 이 논문의 결론이다.",
+     "연구진은 새로 개발하는 바르는 약도 분자량 500 이하로 만들어야 한다고 제안했다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『Nature Communications』 논문 「1형 콜라겐의 삼중체 형성 구조」 (번역·요약)",
+    "by": "U. Sharma, D. J. S. Hulmes 외 (프랑스 리옹 단백질 연구소)",
+    "date": "2017",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5353611/",
+    "t": "key",
+    "lines": [
+     "1형 콜라겐은 세 가닥의 사슬이 꼬여 만들어진 삼중 나선 구조의 단백질이다.",
+     "이 삼중 나선 부분만 해도 분자량이 약 300,000(300 kDa)에 이른다."
+    ]
+   },
+   {
+    "ic": "blog",
+    "src": "화장품 성분 사전",
+    "by": "블로거 「코스메틱덕후」",
+    "date": "2025.03.02",
+    "t": "trap",
+    "lines": [
+     "오늘은 화장품에 자주 들어가는 콜라겐을 알아볼게요!",
+     "화장품 속 콜라겐은 피부 표면에 얇은 막을 만들어 수분이 날아가는 것을 막아 줘요.",
+     "그래서 보습 성분으로 많이 쓰인답니다.",
+     "저는 콜라겐 크림을 쓰면 확실히 덜 건조하더라고요 ㅎㅎ"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@glow_jiyoung_",
+    "by": "뷰티 인플루언서 (팔로워 12만)",
+    "date": "2일 전",
+    "t": "bad",
+    "lines": [
+     "요즘 제 피부 비결 공개합니다💕",
+     "촉촉탱탱 크림 2주 썼는데 진짜 피부가 차올랐어요.",
+     "콜라겐이 피부 속에 직접 채워지는 게 느껴져요!",
+     "#광고 #협찬 #콜라겐크림"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "이모와의 대화",
+    "by": "이모",
+    "date": "오후 7:12",
+    "t": "bad",
+    "chat": [
+     [
+      "이모",
+      "우리 조카~ 이모가 콜라겐 크림 보냈어"
+     ],
+     [
+      "이모",
+      "이모 친구가 이거 바르고 10년은 어려 보인대"
+     ],
+     [
+      "이모",
+      "바르면 피부 속으로 콜라겐이 쏙쏙 들어간다더라~"
+     ],
+     [
+      "나",
+      "헐 고마워요 이모!"
+     ]
+    ]
+   },
+   {
+    "ic": "review",
+    "src": "쇼핑몰 구매 후기 ★★★★★",
+    "by": "jy***",
+    "date": "2025.11.20",
+    "t": "bad",
+    "lines": [
+     "바르고 잔 다음 날 피부가 쫀쫀해졌어요!",
+     "콜라겐이 흡수된 게 느껴져요.",
+     "배송도 빠르고 향도 좋아요."
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "콜라겐은 피부 탄력에 중요한 단백질이 맞아요.",
+     "저분자 콜라겐 형태라면 피부 흡수가 가능하다는 연구도 있어요.",
+     "따라서 제품에 따라 탄력 개선 효과를 기대할 수 있어요."
+    ]
+   }
+  ],
+  "model": {
+   "3": "콜라겐의 삼중 나선 부분은 분자량이 약 300,000인 큰 단백질이다. 피부 각질층은 외부 물질을 막는 장벽이고, 분자량이 500보다 큰 물질은 각질층을 통과하기 어렵다. 따라서 바른 콜라겐은 진피까지 흡수되지 못하므로, 빠져나간 콜라겐을 직접 채운다는 것은 거짓이다. 바른 콜라겐은 피부 표면에서 보습막 역할을 할 뿐이다."
+  }
+ },
+ {
+  "id": "pdrn",
+  "area": 0,
+  "name": "연어 PDRN 화장품",
+  "em": "🐟",
+  "color": "#f08a4b",
+  "brand": "연어 DNA 리페어 앰플",
+  "copy": "피부 속부터 다시 태어나는 재생 앰플",
+  "tags": [
+   "세포막",
+   "물질수송",
+   "핵산"
+  ],
+  "s": [
+   {
+    "text": "요즘 피부과에서 가장 핫한 성분, 알고 계셨나요?"
+   },
+   {
+    "text": "연어에서 추출한 PDRN(DNA 조각) 성분을 담았어요."
+   },
+   {
+    "text": "작은 PDRN 입자가 피부 세포 속까지 쏙 들어가요.",
+    "f": true
+   },
+   {
+    "text": "그리고 손상된 피부 세포의 DNA를 복구하고 세포를 재생합니다.",
+    "f": true
+   },
+   {
+    "text": "시술 없이 집에서 매일 간편하게 관리하세요."
+   },
+   {
+    "text": "피부 자극 테스트를 마친 순한 제품이에요."
+   }
+  ],
+  "cards": [
+   {
+    "ic": "paper",
+    "src": "학술지 『Experimental Dermatology』 논문 「피부 흡수의 500달톤 규칙」 (번역·요약)",
+    "by": "J. D. Bos, M. Meinardi (네덜란드 암스테르담대 피부과)",
+    "date": "2000",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/10839713/",
+    "t": "key",
+    "lines": [
+     "피부에 발라 쓰는 약 성분과 피부 알레르기를 일으키는 물질을 조사했더니, 거의 모두 분자량이 500 이하였다.",
+     "분자량이 500보다 큰 물질은 각질층을 통과하기 어렵다는 것이 이 논문의 결론이다.",
+     "연구진은 새로 개발하는 바르는 약도 분자량 500 이하로 만들어야 한다고 제안했다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『Frontiers in Pharmacology』 리뷰 「PDRN의 약리 작용과 임상 활용」 (번역·요약)",
+    "by": "F. Squadrito 외 (이탈리아 메시나대 의대)",
+    "date": "2017",
+    "url": "https://www.frontiersin.org/articles/10.3389/fphar.2017.00224/full",
+    "t": "key",
+    "lines": [
+     "PDRN은 송어·연어 정자에서 얻은 DNA 조각들의 혼합물로, 분자량이 약 50,000~1,500,000이다.",
+     "연구에서는 주로 근육 주사나 피부 속 주사로 넣었고, 바르는 경우는 대부분 상처·궤양·잇몸·눈처럼 피부 장벽이 손상되었거나 없는 부위였다.",
+     "PDRN은 세포 표면의 아데노신 수용체에 결합해 작용하는 것으로 알려져 있다.",
+     "또 분해되어 생긴 뉴클레오타이드를 세포가 DNA 합성 재료로 다시 쓸 수 있다."
+    ]
+   },
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 14.6 「DNA 수선」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/14-6-dna-repair",
+    "t": "key",
+    "lines": [
+     "세포는 손상된 DNA를 전문 효소로 고친다.",
+     "자외선으로 생긴 손상은 효소가 손상 부위 양쪽을 잘라 그 조각을 떼어 낸다.",
+     "DNA 중합 효소가 손상되지 않은 상보적 가닥을 주형으로 삼아 빈 곳을 다시 합성한다.",
+     "마지막으로 DNA 연결 효소가 끊긴 곳을 이어 붙인다."
+    ]
+   },
+   {
+    "ic": "news",
+    "src": "SBS Biz 「리쥬란으로 알려진 PDRN…허위·과장광고 2년 새 6배 급증」 (요약)",
+    "by": "SBS Biz 기자 (식약처 자료 인용)",
+    "date": "2026.07.09",
+    "url": "https://biz.sbs.co.kr/amp/article/20000321625",
+    "t": "sub",
+    "lines": [
+     "식약처 자료에 따르면 PDRN 화장품 광고 위반이 2023년 7건에서 2025년 39건으로 늘었다.",
+     "위반의 대부분은 의약품으로 오인하게 만드는 광고였다.",
+     "피부 재생을 내세우거나, 성분이 피부 깊숙이 침투하는 것처럼 보여 주는 광고가 적발 사례로 소개되었다.",
+     "화장품법상 화장품은 질병을 치료하거나 예방한다고 광고할 수 없다."
+    ]
+   },
+   {
+    "ic": "yt",
+    "src": "피부과 다녀왔어요 브이로그",
+    "by": "유튜버 「피부일기」",
+    "date": "조회수 3.1만회",
+    "t": "trap",
+    "lines": [
+     "오늘은 PDRN 시술 받으러 왔어요!",
+     "PDRN 주사는 바늘로 진피층에 직접 성분을 넣는 시술이에요.",
+     "그래서 피부과에서만 받을 수 있대요.",
+     "시술 후기는 2주 뒤에 올릴게요~"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@salmon_skin_lab",
+    "by": "제품 공식 판매 계정",
+    "date": "1일 전",
+    "t": "bad",
+    "lines": [
+     "연어 DNA로 피부를 리셋하세요🐟",
+     "피부과에서 수십만 원 하는 시술, 이제 집에서!",
+     "바르기만 해도 세포가 다시 태어나요.",
+     "#PDRN #재생앰플 #홈케어"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "반 친구와의 대화",
+    "by": "반 친구 수아",
+    "date": "오후 10:41",
+    "t": "bad",
+    "chat": [
+     [
+      "수아",
+      "야 이거 봐 연어 앰플"
+     ],
+     [
+      "수아",
+      "우리 언니 이거 쓰고 여드름 자국 다 없어짐"
+     ],
+     [
+      "수아",
+      "DNA가 피부를 고쳐 준대 ㄷㄷ"
+     ],
+     [
+      "나",
+      "오 진짜?"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "PDRN은 DNA 손상 복구와 세포 재생을 돕는다고 알려진 성분이에요.",
+     "상처 회복 효과를 보고한 연구들도 있어요.",
+     "따라서 광고 내용은 대체로 근거가 있다고 볼 수 있어요."
+    ]
+   }
+  ],
+  "model": {
+   "2": "PDRN은 분자량이 약 50,000~1,500,000인 큰 DNA 조각이다. 분자량이 500보다 큰 물질은 각질층을 통과하기 어려우므로, 바른 PDRN이 피부 세포 속까지 들어간다는 것은 거짓이다. 연구에서도 PDRN은 주로 주사로 넣거나 장벽이 손상된 부위에 썼다.",
+   "3": "손상된 DNA는 세포 안의 효소가 손상 부위를 잘라 내고, 손상되지 않은 상보적 가닥을 주형으로 다시 합성해 고친다. 밖에서 바른 DNA 조각이 세포의 DNA를 복구하는 것이 아니므로 거짓이다. 이렇게 의약품처럼 보이게 하는 화장품 광고는 식약처 단속 대상이다."
+  }
+ },
+ {
+  "id": "fatcream",
+  "area": 0,
+  "name": "바르는 지방 분해 크림",
+  "em": "🔥",
+  "color": "#e5484d",
+  "brand": "뱃살 버닝 슬리밍 크림",
+  "copy": "바르기만 하세요, 뱃살은 저희가 태울게요",
+  "tags": [
+   "물질수송",
+   "지질",
+   "세포호흡"
+  ],
+  "s": [
+   {
+    "text": "운동할 시간 없는 당신을 위한 뱃살 솔루션!"
+   },
+   {
+    "text": "몸속 지방(중성 지방)은 지방산과 글리세롤로 분해될 수 있어요."
+   },
+   {
+    "text": "크림 성분이 뱃살 지방 세포까지 전달되어 바르기만 해도 지방이 녹아 없어집니다.",
+    "f": true
+   },
+   {
+    "text": "바르고 나면 느껴지는 화끈한 열감은 지방이 타고 있다는 신호!",
+    "f": true
+   },
+   {
+    "text": "샤워 후 배에 바르고 3분만 마사지하세요."
+   },
+   {
+    "text": "아침저녁 하루 두 번 사용을 권장해요."
+   }
+  ],
+  "cards": [
+   {
+    "ic": "pro",
+    "src": "MSD 매뉴얼(일반인용) 「피부 구조 및 기능」 (요약)",
+    "by": "J. Benedetti (미국 하버드 의대 피부과 전문의)",
+    "date": "2024 검토",
+    "url": "https://www.msdmanuals.com/ko/home/피부-질환/피부의-생물학/피부-구조-및-기능",
+    "t": "key",
+    "lines": [
+     "피부는 바깥쪽부터 표피, 진피, 지방층(피하층)의 세 층으로 이루어진다.",
+     "표피의 가장 바깥인 각질층은 비교적 물이 스며들지 않아, 대부분의 세균·바이러스·외부 물질이 들어오지 못하게 막는다.",
+     "진피는 대부분 콜라겐으로 이루어진 섬유·탄력 조직이다.",
+     "가장 안쪽 지방층에는 지방을 담은 지방 세포가 모여 있다."
+    ]
+   },
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 7.6 「물질대사 경로의 연결」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/7-6-connections-of-carbohydrate-protein-and-lipid-metabolic-pathways",
+    "t": "key",
+    "lines": [
+     "중성 지방은 글리세롤과 지방산 3개로 분해된다.",
+     "지방산은 마이토콘드리아에서 분해되어 아세틸 CoA가 되고, TCA 회로로 들어가 세포호흡에 쓰인다.",
+     "반대로 남는 포도당은 글리코젠으로 저장되거나 지방을 만드는 데 쓰일 수 있다."
+    ]
+   },
+   {
+    "ic": "gov",
+    "src": "질병관리청 국가건강정보포털 「건강한 체중조절을 위한 식사」 (요약)",
+    "by": "질병관리청",
+    "date": "2026 업데이트",
+    "url": "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6547",
+    "t": "key",
+    "lines": [
+     "몸이 소비하는 에너지보다 섭취하는 에너지가 많으면 남는 에너지가 지방으로 저장된다.",
+     "탄수화물을 많이 먹으면 지방산으로 바뀌어 지방으로 쌓일 수 있다.",
+     "그래서 체중 관리에는 섭취 에너지와 소비 에너지의 균형이 중요하다."
+    ]
+   },
+   {
+    "ic": "gov",
+    "src": "노벨상 위원회 2021 생리의학상 보도자료 (번역·요약)",
+    "by": "스웨덴 카롤린스카 연구소 노벨 위원회",
+    "date": "2021",
+    "url": "https://www.nobelprize.org/prizes/medicine/2021/press-release/",
+    "t": "key",
+    "lines": [
+     "고추의 매운 성분인 캡사이신은 화끈거리는 느낌을 일으킨다.",
+     "데이비드 줄리어스는 캡사이신에 반응하는 신경 말단의 수용체(TRPV1)를 찾아냈다.",
+     "TRPV1은 원래 아플 만큼 뜨거운 온도에 반응하는 열 감지 수용체였다."
+    ]
+   },
+   {
+    "ic": "blog",
+    "src": "다이어트 공부 일기",
+    "by": "블로거 「diet_queen」",
+    "date": "2025.06.14",
+    "t": "trap",
+    "lines": [
+     "다이어트 공부 3일 차입니다!",
+     "지방을 분해하는 효소는 라이페이스라고 해요.",
+     "그러니까 라이페이스만 많으면 살이 빠지겠죠?? ㅋㅋ"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@fitmom_hana",
+    "by": "육아·다이어트 인플루언서",
+    "date": "5일 전",
+    "t": "bad",
+    "lines": [
+     "출산 후 뱃살 고민 끝🔥",
+     "버닝 크림 바르고 화끈해지면 지방이 타는 거래요!",
+     "저는 바르기만 하고 운동은 안 했는데도 효과 봤어요.",
+     "#협찬 #뱃살크림"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "엄마와의 대화",
+    "by": "엄마",
+    "date": "오후 9:03",
+    "t": "bad",
+    "chat": [
+     [
+      "엄마",
+      "딸 엄마 뱃살 크림 샀다"
+     ],
+     [
+      "엄마",
+      "바르니까 배가 화끈화끈해 ㅋㅋ"
+     ],
+     [
+      "엄마",
+      "지방이 타는 느낌이야 효과 있나 봐"
+     ],
+     [
+      "나",
+      "엄마 그거 진짜야?"
+     ]
+    ]
+   },
+   {
+    "ic": "review",
+    "src": "쇼핑몰 구매 후기 ★★★★★",
+    "by": "ha***",
+    "date": "2025.10.02",
+    "t": "bad",
+    "lines": [
+     "2주 발랐더니 허리가 2 cm 줄었어요!",
+     "바를 때 후끈후끈해서 효과가 바로 느껴져요."
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "카페인 등 일부 성분은 지방 세포의 지방 분해를 촉진한다는 실험 결과가 있어요.",
+     "바를 때 느껴지는 열감은 혈액 순환이 활발해진다는 뜻일 수 있어요.",
+     "꾸준히 바르면 부분 비만 개선에 도움이 될 수 있어요."
+    ]
+   }
+  ],
+  "model": {
+   "2": "지방 세포는 피부 가장 안쪽 지방층에 있는데, 각질층이 외부 물질을 막는 장벽이라 크림 성분이 그곳까지 충분히 전달되기 어렵다. 또 중성 지방이 분해되어 생긴 지방산은 세포호흡으로 쓰여야 소모되고, 섭취 에너지보다 소비 에너지가 많아야 체지방이 줄어든다. 따라서 바르기만 해도 지방이 녹아 없어진다는 것은 거짓이다.",
+   "3": "화끈한 열감은 캡사이신 같은 성분이 신경의 열 감지 수용체(TRPV1)를 자극해 생기는 느낌이다. 지방이 세포호흡으로 소모된다는 신호가 아니므로 거짓이다."
+  }
+ },
+ {
+  "id": "enzymefood",
+  "area": 1,
+  "name": "효소 식품",
+  "em": "🌾",
+  "color": "#b7791f",
+  "brand": "곡물 발효 생효소",
+  "copy": "하루 한 포, 부족한 효소를 채우세요",
+  "tags": [
+   "효소",
+   "단백질",
+   "소화"
+  ],
+  "s": [
+   {
+    "text": "밥만 먹으면 더부룩하고 살이 잘 찐다면?"
+   },
+   {
+    "text": "효소는 우리 몸의 화학 반응을 돕는 생체 촉매예요."
+   },
+   {
+    "text": "현미, 보리 등 곡물 20종을 발효해 만들었어요."
+   },
+   {
+    "text": "곡물 발효 효소를 먹으면 부족한 몸속 효소가 그대로 보충되어 소화와 신진대사가 활발해져요.",
+    "f": true
+   },
+   {
+    "text": "하루 한 포, 물 없이 간편하게 드세요."
+   },
+   {
+    "text": "새콤달콤한 맛으로 누구나 즐길 수 있어요."
+   }
+  ],
+  "cards": [
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 6.5 「효소」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/6-5-enzymes",
+    "t": "key",
+    "lines": [
+     "대부분의 효소는 아미노산 사슬로 이루어진 단백질이며, 세포 속 화학 반응을 빠르게 하는 촉매이다.",
+     "효소마다 기질이 결합하는 활성 부위가 있고, 그 모양에 맞는 특정한 기질하고만 반응한다.",
+     "효소는 반응 후에도 변하지 않아 다시 쓰인다.",
+     "알맞은 범위를 벗어난 온도나 극단적인 pH에서는 활성 부위가 망가져 기능을 잃을 수 있다."
+    ]
+   },
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 34.3 「소화 과정」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/34-3-digestive-system-processes",
+    "t": "key",
+    "lines": [
+     "단백질은 위에서 펩신에 의해 작은 조각(펩타이드)으로 분해된다.",
+     "작은창자(소장)에서 이자 효소와 펩티데이스가 이를 하나하나의 아미노산으로 분해한다.",
+     "아미노산은 작은창자에서 흡수되어 혈액으로 들어간다."
+    ]
+   },
+   {
+    "ic": "news",
+    "src": "데일리팜 의약 칼럼 「효소건강식품에는 효소가 없다」 (요약)",
+    "by": "나도선 (울산대 의대 교수)",
+    "date": "2012",
+    "url": "https://dailypharm.com/user/news/158435",
+    "t": "sub",
+    "lines": [
+     "효소는 단백질의 일종으로, 몸속에서 계속 만들어지고 분해되며 일정한 양이 유지된다.",
+     "그래서 나이가 든다고 효소가 바닥나는 것이 아니다.",
+     "병으로 특정 효소가 부족해도 건강식품으로 보충할 수는 없다.",
+     "이런 제품의 실체는 곡물이나 채소에 설탕을 넣어 발효시킨 발효식품이라고 지적했다."
+    ]
+   },
+   {
+    "ic": "gov",
+    "src": "식품의약품안전처 검사 지시 「식품첨가물 효소제 관련」 (요약)",
+    "by": "서울지방식품의약품안전청",
+    "date": "2023",
+    "url": "https://www.mfds.go.kr/brd/m_1105/view.do?seq=33548",
+    "t": "sub",
+    "lines": [
+     "식품에 넣는 효소제는 분해·분할처럼 효소 본래의 목적으로만 써야 한다.",
+     "최종 식품의 효소 함량을 높이거나, 소화를 돕는 등 먹는 목적으로 효소제를 쓰면 안 된다."
+    ]
+   },
+   {
+    "ic": "blog",
+    "src": "오늘의 건강 상식",
+    "by": "블로거 「건강지킴이」",
+    "date": "2024.12.30",
+    "t": "trap",
+    "lines": [
+     "오늘의 건강 상식!",
+     "펩신은 위에서 단백질을 분해하는 효소예요.",
+     "효소가 부족하면 소화가 안 되니 효소 식품을 꼭 챙겨 드세요~"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@slim_daily_",
+    "by": "다이어트 인플루언서",
+    "date": "3일 전",
+    "t": "bad",
+    "lines": [
+     "효소 먹고 2주 만에 -2 kg 🎉",
+     "아침마다 한 포씩 먹었더니 속도 편해졌어요.",
+     "효소가 몸속에 채워지니까 대사가 빨라지는 느낌!",
+     "#효소다이어트 #협찬"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "할머니와의 대화",
+    "by": "할머니",
+    "date": "오전 8:20",
+    "t": "bad",
+    "chat": [
+     [
+      "할머니",
+      "손주야 할머니가 효소 보냈다"
+     ],
+     [
+      "할머니",
+      "나이 들면 몸에 효소가 바닥난다더라"
+     ],
+     [
+      "할머니",
+      "꼬박꼬박 먹어라~"
+     ],
+     [
+      "나",
+      "네 할머니 감사해요!"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "효소는 소화를 돕는 물질이에요.",
+     "그래서 효소 식품을 먹으면 소화 기능 개선에 도움이 될 수 있어요.",
+     "개인차가 있으니 꾸준히 드셔 보는 것을 추천해요."
+    ]
+   }
+  ],
+  "model": {
+   "3": "대부분의 효소는 단백질이고, 먹은 단백질은 위와 작은창자(소장)에서 아미노산으로 분해된 뒤 흡수된다. 따라서 효소 식품 속 효소도 아미노산으로 분해되어 흡수될 뿐, 효소 그대로 몸속 효소를 보충할 수 없다. 몸속 효소는 몸에서 계속 만들어진다."
+  }
+ },
+ {
+  "id": "enzymewash",
+  "area": 1,
+  "name": "효소 세안제",
+  "em": "🫧",
+  "color": "#3a9bd9",
+  "brand": "파파야 효소 클렌징 파우더",
+  "copy": "물만 묻히면 묵은 각질이 싹",
+  "tags": [
+   "효소",
+   "기질특이성",
+   "지질"
+  ],
+  "s": [
+   {
+    "text": "세안 후에도 피부가 거칠거칠하다면?"
+   },
+   {
+    "text": "파파야에서 얻은 단백질 분해 효소(파파인)가 피부 표면의 묵은 각질을 분해해요."
+   },
+   {
+    "text": "물을 묻히면 효소가 활성화되는 파우더 타입이에요."
+   },
+   {
+    "text": "단백질 분해 효소가 모공 속 피지까지 말끔히 분해해요.",
+    "f": true
+   },
+   {
+    "text": "피부 자극을 줄이려면 주 2~3회 사용을 권장해요."
+   },
+   {
+    "text": "여행용 개별 포장으로 휴대도 간편!"
+   }
+  ],
+  "cards": [
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 6.5 「효소」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/6-5-enzymes",
+    "t": "key",
+    "lines": [
+     "대부분의 효소는 아미노산 사슬로 이루어진 단백질이며, 세포 속 화학 반응을 빠르게 하는 촉매이다.",
+     "효소마다 기질이 결합하는 활성 부위가 있고, 그 모양에 맞는 특정한 기질하고만 반응한다.",
+     "효소는 반응 후에도 변하지 않아 다시 쓰인다.",
+     "알맞은 범위를 벗어난 온도나 극단적인 pH에서는 활성 부위가 망가져 기능을 잃을 수 있다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『Dermato-Endocrinology』 리뷰 「피부 표면의 지질」 (번역·요약)",
+    "by": "A. Pappas (미국 존슨앤드존슨 피부 연구소)",
+    "date": "2009",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2835894/",
+    "t": "key",
+    "lines": [
+     "피지는 피지샘에서 만들어져 피부 표면으로 나오는 기름 성분이다.",
+     "사람 피지의 평균 성분은 중성 지방 약 45%, 왁스 에스터 약 25%, 스쿠알렌 약 12%, 유리 지방산 약 10%이다.",
+     "즉 피지는 대부분 지질로 이루어져 있다."
+    ]
+   },
+   {
+    "ic": "book",
+    "src": "공개 대학 교과서 『Anatomy and Physiology 2e』 5.1 「피부의 층」 (번역·요약)",
+    "by": "J. G. Betts 외 (미국 라이스대학교 OpenStax)",
+    "date": "2022",
+    "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin",
+    "t": "sub",
+    "lines": [
+     "각질층은 표피의 가장 바깥층으로, 케라틴이라는 단백질로 가득 찬 죽은 세포로 이루어진다.",
+     "각질층의 세포는 계속 떨어져 나가고 아래에서 새로 채워진다.",
+     "지방 조직은 진피 바로 아래의 피하층에 있다."
+    ]
+   },
+   {
+    "ic": "yt",
+    "src": "효소 파우더 솔직 리뷰",
+    "by": "유튜버 「화장대털이」",
+    "date": "조회수 8.4천회",
+    "t": "trap",
+    "lines": [
+     "효소 파우더 리뷰 시작할게요!",
+     "이 제품은 물을 묻혀 거품을 내야 효소가 제대로 작용해요.",
+     "가루 상태일 때는 효소가 거의 작용하지 않거든요.",
+     "구독과 좋아요 부탁드려요~"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@pore_clean_mina",
+    "by": "뷰티 인플루언서",
+    "date": "6일 전",
+    "t": "bad",
+    "lines": [
+     "블랙헤드 녹이는 세안제 찾았다🫧",
+     "효소가 모공 속 피지를 싹 분해해 줘요!",
+     "#효소세안 #모공관리 #협찬"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "언니와의 대화",
+    "by": "언니",
+    "date": "오후 11:02",
+    "t": "bad",
+    "chat": [
+     [
+      "언니",
+      "너 코에 블랙헤드 많더라"
+     ],
+     [
+      "언니",
+      "내가 쓰는 효소 세안제 줄게"
+     ],
+     [
+      "언니",
+      "이게 피지까지 다 녹여"
+     ],
+     [
+      "나",
+      "ㅇㅋ 고마워"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "효소 세안제는 단백질 분해 효소로 각질과 피지를 모두 분해해 모공을 깨끗하게 해 줘요.",
+     "광고 내용은 과학적으로 타당해요."
+    ]
+   }
+  ],
+  "model": {
+   "3": "효소는 활성 부위에 맞는 특정 기질하고만 반응한다. 각질층은 케라틴 단백질로 가득 찬 세포라 단백질 분해 효소로 분해될 수 있지만, 피지는 중성 지방·왁스 에스터 등 대부분 지질이므로 단백질 분해 효소가 피지를 분해한다는 것은 거짓이다."
+  }
+ },
+ {
+  "id": "carbblock",
+  "area": 2,
+  "name": "탄수화물 차단제",
+  "em": "🫘",
+  "color": "#7c5cd6",
+  "brand": "카브 컷 흰강낭콩 정",
+  "copy": "먹고 싶은 건 다 먹자, 탄수화물은 컷!",
+  "tags": [
+   "탄수화물",
+   "효소",
+   "지질"
+  ],
+  "s": [
+   {
+    "text": "다이어트 중에도 밥, 빵, 떡볶이를 포기할 수 없다면?"
+   },
+   {
+    "text": "흰강낭콩 추출물이 녹말 분해 효소(아밀레이스)의 작용을 억제해요."
+   },
+   {
+    "text": "밥, 빵, 음료 속 모든 탄수화물의 흡수를 원천 차단!",
+    "f": true
+   },
+   {
+    "text": "기름진 치킨, 피자도 걱정 없이 마음껏 드세요.",
+    "f": true
+   },
+   {
+    "text": "식사 직전에 2정을 물과 함께 드세요."
+   },
+   {
+    "text": "누적 판매 100만 병 돌파!"
+   }
+  ],
+  "cards": [
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 34.3 「소화 과정」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/34-3-digestive-system-processes",
+    "t": "key",
+    "lines": [
+     "녹말은 침과 이자액의 아밀레이스에 의해 엿당으로 분해된다.",
+     "엿당·설탕·젖당 같은 이당류는 작은창자의 효소에 의해 단당류로 분해되어 흡수된다.",
+     "지방은 쓸개즙에 의해 작은 방울로 나뉜 뒤, 이자의 라이페이스에 의해 지방산과 모노글리세리드로 분해되어 흡수된다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『British Journal of Nutrition』 메타 분석 「흰강낭콩 추출물의 체중 감량 효과」 (번역·요약)",
+    "by": "I. Onakpoya 외 (영국 엑서터대)",
+    "date": "2011",
+    "url": "https://www.cambridge.org/core/journals/british-journal-of-nutrition/article/efficacy-of-phaseolus-vulgaris-as-a-weightloss-supplement-a-systematic-review-and-metaanalysis-of-randomised-clinical-trials/486488712F3A8CE3A25D97533A21DDEB",
+    "t": "sub",
+    "lines": [
+     "흰강낭콩 추출물을 먹은 사람과 가짜 약을 먹은 사람의 체중 변화를 비교한 연구 6편을 모아 분석했다.",
+     "체중 감소 차이는 통계적으로 의미가 없었다.",
+     "연구들의 질이 낮아 확실한 결론을 내릴 수 없다고 밝혔다."
+    ]
+   },
+   {
+    "ic": "qa",
+    "src": "상품 문의 게시판",
+    "by": "판매자 답변",
+    "date": "2025.09.11",
+    "t": "trap",
+    "lines": [
+     "Q. 아밀레이스가 뭔가요?",
+     "A. 아밀레이스는 녹말을 분해하는 효소로, 침에도 들어 있어서 밥을 오래 씹으면 단맛이 나요.",
+     "A. 저희 제품이 이 아밀레이스를 막아서 탄수화물이 하나도 흡수되지 않아요!"
+    ]
+   },
+   {
+    "ic": "yt",
+    "src": "야식 먹고도 살 빠지는 비법",
+    "by": "유튜버 「먹방다이어터」",
+    "date": "조회수 52만회",
+    "t": "bad",
+    "lines": [
+     "탄수화물 차단제 먹고 치킨 먹으면 사실상 0칼로리예요!",
+     "저는 이거 먹고 야식 매일 먹어요 ㅋㅋ",
+     "구매 링크는 더보기란에 있어요."
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "헬스장 친구와의 대화",
+    "by": "헬스장 친구 준호",
+    "date": "오후 8:47",
+    "t": "bad",
+    "chat": [
+     [
+      "준호",
+      "오늘 치킨 ㄱ?"
+     ],
+     [
+      "나",
+      "나 다이어트 중인데"
+     ],
+     [
+      "준호",
+      "걱정 마 나 탄수화물 차단제 있음"
+     ],
+     [
+      "준호",
+      "이거 먹으면 다 흡수 안 됨"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "흰강낭콩 추출물은 탄수화물 분해 효소를 억제하는 원료로, 다이어트 보조제에 많이 쓰여요.",
+     "따라서 탄수화물 흡수를 막아 다이어트에 효과적이라는 광고 내용은 사실에 가까워요."
+    ]
+   }
+  ],
+  "model": {
+   "2": "흰강낭콩 추출물은 녹말을 분해하는 아밀레이스를 억제할 뿐이다. 이당류는 작은창자의 다른 효소로 분해되고, 음료 속 포도당 같은 단당류는 더 분해되지 않고 흡수되므로 모든 탄수화물의 흡수를 차단한다는 것은 거짓이다. 체중 감량 효과도 연구에서 확인되지 않았다.",
+   "3": "지방은 아밀레이스가 아니라 쓸개즙과 라이페이스에 의해 분해·흡수된다. 아밀레이스를 억제해도 치킨, 피자 속 지방의 흡수는 막을 수 없으므로 마음껏 먹어도 된다는 것은 거짓이다."
+  }
+ },
+ {
+  "id": "nofat",
+  "area": 2,
+  "name": "무지방 간식",
+  "em": "🍬",
+  "color": "#e86aa6",
+  "brand": "제로팻 말랑 젤리",
+  "copy": "지방 0 g, 죄책감도 0",
+  "tags": [
+   "탄수화물",
+   "지질",
+   "물질대사"
+  ],
+  "s": [
+   {
+    "text": "다이어트 중 입이 심심할 때, 뭘 먹어야 할지 고민이죠?"
+   },
+   {
+    "text": "말랑말랑 쫀득한 식감의 과일 맛 젤리예요."
+   },
+   {
+    "text": "지방 0 g! 영양 성분표로 확인하세요."
+   },
+   {
+    "text": "지방이 없으니 아무리 먹어도 살찌지 않아요.",
+    "f": true
+   },
+   {
+    "text": "한 봉지에 과일 5가지 맛이 들어 있어요."
+   }
+  ],
+  "cards": [
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 34.2 「영양과 에너지 생산」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/34-2-nutrition-and-energy-production",
+    "t": "key",
+    "lines": [
+     "남는 포도당은 간과 근육에 글리코젠으로 저장된다.",
+     "포도당이 필요한 양보다 많으면, 해당 과정에서 생긴 피루브산이 지방산으로 바뀌어 지방 세포에 저장된다.",
+     "지방은 1 g당 약 9 kcal로, 탄수화물·단백질(약 4 kcal)보다 열량이 높다."
+    ]
+   },
+   {
+    "ic": "gov",
+    "src": "질병관리청 국가건강정보포털 「건강한 체중조절을 위한 식사」 (요약)",
+    "by": "질병관리청",
+    "date": "2026 업데이트",
+    "url": "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6547",
+    "t": "key",
+    "lines": [
+     "몸이 소비하는 에너지보다 섭취하는 에너지가 많으면 남는 에너지가 지방으로 저장된다.",
+     "탄수화물을 많이 먹으면 지방산으로 바뀌어 지방으로 쌓일 수 있다.",
+     "그래서 체중 관리에는 섭취 에너지와 소비 에너지의 균형이 중요하다."
+    ]
+   },
+   {
+    "ic": "label",
+    "src": "제품 영양 성분표",
+    "by": "제조사",
+    "t": "key",
+    "lines": [
+     "1봉지(100 g)당 열량 330 kcal",
+     "탄수화물 80 g (당류 50 g)",
+     "단백질 2 g",
+     "지방 0 g"
+    ]
+   },
+   {
+    "ic": "yt",
+    "src": "3분 과학",
+    "by": "유튜버 「과학하는 곰」",
+    "date": "조회수 12만회",
+    "t": "trap",
+    "lines": [
+     "탄수화물과 지방은 모두 탄소(C), 수소(H), 산소(O)로 이루어져 있어요.",
+     "그래서 몸속에서 탄수화물이 지방으로 바뀌기도 해요.",
+     "다음 영상에서 자세히 알아볼게요!"
+    ]
+   },
+   {
+    "ic": "blog",
+    "src": "다이어트 간식 추천",
+    "by": "블로거 「간식요정」",
+    "date": "2025.08.08",
+    "t": "bad",
+    "lines": [
+     "살은 지방을 먹어서 찌는 거예요.",
+     "그러니까 무지방 간식은 마음 놓고 먹어도 돼요!",
+     "저는 하루에 세 봉지씩 먹어요 ㅎㅎ"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "동생과의 대화",
+    "by": "동생",
+    "date": "오후 4:15",
+    "t": "bad",
+    "chat": [
+     [
+      "동생",
+      "누나 젤리 사 왔어"
+     ],
+     [
+      "동생",
+      "이거 지방 0이래 살 안 쪄"
+     ],
+     [
+      "동생",
+      "한 봉지 더 먹어도 됨 ㅋㅋ"
+     ],
+     [
+      "나",
+      "오 땡큐"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "지방은 1 g당 9 kcal로 탄수화물보다 열량이 높아요.",
+     "무지방 제품은 지방 섭취를 줄여 주므로 체중 관리에 도움이 될 수 있어요."
+    ]
+   }
+  ],
+  "model": {
+   "3": "지방이 0 g이어도 탄수화물(당류)이 많아 열량이 높다. 필요한 양보다 많은 포도당은 지방산으로 바뀌어 지방 세포에 저장되므로, 많이 먹어 섭취 에너지가 소비 에너지보다 많아지면 살이 찐다."
+  }
+ },
+ {
+  "id": "o2water",
+  "area": 3,
+  "name": "산소수",
+  "em": "💧",
+  "color": "#2f8fd1",
+  "brand": "O₂ 플러스 산소수",
+  "copy": "마시는 산소로 피로 끝",
+  "tags": [
+   "세포호흡",
+   "기체교환",
+   "헤모글로빈"
+  ],
+  "s": [
+   {
+    "text": "운동 후, 공부 후 몸이 무겁다면?"
+   },
+   {
+    "text": "우리 세포는 산소를 이용해 세포호흡으로 ATP를 만들어요."
+   },
+   {
+    "text": "특허받은 공법으로 일반 물보다 녹아 있는 산소가 10배!"
+   },
+   {
+    "text": "마시면 산소가 혈액을 타고 온몸 세포에 공급되어 피로가 회복돼요.",
+    "f": true
+   },
+   {
+    "text": "차갑게 마시면 더 상쾌해요."
+   },
+   {
+    "text": "500 mL 휴대용 병으로 언제 어디서나."
+   }
+  ],
+  "cards": [
+   {
+    "ic": "book",
+    "src": "공개 대학 교과서 『Biology』 39.4 「체액 속 기체 운반」 (번역·요약)",
+    "by": "C. Rye 외 (미국 라이스대학교 OpenStax)",
+    "date": "2016",
+    "url": "https://openstax.org/books/biology/pages/39-4-transport-of-gases-in-human-bodily-fluids",
+    "t": "key",
+    "lines": [
+     "혈액 속 산소의 약 98.5%는 적혈구의 헤모글로빈에 결합해 운반되고, 혈장에 녹아 있는 것은 약 1.5%뿐이다.",
+     "폐포처럼 산소 분압이 높은 곳에서 헤모글로빈은 약 98%가 산소로 포화된다.",
+     "조직에서는 헤모글로빈이 산소를 내놓고, 세포는 그 산소로 세포호흡을 한다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "미국스포츠의학회 학술대회 발표 「산소수와 유산소 운동 능력」 (요약)",
+    "by": "Manos, Fuller, Koesterer",
+    "date": "2012",
+    "url": "https://coachsci.sdsu.edu/csa/vol202/manos.htm",
+    "t": "key",
+    "lines": [
+     "대학 축구 선수 12명이 운동 15분 전에 일반 생수 또는 산소수 500 mL를 마시고 최대 운동 검사를 받았다.",
+     "혈중 산소 포화도, 최대 산소 섭취량, 최대 심박수, 지칠 때까지 걸린 시간 모두 차이가 없었다.",
+     "연구진은 산소수가 유산소 운동 능력을 높이지 않는다고 결론지었다."
+    ]
+   },
+   {
+    "ic": "yt",
+    "src": "집에서 하는 과학 실험",
+    "by": "유튜버 「실험왕」",
+    "date": "조회수 4.7만회",
+    "t": "trap",
+    "lines": [
+     "물에 녹는 산소의 양은 물 온도가 낮을수록 많아요.",
+     "그래서 더운 여름에는 연못 물고기가 수면 위로 입을 내밀기도 해요.",
+     "오늘 실험 재밌었나요?"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@runner_minho",
+    "by": "러닝 인플루언서",
+    "date": "4일 전",
+    "t": "bad",
+    "lines": [
+     "10 km 완주 후 산소수 한 병🏃",
+     "산소가 근육까지 바로 가는 느낌!",
+     "#산소수 #러닝 #협찬"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "아빠와의 대화",
+    "by": "아빠",
+    "date": "오후 6:30",
+    "t": "bad",
+    "chat": [
+     [
+      "아빠",
+      "아들 산소수 한 박스 시켰다"
+     ],
+     [
+      "아빠",
+      "공부할 때 마시면 뇌에 산소가 간대"
+     ],
+     [
+      "아빠",
+      "많이 마셔라"
+     ],
+     [
+      "나",
+      "네 ㅋㅋ"
+     ]
+    ]
+   },
+   {
+    "ic": "review",
+    "src": "쇼핑몰 구매 후기 ★★★★★",
+    "by": "ru***",
+    "date": "2025.07.19",
+    "t": "bad",
+    "lines": [
+     "운동 후에 마시니 머리가 맑아지고 덜 피곤해요!",
+     "일반 생수랑은 확실히 달라요."
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "산소는 세포호흡에 꼭 필요하므로 산소수를 마시면 체내 산소 공급에 도움이 될 수 있어요.",
+     "운동 후 피로 회복에 좋다는 의견도 있어요."
+    ]
+   }
+  ],
+  "model": {
+   "3": "혈액의 산소는 대부분 헤모글로빈에 결합해 운반되는데, 폐를 지난 헤모글로빈은 이미 약 98% 포화되어 더 실을 여지가 거의 없다. 실제로 산소수를 마셔도 혈중 산소 포화도와 운동 능력은 일반 물과 차이가 없었다. 따라서 마신 산소가 온몸 세포에 공급되어 피로가 회복된다는 것은 거짓이다."
+  }
+ },
+ {
+  "id": "sansevieria",
+  "area": 3,
+  "name": "산세베리아",
+  "em": "🪴",
+  "color": "#2f9e6b",
+  "brand": "꿀잠 산세베리아 화분",
+  "copy": "침실에 두는 천연 산소 공장",
+  "tags": [
+   "광합성",
+   "CAM식물",
+   "세포호흡"
+  ],
+  "s": [
+   {
+    "text": "잠들기 전 답답한 침실 공기, 걱정되시죠?"
+   },
+   {
+    "text": "산세베리아는 밤에도 이산화 탄소를 흡수하는 특별한 식물이에요."
+   },
+   {
+    "text": "그래서 밤새 산소를 내뿜어 침실 공기를 상쾌하게 해 줘요.",
+    "f": true
+   },
+   {
+    "text": "잎에 물을 저장해서 물을 자주 주지 않아도 돼요."
+   },
+   {
+    "text": "초보 식집사도 키우기 쉬운 반려 식물!"
+   }
+  ],
+  "cards": [
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 8.2 「광합성의 명반응」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reactions-of-photosynthesis",
+    "t": "key",
+    "lines": [
+     "명반응은 빛에너지를 ATP와 NADPH의 화학 에너지로 바꾸며, 빛이 있어야 일어난다.",
+     "광계 Ⅱ는 빛에너지로 물을 분해해 전자를 얻고, 이때 산소가 나온다.",
+     "엽록소 a는 주로 파란빛과 빨간빛을 흡수하고 초록빛은 거의 흡수하지 않아 반사한다."
+    ]
+   },
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 8.3 「빛에너지로 유기물 만들기」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/8-3-using-light-energy-to-make-organic-molecules",
+    "t": "key",
+    "lines": [
+     "선인장 같은 사막 식물은 서늘한 밤에 기공을 열어 물 손실을 줄인다.",
+     "밤에 받아들인 이산화 탄소는 일시적으로 고정해 저장해 둔다.",
+     "낮에는 기공을 닫은 채 저장해 둔 이산화 탄소를 광합성에 쓴다."
+    ]
+   },
+   {
+    "ic": "ency",
+    "src": "『글로벌 세계 대백과사전』 「광합성」 (요약)",
+    "by": "글로벌 세계 대백과사전 편찬 (위키문헌 공개본)",
+    "url": "https://ko.wikisource.org/wiki/글로벌_세계_대백과사전/생물II·식물·관찰/식물의_생리와_발생/광합성과_호흡/광합성",
+    "t": "key",
+    "lines": [
+     "어두운 곳에서는 광합성이 일어나지 않고, 호흡에 의한 산소 흡수와 이산화 탄소 방출만 나타난다.",
+     "빛을 세게 하면 광합성 속도는 일정 한도까지 증가하지만, 그 뒤로는 빛을 더 세게 해도 늘지 않는데 이때의 빛의 세기를 광포화점이라 한다.",
+     "강한 빛에서는 이산화 탄소 농도가, 약한 빛에서는 빛의 세기가 광합성 속도를 정한다.",
+     "식물은 밤에도 호흡하므로, 낮의 광합성량이 밤낮의 호흡 소모량보다 커야 자란다."
+    ]
+   },
+   {
+    "ic": "gov",
+    "src": "농촌진흥청 웹진 「나만의 작은 숲을 만들어요: 공기정화식물 놓기」 (요약)",
+    "by": "김우영 (농촌진흥청 국립원예특작과학원 농업연구사)",
+    "date": "2023",
+    "url": "https://rda.go.kr/webzine/2023/03/sub3-5.html",
+    "t": "bad",
+    "why": "국가 기관 글이라도 틀릴 수 있어요. 산소는 빛이 있어야 일어나는 명반응에서 나오므로 밤에는 나올 수 없어요. 출처만 보지 말고 내용을 과학 개념과 맞춰 봐야 해요.",
+    "lines": [
+     "다육식물은 낮에 받은 빛에너지를 이용해 밤에 대사 활동을 한다.",
+     "그래서 밤에 산소를 내놓는다.",
+     "밤에 잠을 자는 침실에는 선인장과 다육식물을 두는 것을 추천한다."
+    ]
+   },
+   {
+    "ic": "yt",
+    "src": "산세베리아 키우는 법",
+    "by": "유튜버 「초록손」",
+    "date": "조회수 9.2만회",
+    "t": "trap",
+    "lines": [
+     "산세베리아 키우는 법 알려 드릴게요!",
+     "산세베리아는 밤에 기공을 열고 이산화 탄소를 흡수해요.",
+     "물은 한 달에 한 번이면 충분해요."
+    ]
+   },
+   {
+    "ic": "blog",
+    "src": "침실 인테리어 완성기",
+    "by": "블로거 「홈스타일링」",
+    "date": "2025.05.21",
+    "t": "bad",
+    "lines": [
+     "침실 인테리어 완성🪴",
+     "산세베리아 한 그루면 공기청정기가 필요 없어요.",
+     "밤새 산소가 나와서 아침이 상쾌해요!"
+    ]
+   },
+   {
+    "ic": "insta",
+    "src": "@plant_daddy",
+    "by": "식물 판매자",
+    "date": "2일 전",
+    "t": "bad",
+    "lines": [
+     "밤에도 산소 뿜뿜하는 효자 식물🌙",
+     "침실에 하나씩 꼭 들이세요!",
+     "#산세베리아 #공기정화식물 #반려식물"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "고모와의 대화",
+    "by": "고모",
+    "date": "오후 2:05",
+    "t": "bad",
+    "chat": [
+     [
+      "고모",
+      "집들이 선물로 산세베리아 보낼게~"
+     ],
+     [
+      "고모",
+      "밤에 산소 나오는 식물이라 침실에 두면 좋대"
+     ],
+     [
+      "고모",
+      "잘 키워 봐"
+     ],
+     [
+      "나",
+      "감사합니다 고모!"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "산세베리아는 CAM 식물이라 밤에 기공을 열고 광합성을 해요.",
+     "그래서 밤에도 산소를 방출하기 때문에 침실에 두기 좋은 식물로 알려져 있어요."
+    ]
+   }
+  ],
+  "model": {
+   "2": "산세베리아 같은 식물이 밤에 기공을 열어 이산화 탄소를 흡수·저장하는 것은 맞다. 그러나 산소는 빛에너지로 물을 분해하는 명반응에서 나오므로 빛이 없는 밤에는 나오지 않는다. 오히려 밤에는 호흡으로 산소를 흡수하므로 밤새 산소를 내뿜는다는 것은 거짓이다."
+  }
+ },
+ {
+  "id": "growled",
+  "area": 3,
+  "name": "식물 성장 LED",
+  "em": "💡",
+  "color": "#8e44ad",
+  "brand": "그로우 맥스 식물등",
+  "copy": "햇빛보다 강하게, 24시간 쑥쑥",
+  "tags": [
+   "광합성",
+   "광포화",
+   "광저해"
+  ],
+  "s": [
+   {
+    "text": "햇빛이 부족한 방에서도 식물을 키우고 싶다면?"
+   },
+   {
+    "text": "식물은 빛에너지로 광합성을 해요."
+   },
+   {
+    "text": "광합성에 잘 쓰이는 빨간빛과 파란빛 위주의 LED예요."
+   },
+   {
+    "text": "빛이 강할수록 광합성이 계속 늘어나니 최대 밝기로 쓰세요!",
+    "f": true
+   },
+   {
+    "text": "24시간 켜 두면 성장이 극대화돼요.",
+    "f": true
+   },
+   {
+    "text": "USB 연결로 어디서나 간편하게 설치!"
+   }
+  ],
+  "cards": [
+   {
+    "ic": "ency",
+    "src": "『글로벌 세계 대백과사전』 「광합성」 (요약)",
+    "by": "글로벌 세계 대백과사전 편찬 (위키문헌 공개본)",
+    "url": "https://ko.wikisource.org/wiki/글로벌_세계_대백과사전/생물II·식물·관찰/식물의_생리와_발생/광합성과_호흡/광합성",
+    "t": "key",
+    "lines": [
+     "어두운 곳에서는 광합성이 일어나지 않고, 호흡에 의한 산소 흡수와 이산화 탄소 방출만 나타난다.",
+     "빛을 세게 하면 광합성 속도는 일정 한도까지 증가하지만, 그 뒤로는 빛을 더 세게 해도 늘지 않는데 이때의 빛의 세기를 광포화점이라 한다.",
+     "강한 빛에서는 이산화 탄소 농도가, 약한 빛에서는 빛의 세기가 광합성 속도를 정한다.",
+     "식물은 밤에도 호흡하므로, 낮의 광합성량이 밤낮의 호흡 소모량보다 커야 자란다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『Frontiers in Plant Science』 리뷰 「광계 Ⅱ 유지에 대한 새로운 시각」 (번역·요약)",
+    "by": "J. Liu, Y. Lu, W. Hua, R. L. Last (미국 미시간주립대 외)",
+    "date": "2019",
+    "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2019.00975/full",
+    "t": "key",
+    "lines": [
+     "빛이 지나치게 강하면 광계 Ⅱ, 특히 반응 중심의 D1 단백질이 손상된다. 이를 광저해라고 한다.",
+     "식물은 손상된 단백질을 새것으로 바꾸어 광계 Ⅱ를 수리한다.",
+     "광저해가 일어나면 광합성 효율이 떨어져 생장과 생산량이 줄어든다."
+    ]
+   },
+   {
+    "ic": "paper",
+    "src": "학술지 『Nature Communications』 논문 「연속광 내성을 주는 유전자 자리」 (번역·요약)",
+    "by": "A. I. Velez-Ramirez 외 (네덜란드 바헤닝언대)",
+    "date": "2014",
+    "url": "https://research.wur.nl/en/publications/a-single-locus-confers-tolerance-to-continuous-light-and-allows-s/",
+    "t": "key",
+    "lines": [
+     "토마토를 24시간 계속 빛 아래에서 키우면 잎이 손상되는 현상이 1920년대부터 알려져 있었다.",
+     "연구진은 야생 토마토에서 연속광을 견디게 해 주는 유전자 자리를 찾았다.",
+     "이 유전자 자리를 가진 토마토는 연속광에서도 잎 손상 없이 수확량을 크게 늘릴 수 있었다."
+    ]
+   },
+   {
+    "ic": "book",
+    "by": "M. A. Clark 외 (미국 라이스대학교 OpenStax)",
+    "date": "2018",
+    "src": "공개 대학 교과서 『Biology 2e』 8.2 「광합성의 명반응」 (번역·요약)",
+    "url": "https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reactions-of-photosynthesis",
+    "t": "sub",
+    "lines": [
+     "명반응은 빛에너지를 ATP와 NADPH의 화학 에너지로 바꾸며, 빛이 있어야 일어난다.",
+     "광계 Ⅱ는 빛에너지로 물을 분해해 전자를 얻고, 이때 산소가 나온다.",
+     "엽록소 a는 주로 파란빛과 빨간빛을 흡수하고 초록빛은 거의 흡수하지 않아 반사한다."
+    ]
+   },
+   {
+    "ic": "qa",
+    "src": "상품 문의 게시판",
+    "by": "판매자 답변",
+    "date": "2025.10.27",
+    "t": "trap",
+    "lines": [
+     "Q. 왜 LED가 보라색이에요?",
+     "A. 식물은 초록빛을 상대적으로 덜 흡수하고 반사해서 초록색으로 보여요.",
+     "A. 그래서 잘 흡수하는 빨간빛과 파란빛을 섞어서 보라색으로 보여요."
+    ]
+   },
+   {
+    "ic": "review",
+    "src": "식물 카페 후기",
+    "by": "회원 「몬스테라맘」",
+    "date": "2025.11.03",
+    "t": "bad",
+    "lines": [
+     "최대 밝기로 24시간 켜 뒀더니 일주일 만에 쑥쑥 컸어요!",
+     "잎이 좀 노래지긴 했는데 영양제 주면 되겠죠?"
+    ]
+   },
+   {
+    "ic": "kakao",
+    "src": "삼촌과의 대화",
+    "by": "삼촌",
+    "date": "오후 5:58",
+    "t": "bad",
+    "chat": [
+     [
+      "삼촌",
+      "조카야 식물등 샀다며"
+     ],
+     [
+      "삼촌",
+      "빛은 무조건 세게, 오래 쏘는 게 최고야"
+     ],
+     [
+      "삼촌",
+      "24시간 켜 둬"
+     ],
+     [
+      "나",
+      "넵!"
+     ]
+    ]
+   },
+   {
+    "ic": "ai",
+    "t": "ai",
+    "ai": [
+     "광합성은 빛에너지를 이용하므로 빛이 강하고 오래 비출수록 광합성량이 늘어나요.",
+     "그래서 성장이 빨라지므로 광고 내용은 과학적으로 맞아요."
+    ]
+   }
+  ],
+  "model": {
+   "3": "빛의 세기가 광포화점에 이르면 광합성 속도는 더 늘지 않는다. 또 빛이 지나치게 강하면 광계 Ⅱ가 손상되는 광저해가 일어나 광합성 효율이 떨어지므로, 빛이 강할수록 광합성이 계속 늘어난다는 것은 거짓이다.",
+   "4": "토마토처럼 24시간 계속 빛을 받으면 잎이 손상되는 식물이 있다. 따라서 24시간 켜 두면 성장이 극대화된다는 것은 거짓이다."
+  }
+ }
+];
+
+
+/* ===================== 상태 ===================== */
+const LS = 'factcheck_v2';
+let S; try{ S = JSON.parse(localStorage.getItem(LS)) || {} }catch(e){ S = {} }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+S.done = S.done || {}; S.outbox = S.outbox || [];
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const adById = id => ADS.find(a => a.id === id);
+const falseIdx = ad => ad.s.map((x,i)=>x.f?i:-1).filter(i=>i>=0);
+const NUM = '①②③④⑤⑥⑦⑧⑨⑩';
+const cardLabel = i => `카드 ${NUM[i]}`;
+const tagsHtml = ad => `<div class="tags">${ad.tags.map(t=>`<span>#${esc(t)}</span>`).join('')}</div>`;
+const CAT = {src:'출처·글쓴이', logic:'내용·논리'};
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+function shuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function ask(msg){ return new Promise(res=>{ const m=document.createElement('div'); m.className='modal center';
+  m.innerHTML=`<div class="sheet"><p style="font-size:16px;line-height:1.5;margin:4px 0 12px">${esc(msg)}</p>
+  <div class="two"><button class="btn light" data-v="0">취소</button><button class="btn" data-v="1">확인</button></div></div>`;
+  m.addEventListener('click',e=>{ const v=e.target.dataset&&e.target.dataset.v; if(v==null&&e.target!==m) return; m.remove(); res(v==='1'); });
+  document.body.appendChild(m); }); }
+
+/* 카드의 판단 조각: 'm' = 출처·글쓴이 줄, 숫자 = 본문 문장 */
+function cardTitle(cd){ return cd.t==='ai' ? 'AI 챗봇에게 물어본 대화' : cd.src; }
+function segText(cd, k){
+  if (k==='m') return cd.t==='ai' ? '출처: AI 챗봇' : `출처: ${cd.src}${cd.by?' · 글쓴이: '+cd.by:''}${cd.date?' · '+cd.date:''}`;
+  if (cd.chat) return `${cd.chat[k][0]}: ${cd.chat[k][1]}`;
+  if (cd.ai) return 'AI: ' + cd.ai[k];
+  return cd.lines[k];
+}
+function cardPlain(cd){
+  if (cd.chat) return cd.chat.map(x=>`${x[0]}: ${x[1]}`).join(' / ');
+  if (cd.ai) return '(광고 캡처) 이거 맞아? → AI: ' + cd.ai.join(' ');
+  return cd.lines.join(' ');
+}
+
+function mascot(size=90, mood='happy'){
+  const mouth = mood==='happy' ? '<path d="M40 52 Q48 60 56 52" stroke="#1b1b1f" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    : '<path d="M41 55 L55 53" stroke="#1b1b1f" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+    <line x1="68" y1="68" x2="92" y2="92" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round"/>
+    <line x1="68" y1="68" x2="90" y2="90" stroke="#f5b301" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="46" cy="44" r="34" fill="#fff" stroke="#1b1b1f" stroke-width="6"/><circle cx="46" cy="44" r="26" fill="#e8f3ff"/>
+    <ellipse cx="36" cy="40" rx="4" ry="5" fill="#1b1b1f"/><ellipse cx="56" cy="40" rx="4" ry="5" fill="#1b1b1f"/>
+    <circle cx="37.5" cy="38" r="1.5" fill="#fff"/><circle cx="57.5" cy="38" r="1.5" fill="#fff"/>
+    <ellipse cx="30" cy="50" rx="5" ry="3" fill="#ffb3c1"/><ellipse cx="62" cy="50" rx="5" ry="3" fill="#ffb3c1"/>${mouth}
+    <path d="M26 26 Q34 18 44 20" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/></svg>`;
+}
+
+/* ===================== 화면 공통 ===================== */
+const STEP_NAMES = ['광고 읽기','근거 카드 검토','틀린 곳 짚기','근거 서술','모범답안 비교','알게 된 점'];
+function topbar(back){
+  return `<div class="top">${back?`<button class="back" onclick="${back}" aria-label="뒤로">←</button>`:''}
+    <span class="logo">팩트<b>체크</b></span>${S.user?`<span class="who">${esc(S.user.id)} ${esc(S.user.name)}</span>`:''}</div>`;
+}
+function stepbar(n){ return `<div class="steps">${STEP_NAMES.map((_,i)=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><div class="stepname">${n+1}단계 · ${STEP_NAMES[n]}</div>`; }
+function bottom(html, hint=''){ return `<div class="bottom"><div>${hint?`<div class="hint">${hint}</div>`:''}${html}</div></div>`; }
+
+function render(){
+  window.scrollTo(0,0);
+  if (!S.user) return renderLogin();
+  if (!S.cur || S.showList) return renderList();
+  if (S.cur.step === 'done') return renderDone();
+  [renderAd, renderCards, renderPick, renderWrite, renderModel, renderRevise][S.cur.step]();
+}
+
+function renderLogin(){
+  app.innerHTML = `${topbar()}
+  <div class="title"><span class="kicker">FACT CHECK</span>
+    <h1>광고 속<br><span class="f">거짓말</span>을 찾아라</h1>
+    <p>근거를 따져 고르고, 틀린 곳을 과학으로 밝혀요.</p>${mascot(110)}</div>
+  <div class="wrap"><div class="box">
+    <label class="f" for="sid">학번 (5자리)</label><input type="text" id="sid" inputmode="numeric" maxlength="5" placeholder="예: 20101">
+    <label class="f" for="sname">이름</label><input type="text" id="sname" maxlength="10" placeholder="이름">
+    <div class="err" id="err"></div>
+    <button class="btn" onclick="doLogin()">팩트체커 등록</button></div></div>`;
+}
+function doLogin(){
+  const id = $('#sid').value.trim(), name = $('#sname').value.trim();
+  if (!/^\d{5}$/.test(id)) return $('#err').textContent = '학번은 숫자 5자리로 입력해 주세요.';
+  if (!name) return $('#err').textContent = '이름을 입력해 주세요.';
+  if (S.user && S.user.id !== id) { S.done = {}; S.cur = null; }
+  S.user = {id, name}; save(); render();
+}
+async function logout(){ if(!await ask('다른 학생으로 바꿀까요? 이 기기의 완료 표시가 지워져요.')) return; S = {done:{}, outbox:S.outbox}; save(); render(); }
+
+function renderList(){
+  const nDone = Object.keys(S.done).length;
+  const going = S.cur && S.cur.step!=='done' ? adById(S.cur.ad) : null;
+  app.innerHTML = `${topbar()}
+  <div class="wrap">
+    <div style="display:flex;gap:10px;align-items:flex-end">${mascot(70, nDone?'happy':'hmm')}
+      <div class="bubble">${nDone ? `벌써 <b>${nDone}개</b>를 팩트체크했어요! 다른 광고도 도전해 볼까요?` : '광고 하나를 골라 팩트체크해 보세요. 영역은 자유예요!'}</div></div>
+    ${going?`<button class="btn" style="margin-top:14px" onclick="S.showList=false;save();render()">${going.em} ${esc(going.name)} 이어서 하기</button>`:''}
+    ${AREAS.map((ar,ai)=>`
+      <div class="area"><span class="tag">영역 ${ai+1}</span><b>${ar}</b></div>
+      <div class="adlist">${ADS.filter(a=>a.area===ai).map(a=>`
+        <button class="adbtn" onclick="startAd('${a.id}')">${S.done[a.id]?'<span class="done">완료</span>':''}
+          <span class="em">${a.em}</span><span class="nm">${esc(a.name)}</span><span class="cp">“${esc(a.copy)}”</span>
+          <span class="small muted">틀린 문장 ${falseIdx(a).length}개</span>${tagsHtml(a)}</button>`).join('')}</div>`).join('')}
+    <button class="btn light" style="margin-top:22px" onclick="logout()">학생 바꾸기</button>
+    ${S.outbox.length?`<p class="small muted" style="text-align:center">전송 대기 중인 기록 ${S.outbox.length}개 · <a href="#" onclick="flush(true);return false">다시 보내기</a></p>`:''}
+  </div>`;
+}
+async function startAd(id){
+  if (S.cur && S.cur.ad === id && S.cur.step !== 'done') { S.showList=false; save(); return render(); }
+  if (S.cur && S.cur.ad !== id && S.cur.step !== 'done' && S.cur.step > 0 && !await ask('진행 중인 광고가 있어요. 새 광고를 시작할까요?')) return;
+  const ad = adById(id);
+  S.cur = { ad:id, step:0, start:Date.now(), order:shuffle(ad.cards.length), adopt:{}, checks:{}, memo:{}, pick:[], cite:{}, first:{}, final:{} };
+  S.showList=false; save(); render();
+}
+function backToList(){ S.showList=true; save(); render(); }
+function setStep(n){ S.cur.step = n; save(); render(); }
+
+/* 광고 본문. mode: read | pick | reveal */
+function adHtml(ad, mode){
+  const c = S.cur;
+  const body = ad.s.map((x,i)=>{
+    if (mode==='pick') return `<button class="sen ${c.pick.includes(i)?'pick':''}" onclick="togglePick(${i})">${esc(x.text)}</button>`;
+    if (mode==='reveal'){
+      const mine=c.pick.includes(i);
+      if (x.f) return `<span class="sen isf">${esc(x.text)}<sup>✕ 거짓${mine?' · 찾음':''}</sup></span>`;
+      if (mine) return `<span class="sen wrong">${esc(x.text)}<sup>내가 고른 곳</sup></span>`;
+      return `<span class="sen ist">${esc(x.text)}</span>`;
+    }
+    return `<span class="sen">${esc(x.text)}</span>`;
+  }).join(' ');
+  return `<div class="ad"><div class="head" style="background:${ad.color}">
+      <span class="badge">광고</span><div class="cp2">“${esc(ad.copy)}”</div><h2>${esc(ad.brand)}</h2><span class="em">${ad.em}</span></div>
+    <div class="body">${body}</div>
+    <div class="foot">${tagsHtml(ad)}<div style="margin-top:6px">※ 실제 광고 문구를 바탕으로 만든 활동용 광고예요.</div></div></div>`;
+}
+
+/* 1. 광고 읽기 */
+function renderAd(){
+  const ad = adById(S.cur.ad);
+  app.innerHTML = `${topbar('backToList()')}${stepbar(0)}
+  <div class="wrap">${adHtml(ad,'read')}
+    <div style="display:flex;gap:10px;align-items:flex-end;margin-top:14px">${mascot(60,'hmm')}
+      <div class="bubble">이 광고에는 <b>틀린 문장이 ${falseIdx(ad).length}개</b> 숨어 있어요. 맞는 말도 섞여 있으니 꼼꼼히! 먼저 근거 카드를 모아 볼까요?</div></div>
+  </div>${bottom(`<button class="btn" onclick="setStep(1)">근거 카드 보러 가기</button>`)}`;
+}
+
+/* 2. 근거 카드 */
+function jGet(ci){ const j=S.cur.checks[ci]; if(!j||Array.isArray(j)) return null; if(!Array.isArray(j.hl)) j.hl = j.hl==null?[]:[j.hl]; return j; }
+function J(ci){ return jGet(ci) || (S.cur.checks[ci]={src:null,logic:null,hl:[]}); }
+function jDone(ci){ const j=jGet(ci); return !!j && j.src!==null && j.logic!==null && j.hl.length>0; }
+function jStarted(ci){ const j=jGet(ci); return !!j && (j.src!==null||j.logic!==null||j.hl.length>0); }
+const YN = v => v===true?'<span class="ok">✔ 믿을 만함</span>':v===false?'<span class="bad">✖ 의심스러움</span>':'<span class="muted">아직</span>';
+const YN1 = v => v===true?'믿음':v===false?'의심':'-';
+function checksHtml(ci, cd){
+  const j=jGet(ci); if(!jStarted(ci)) return '';
+  return `<div class="jsum"><div><span class="c">출처·글쓴이</span>${YN(j.src)}</div><div><span class="c">내용·논리</span>${YN(j.logic)}</div>
+    ${j.hl.map(k=>`<div class="hlq">🖍 ${esc(segText(cd,k))}</div>`).join('')}</div>`;
+}
+function renderCards(){
+  const ad = adById(S.cur.ad), c = S.cur;
+  const total = ad.cards.length, decided = Object.keys(c.adopt).length, yes = Object.values(c.adopt).filter(v=>v).length;
+  const opened = c.order.filter(ci=>jStarted(ci) || c.adopt[ci]!==undefined);
+  app.innerHTML = `${topbar('backToList()')}${stepbar(1)}
+  <div class="wrap">
+    <details class="box" style="margin:0 0 12px"><summary><b>📰 광고 다시 보기</b></summary>${adHtml(ad,'read')}</details>
+    <p class="small" style="line-height:1.6">카드를 열어 ① 판단에 중요한 문장에 <b>🖍 형광펜</b>을 칠하고(여러 개 가능) ② <b>출처·글쓴이</b>와 <b>내용·논리</b>가 각각 믿을 만한지 고른 뒤 ③ 근거로 <b>채택</b>할지 결정하세요.</p>
+    <div class="cards">${c.order.map((ci,i)=>{ const cd=ad.cards[ci]; const st=c.adopt[ci]; const jj=jGet(ci);
+      return `<button class="cbtn ${st===true?'yes':st===false?'no_':''}" onclick="openCard(${ci},${i})">
+        <span class="no">${cardLabel(i)}</span>${st===true?'<span class="st">채택</span>':st===false?'<span class="st">기각</span>':''}
+        <span class="ic">${KIND[cd.ic][0]}</span><span class="kd">${KIND[cd.ic][1]}</span><span class="src">${esc(cardTitle(cd))}</span>
+        ${jStarted(ci)?`<span class="cnt">출처 ${YN1(jj.src)} · 내용 ${YN1(jj.logic)}${jj.hl.length?' · 🖍'+jj.hl.length:''}${c.memo[ci]?' · 📝':''}</span>`:''}</button>`;}).join('')}</div>
+    <details class="box" style="margin-top:16px" ${opened.length?'open':''}><summary><b>내 판단 모아 보기</b> <span class="small muted">(${opened.length}장)</span></summary>
+      ${opened.length?opened.map(ci=>{ const i=c.order.indexOf(ci), cd=ad.cards[ci], st=c.adopt[ci];
+        return `<div style="margin-top:12px"><b>${cardLabel(i)} ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}</b>
+          <span class="small ${st===true?'ok':st===false?'bad':'muted'}">${st===true?'채택':st===false?'기각':'결정 전'}</span>
+          ${c.memo[ci]?`<div class="small" style="margin-top:4px">📝 ${esc(c.memo[ci])}</div>`:''}
+          ${checksHtml(ci,cd)}<button class="btn light sm" onclick="openCard(${ci},${i})">카드 다시 열기</button></div>`; }).join('')
+        :'<p class="small muted">카드를 열어 판단하면 여기에 모여요.</p>'}</details>
+  </div>${bottom(`<button class="btn" ${decided<total||yes<1?'disabled':''} onclick="setStep(2)">틀린 곳 짚으러 가기</button>`,
+    decided<total?`카드 ${total}장을 모두 채택/기각해요 (${decided}/${total})`: yes<1?'근거를 1장 이상 채택해야 해요':`채택 ${yes}장 · 기각 ${total-yes}장`)}`;
+}
+
+function segBtn(ci, k, html, extraCls=''){
+  if (k==='m') return `<div class="seg ${extraCls}">${html}</div>`;
+  const j=jGet(ci), on = j && j.hl.includes(k);
+  return `<button class="seg ${extraCls} ${on?'hl':''}" data-k="${k}">${on?'<span class="lab">🖍</span>':''}${html}</button>`;
+}
+function cardDoc(ci, cd){
+  const ad = adById(S.cur.ad);
+  const meta = segBtn(ci,'m', cd.t==='ai' ? '🤖 <b>AI 챗봇</b>' : `${KIND[cd.ic][0]} <b>${esc(cd.src)}</b>${cd.by?` · 글쓴이: ${esc(cd.by)}`:''}${cd.date?` · ${esc(cd.date)}`:''}${cd.url?` · <a href="${esc(cd.url)}" target="_blank" rel="noopener">원문 ↗</a>`:''}`, 'meta');
+  if (cd.t==='ai') return `<div class="doc">${meta}<div class="chat ai">
+      <div class="msg me"><div class="bb" style="padding:6px"><div class="cap"><div class="capbar">📷 스크린샷_광고.png</div>${adHtml(ad,'read')}</div></div></div>
+      <div class="msg me"><div class="bb">이거 맞아?</div></div>
+      <div class="msg"><span class="nm">🤖 AI 챗봇</span>${cd.ai.map((t,k)=>segBtn(ci,k,esc(t))).join('')}</div></div></div>`;
+  if (cd.chat) return `<div class="doc">${meta}<div class="chat">${cd.chat.map((m,k)=>`
+      <div class="msg ${m[0]==='나'?'me':''}">${m[0]==='나'?'':`<span class="nm">${esc(m[0])}</span>`}${segBtn(ci,k,esc(m[1]))}</div>`).join('')}</div></div>`;
+  return `<div class="doc">${meta}${cd.lines.map((t,k)=>segBtn(ci,k,esc(t))).join('')}</div>`;
+}
+function openCard(ci, i){
+  const ad = adById(S.cur.ad), cd = ad.cards[ci];
+  const m = document.createElement('div'); m.className='modal';
+  function draw(){
+    const j = J(ci), done = jDone(ci);
+    const sheet = m.querySelector('.sheet'); const top = sheet ? sheet.scrollTop : 0;
+    const yn = f => `<div class="opt"><button data-f="${f}" data-ok="1" class="${j[f]===true?'on g':''}">믿을 만하다</button><button data-f="${f}" data-ok="0" class="${j[f]===false?'on r':''}">의심스럽다</button></div>`;
+    m.innerHTML = `<div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="kindb">${KIND[cd.ic][1]}</span><span class="small muted">${cardLabel(i)}</span></div>
+      <div class="tip">① 판단에 중요한 문장을 눌러 🖍 형광펜을 칠해요 (여러 개 가능, 다시 누르면 지워져요). ② 아래에서 출처와 내용을 각각 판단해요.</div>
+      ${cardDoc(ci, cd)}
+      <div class="judge">
+        <div class="q" style="margin-top:0">출처·글쓴이는 믿을 만한가요?</div>
+        <div class="quote">${esc(segText(cd,'m'))}</div>${yn('src')}
+        <div class="q">🖍 형광펜 칠한 문장 ${j.hl.length?j.hl.length+'개':''}</div>
+        <div class="quote">${j.hl.length?j.hl.slice().sort((a,b)=>a-b).map(k=>`<div style="margin:2px 0">🖍 ${esc(segText(cd,k))}</div>`).join(''):'<span class="muted">위 카드에서 중요한 문장을 눌러요</span>'}</div>
+        <div class="q">내용·논리는 믿을 만한가요?</div>${yn('logic')}
+      </div>
+      <label class="f">메모 (선택)</label>
+      <textarea id="cmemo" style="min-height:56px" maxlength="200" placeholder="예: 출처가 불분명한데 내용은 그럴듯함"></textarea>
+      <div class="two" style="margin-top:6px"><button class="btn light" data-v="0" ${done?'':'disabled'}>기각</button><button class="btn adopt" data-v="1" ${done?'':'disabled'}>근거로 채택</button></div>
+      ${done?'':'<p class="small muted" style="text-align:center;margin:6px 0 0">형광펜 1개 이상과 두 판단을 마치면 채택·기각할 수 있어요.</p>'}
+      <button class="btn light" style="border-style:dashed;box-shadow:none" data-v="x">닫기</button></div>`;
+    m.querySelector('#cmemo').value = S.cur.memo[ci]||'';
+    m.querySelector('.sheet').scrollTop = top;
+  }
+  function keep(){ const t=m.querySelector('#cmemo'); if(t){ const v=t.value.trim(); if(v) S.cur.memo[ci]=v; else delete S.cur.memo[ci]; } }
+  function close(){ keep(); save(); m.remove(); renderCards(); }
+  m.addEventListener('click', e=>{
+    if (e.target===m) return close();
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset, j = J(ci); keep();
+    if (d.k!==undefined){ const k=+d.k; j.hl = j.hl.includes(k) ? j.hl.filter(x=>x!==k) : [...j.hl,k]; save(); return draw(); }
+    if (d.f){ j[d.f] = d.ok==='1'; save(); return draw(); }
+    if (d.v==='x') return close();
+    if (d.v==='0'||d.v==='1'){ S.cur.adopt[ci] = d.v==='1'; return close(); }
+  });
+  draw(); document.body.appendChild(m);
+}
+
+/* 3. 틀린 곳 짚기 */
+function togglePick(i){
+  const c=S.cur, n=falseIdx(adById(c.ad)).length;
+  if (c.pick.includes(i)) c.pick = c.pick.filter(x=>x!==i);
+  else { if (c.pick.length>=n) return toast(`${n}개까지만 고를 수 있어요`); c.pick.push(i); }
+  save(); const y=window.scrollY; renderPick(); window.scrollTo(0,y);
+}
+function renderPick(){
+  const ad=adById(S.cur.ad), c=S.cur, n=falseIdx(ad).length;
+  app.innerHTML = `${topbar('setStep(1)')}${stepbar(2)}
+  <div class="wrap"><p>이 광고에서 <b style="color:var(--false)">틀린 문장 ${n}개</b>를 눌러 밑줄을 그으세요.</p>${adHtml(ad,'pick')}${viewerHtml()}</div>
+  ${bottom(`<button class="btn" ${c.pick.length!==n?'disabled':''} onclick="setStep(3)">제출하고 정답 확인</button>`, `${c.pick.length}/${n}개 선택`)}`;
+}
+
+/* 4. 근거 서술 */
+function adoptedList(){ const c=S.cur; return c.order.map((ci,i)=>({ci,i})).filter(x=>c.adopt[x.ci]===true); }
+/* 채택한 근거 보기: 칩으로 골라 펼친 카드만 보여 줌 */
+function cardRows(cd){
+  if (cd.chat) return cd.chat.map(m=>`${m[0]}: ${m[1]}`);
+  if (cd.ai) return cd.ai.map(t=>'AI: '+t);
+  return cd.lines;
+}
+function cardFull(ci, i){
+  const ad=adById(S.cur.ad), cd=ad.cards[ci], j=jGet(ci)||{src:null,logic:null,hl:[]};
+  return `<div class="vcard"><div class="vh">${cardLabel(i)} ${KIND[cd.ic][0]} <b>${esc(cardTitle(cd))}</b></div>
+    <div class="vmeta">${esc(segText(cd,'m'))}${cd.url?` · <a href="${esc(cd.url)}" target="_blank" rel="noopener">원문 ↗</a>`:''}</div>
+    ${cd.t==='ai'?'<div class="vrow muted">나: (광고 캡처 이미지) 이거 맞아?</div>':''}
+    ${cardRows(cd).map((t,k)=>`<div class="vrow ${j.hl.includes(k)?'hl':''}">${j.hl.includes(k)?'🖍 ':''}${esc(t)}</div>`).join('')}
+    <div class="vj">출처·글쓴이 ${YN(j.src)} · 내용·논리 ${YN(j.logic)}</div>
+    ${S.cur.memo[ci]?`<div class="vj">📝 ${esc(S.cur.memo[ci])}</div>`:''}</div>`;
+}
+function viewerHtml(){
+  const c=S.cur, list=adoptedList(); c.view=(c.view||[]).filter(ci=>c.adopt[ci]===true);
+  return `<div class="box viewer"><div class="vt">📂 내가 채택한 근거 <span class="small muted">눌러서 내용 펼치기</span></div>
+    <div class="cite">${list.map(x=>`<button class="chip ${c.view.includes(x.ci)?'on':''}" onclick="toggleView(${x.ci})">${cardLabel(x.i)} ${KIND[adById(c.ad).cards[x.ci].ic][0]}</button>`).join('')}</div>
+    ${c.view.length?list.filter(x=>c.view.includes(x.ci)).map(x=>cardFull(x.ci,x.i)).join(''):''}</div>`;
+}
+function toggleView(ci){
+  const c=S.cur; c.view=c.view||[];
+  c.view = c.view.includes(ci) ? c.view.filter(x=>x!==ci) : [...c.view, ci];
+  save(); const y=window.scrollY; render(); window.scrollTo(0,y);
+}
+
+function renderWrite(){
+  const ad=adById(S.cur.ad), c=S.cur, fids=falseIdx(ad);
+  const hits = c.pick.filter(p=>fids.includes(p)).length;
+  app.innerHTML = `${topbar()}${stepbar(3)}
+  <div class="wrap">
+    <div style="text-align:center"><span class="stamp ${hits===fids.length?'okk':''}">${hits===fids.length?'정확해요!':'아쉬워요'}</span>
+      <div class="score">${fids.length}곳 중 ${hits}곳을 찾았어요</div></div>
+    ${adHtml(ad,'reveal')}
+    <p class="small" style="margin-top:16px;line-height:1.6">빨간 밑줄 문장이 <b>왜 틀렸는지</b> 써 보세요. 채택한 카드 중 근거로 쓸 카드를 1장 이상 고르고, 카드의 개념을 이어서 결론을 끌어내요.</p>
+    ${viewerHtml()}
+    ${fids.map(fid=>{ const cs=c.cite[fid]||[];
+      return `<div class="box"><div class="qt">${esc(ad.s[fid].text)}</div>
+        <label class="f">근거로 인용할 문장</label>
+        ${quotesHtml(fid, true)}
+        <button class="btn light sm" style="margin-top:6px" onclick="openQuotePicker(${fid})">＋ 채택한 카드에서 문장 고르기</button>
+        <label class="f">왜 틀렸을까?</label>
+        <textarea oninput="saveText('first',${fid},this.value)" placeholder="카드 내용을 이어서: ~이므로 ~이다. 따라서 광고의 ~는 거짓이다.">${esc(c.first[fid]||'')}</textarea></div>`;}).join('')}
+  </div>${bottom(`<button class="btn" onclick="submitFirst()">제출하고 모범답안 보기</button>`)}`;
+}
+function qParse(q){ const [ci,k]=q.split(':').map(Number); return {ci,k}; }
+function qText(q){ const {ci,k}=qParse(q), cd=adById(S.cur.ad).cards[ci]; return cardRows(cd)[k]; }
+function qSrc(q){ const {ci}=qParse(q), cd=adById(S.cur.ad).cards[ci]; return `${cardLabel(S.cur.order.indexOf(ci))} ${KIND[cd.ic][0]} ${cardTitle(cd)}`; }
+function quotesHtml(fid, editable){
+  const qs=(S.cur.cite[fid]||[]).filter(q=>q.includes(':'));
+  if (!qs.length) return '<p class="small muted" style="margin:2px 0">아직 고른 문장이 없어요.</p>';
+  return qs.map(q=>`<div class="quoteq"><div>“${esc(qText(q))}”</div><div class="qs">${esc(qSrc(q))}</div>
+    ${editable?`<button class="qx" onclick="toggleQuote(${fid},'${q}')" aria-label="빼기">✕</button>`:''}</div>`).join('');
+}
+function toggleQuote(fid, q, noRender){
+  const c=S.cur; c.cite[fid]=(c.cite[fid]||[]).filter(x=>x.includes(':'));
+  c.cite[fid] = c.cite[fid].includes(q) ? c.cite[fid].filter(x=>x!==q) : [...c.cite[fid], q];
+  save(); if(!noRender){ const y=window.scrollY; renderWrite(); window.scrollTo(0,y); }
+}
+function openQuotePicker(fid){
+  const ad=adById(S.cur.ad); const m=document.createElement('div'); m.className='modal';
+  function draw(){
+    const cs=S.cur.cite[fid]||[]; const top=m.querySelector('.sheet')?.scrollTop||0;
+    m.innerHTML=`<div class="sheet"><div class="qt">${esc(ad.s[fid].text)}</div>
+      <p class="small muted" style="margin:8px 0">이 문장이 왜 틀렸는지 보여 줄 근거 문장을 눌러 골라요. 🖍는 내가 형광펜 칠한 문장이에요.</p>
+      ${adoptedList().map(x=>{ const cd=ad.cards[x.ci], j=jGet(x.ci)||{hl:[]};
+        return `<div class="pk"><div class="pkh">${cardLabel(x.i)} ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}</div>
+        ${cardRows(cd).map((t,k)=>{ const q=x.ci+':'+k, on=cs.includes(q);
+          return `<button class="pkr ${on?'on':''}" data-q="${q}">${on?'✔ ':''}${j.hl.includes(k)?'🖍 ':''}${esc(t)}</button>`}).join('')}</div>`}).join('')}
+      <button class="btn" style="margin-top:10px" data-done="1">다 골랐어요 (${cs.length}개)</button></div>`;
+    m.querySelector('.sheet').scrollTop=top;
+  }
+  m.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if (e.target===m || (b&&b.dataset.done)){ m.remove(); const y=window.scrollY; renderWrite(); window.scrollTo(0,y); return; }
+    if (b&&b.dataset.q){ toggleQuote(fid,b.dataset.q,true); draw(); }
+  });
+  draw(); document.body.appendChild(m);
+}
+function saveText(kind, fid, v){ S.cur[kind][fid]=v; save(); const n=$('#n_'+fid); if(n) n.textContent=v.length+'자'; }
+async function submitFirst(){
+  const ad=adById(S.cur.ad), c=S.cur;
+  for (const fid of falseIdx(ad)){
+    if (!(c.cite[fid]||[]).filter(q=>q.includes(':')).length) return toast('틀린 문장마다 근거로 인용할 문장을 1개 이상 골라 주세요');
+    if (!(c.first[fid]||'').trim()) return toast('틀린 문장마다 서술을 써 주세요');
+  }
+  if (!await ask('제출하면 첫 서술은 고칠 수 없어요. 모범답안을 볼까요?')) return;
+  setStep(4);
+}
+
+/* 5. 모범답안 */
+const TNAME = {key:'핵심 근거', sub:'보조 근거', trap:'함정: 출처는 약하지만 핵심 내용은 맞음', bad:'믿기 어려운 근거', ai:'AI 답변: 그럴듯하지만 틀리거나 핵심을 놓침'};
+const WHY = {
+  insta:'협찬·광고 표시가 있거나 한 사람의 경험담이에요. 느낌은 과학적 근거가 아니에요.',
+  kakao:'가족·친구가 어디서 전해 들은 말이에요. 처음 출처를 확인할 수 없어요.',
+  review:'구매자 한 명의 느낌이에요. 다른 원인(보습, 기분, 운동 등)을 배제할 수 없어요.',
+  blog:'개인 블로그 의견이에요. 글쓴이의 전문성과 근거를 확인할 수 없어요.',
+  yt:'조회수가 정확성을 보장하지 않아요. 판매 링크가 있는 홍보 영상일 수 있어요.',
+  qa:'판매자는 제품을 팔아야 하는 이해관계가 있어요.',
+  ai:'출처 없이 그럴듯하게 말해요. 광고 문구를 그대로 받아들이고 핵심 개념을 놓쳤어요.'
+};
+function wrongList(){
+  const ad=adById(S.cur.ad), c=S.cur, out=[];
+  c.order.forEach((ci,i)=>{ const cd=ad.cards[ci], a=c.adopt[ci];
+    if (a && (cd.t==='bad'||cd.t==='ai')) out.push({ci,i,kind:'bad',title:'믿기 어려운 근거를 채택함',why:cd.why||WHY[cd.ic]||WHY.blog,ask:'이 카드를 왜 믿으면 안 되는지 내 말로 써 보세요.'});
+    else if (!a && cd.t==='key') out.push({ci,i,kind:'miss',title:'핵심 근거를 기각함',why:'출처가 믿을 만하고, 틀린 문장을 밝히는 데 꼭 필요한 개념이 들어 있어요.',ask:'이 카드의 어떤 내용이 틀린 문장을 밝히는 데 필요했는지 써 보세요.'});
+  });
+  return out;
+}
+function feedbackHtml(){
+  const ad=adById(S.cur.ad), c=S.cur, good=[], sorry=[];
+  const nm = (ci,i) => `<b>${cardLabel(i)} ${KIND[ad.cards[ci].ic][0]} ${esc(cardTitle(ad.cards[ci]))}</b>`;
+  c.order.forEach((ci,i)=>{ const cd=ad.cards[ci], a=c.adopt[ci], j=jGet(ci)||{src:null,logic:null};
+    if (cd.t==='key') (a?good:sorry).push(a?`${nm(ci,i)}: 핵심 근거를 채택했어요. 틀린 문장을 밝히는 데 꼭 필요한 개념이에요.`
+                                         :`${nm(ci,i)}: 핵심 근거였는데 기각했어요. 오답노트에서 정리해요.`);
+    else if (cd.t==='sub') (a?good:sorry).push(a?`${nm(ci,i)}: 보조 근거까지 챙겼어요. 핵심 개념을 뒷받침해 줘요.`
+                                         :`${nm(ci,i)}: 믿을 만한 보조 근거였어요. 함께 쓰면 서술이 더 탄탄해져요.`);
+    else if (cd.t==='bad'||cd.t==='ai') (a?sorry:good).push(a?`${nm(ci,i)}: 믿기 어려운 근거를 채택했어요. 오답노트에서 정리해요.`
+                                         :`${nm(ci,i)}: 믿기 어려운 근거를 잘 걸러 냈어요. ${esc(cd.why||WHY[cd.ic]||WHY.blog)}`);
+    else if (cd.t==='trap'){
+      if (j.src===false && j.logic===true) good.push(`${nm(ci,i)}: 출처는 약하지만 내용은 맞는 <b>함정 카드</b>를 정확히 알아봤어요. 이런 내용은 믿을 만한 출처로 한 번 더 확인하고 써요.`);
+      else if (a && j.src===true) sorry.push(`${nm(ci,i)}: 내용은 맞지만 출처가 약한 <b>함정 카드</b>예요. 출처를 믿을 만하다고 본 건 아쉬워요. 같은 내용을 교과서 같은 출처에서 확인해야 해요.`);
+      else if (j.logic===false) sorry.push(`${nm(ci,i)}: 출처는 약하지만 <b>내용은 맞는</b> 함정 카드였어요. 출처만 보고 내용까지 틀렸다고 판단하진 않았는지 돌아봐요.`);
+      else good.push(`${nm(ci,i)}: 출처가 약한 카드를 신중하게 다뤘어요. (사실 내용은 맞는 함정 카드였어요.)`);
+    }
+  });
+  const nk=ad.cards.filter(x=>x.t==='key').length, gk=c.order.filter(ci=>ad.cards[ci].t==='key'&&c.adopt[ci]).length;
+  const nb=ad.cards.filter(x=>x.t==='bad'||x.t==='ai').length, gb=c.order.filter(ci=>(ad.cards[ci].t==='bad'||ad.cards[ci].t==='ai')&&!c.adopt[ci]).length;
+  return `<div class="box fb"><b>🗂 근거 고르기 피드백</b>
+    <p class="small" style="margin:6px 0 0">핵심 근거 <b>${gk}/${nk}</b>장 채택 · 믿기 어려운 근거 <b>${gb}/${nb}</b>장 걸러 냄</p>
+    <div class="fbh good">👍 잘한 점</div>${good.length?good.map(t=>`<div class="fbi good">${t}</div>`).join(''):'<div class="small muted">다음엔 꼭 하나 찾아봐요!</div>'}
+    <div class="fbh sorry">🤔 아쉬운 점</div>${sorry.length?sorry.map(t=>`<div class="fbi sorry">${t}</div>`).join(''):'<div class="small muted">없어요. 완벽해요!</div>'}</div>`;
+}
+function saveWrong(ci,v){ S.cur.wrong=S.cur.wrong||{}; S.cur.wrong[ci]=v; save(); }
+function goRevise(){
+  const c=S.cur, w=wrongList().filter(x=>!((c.wrong||{})[x.ci]||'').trim());
+  if (w.length) return toast('오답노트를 모두 써 주세요');
+  setStep(5);
+}
+function renderModel(){
+  const ad=adById(S.cur.ad), c=S.cur, wl=wrongList(); c.wrong=c.wrong||{};
+  const usedBad = falseIdx(ad).flatMap(fid=>(c.cite[fid]||[]).filter(q=>q.includes(':'))).filter(q=>{const t=ad.cards[qParse(q).ci].t; return t==='bad'||t==='ai';});
+  app.innerHTML = `${topbar()}${stepbar(4)}
+  <div class="wrap">
+    ${falseIdx(ad).map(fid=>`<div class="box"><div class="qt">${esc(ad.s[fid].text)}</div>
+        <label class="f">내가 인용한 문장</label>${quotesHtml(fid,false)}
+        <label class="f">내 서술</label><div class="mine">${esc(c.first[fid])}</div>
+        <label class="f">모범답안</label><div class="model">${esc(ad.model[fid])}</div></div>`).join('')}
+    ${feedbackHtml()}
+    <div class="box note"><b>📒 오답노트</b>
+      ${wl.length?`<p class="small" style="margin:6px 0 0">근거 고르기에서 놓친 부분이 <b>${wl.length}곳</b> 있어요.${usedBad.length?` 서술에서 믿기 어려운 카드의 문장을 <b>${usedBad.length}개</b> 인용했어요.`:''}</p>`
+        :'<p class="small" style="margin:6px 0 0">👏 믿기 어려운 근거는 모두 걸러 내고, 핵심 근거는 모두 채택했어요!</p>'}
+      ${wl.map(w=>{ const cd=ad.cards[w.ci], j=jGet(w.ci)||{src:null,logic:null};
+        return `<div class="wn ${w.kind}"><div class="wt">${w.kind==='bad'?'⚠️':'🔍'} ${w.title}</div>
+        <div><b>${cardLabel(w.i)} ${KIND[cd.ic][0]} ${esc(cardTitle(cd))}</b></div>
+        <div class="small muted">내 판단: 출처·글쓴이 ${YN1(j.src)} · 내용·논리 ${YN1(j.logic)} → ${w.kind==='bad'?'채택':'기각'}</div>
+        <div class="small" style="margin-top:4px">💡 ${esc(w.why)}</div>
+        <label class="f">${w.ask}</label>
+        <textarea style="min-height:60px" oninput="saveWrong(${w.ci},this.value)">${esc(c.wrong[w.ci]||'')}</textarea></div>`}).join('')}</div>
+
+  </div>${bottom(`<button class="btn" onclick="goRevise()">알게 된 점 정리하기</button>`, wl.length?'오답노트를 다 써야 넘어갈 수 있어요':'')}`;
+}
+
+/* 6. 알게 된 점 */
+const LEARN = [
+  ['ethics','💻 디지털 윤리','광고·SNS·AI 답변을 볼 때 무엇을 확인해야 하는지, 이번 활동에서 깨달은 점을 써요.','예: AI 답변은 그럴듯해도 출처가 없으니 ~해야겠다.'],
+  ['bio','🧬 생명과학 개념','광고가 틀린 이유를 밝히며 새로 알게 되었거나 연결된 생명과학 개념을 써요.','예: 효소도 단백질이라서 먹으면 ~된다는 걸 알게 되었다.']
+];
+function renderRevise(){
+  const c=S.cur; c.learn=c.learn||{};
+  app.innerHTML = `${topbar('setStep(4)')}${stepbar(5)}
+  <div class="wrap"><p class="small">오늘 팩트체크로 알게 된 점을 두 가지 측면에서 정리해요.</p>
+    ${LEARN.map(([k,t,d,ph])=>`<div class="box"><b>${t}</b><p class="small muted" style="margin:4px 0 0">${d}</p>
+        <textarea oninput="S.cur.learn['${k}']=this.value;save()" placeholder="${ph}">${esc(c.learn[k]||'')}</textarea></div>`).join('')}
+  </div>${bottom(`<button class="btn" onclick="submitFinal()">최종 제출</button>`)}`;
+}
+function submitFinal(){
+  const ad=adById(S.cur.ad), c=S.cur, fids=falseIdx(ad);
+  c.learn=c.learn||{}; if (LEARN.some(([k])=>!(c.learn[k]||'').trim())) return toast('두 칸을 모두 써 주세요');
+  const lbl = ci => cardLabel(c.order.indexOf(ci)) + ' ' + cardTitle(ad.cards[ci]);
+  const per = f => fids.map(fid=>`[${ad.s[fid].text}] ${f(fid)}`).join('\n');
+  const judged = c.order.filter(ci=>jStarted(ci)||c.memo[ci]).map(ci=>{
+    const cd=ad.cards[ci], j=jGet(ci)||{src:null,logic:null,hl:[]};
+    return `${lbl(ci)} (${c.adopt[ci]?'채택':'기각'}) 출처·글쓴이 ${YN1(j.src)} / 내용·논리 ${YN1(j.logic)}` + j.hl.map(k=>`\n  - 형광펜: ${segText(cd,k)}`).join('') + (c.memo[ci]?`\n  - 메모: ${c.memo[ci]}`:'');
+  }).join('\n');
+  const row = {
+    id:S.user.id, name:S.user.name, ad:ad.id, adName:ad.name,
+    adopted: c.order.filter(ci=>c.adopt[ci]).map(lbl).join(' / '),
+    rejected: c.order.filter(ci=>!c.adopt[ci]).map(lbl).join(' / '),
+    memos: judged,
+    picked: c.pick.slice().sort((a,b)=>a-b).map(i=>ad.s[i].text).join(' / '),
+    answer: fids.map(i=>ad.s[i].text).join(' / '),
+    hits: c.pick.filter(p=>fids.includes(p)).length + '/' + fids.length,
+    cited: per(fid=>(c.cite[fid]||[]).filter(q=>q.includes(':')).map(q=>`“${qText(q)}” (${qSrc(q)})`).join(' / ')),
+    notes: wrongList().map(w=>`${lbl(w.ci)} [${w.title}] ${(c.wrong||{})[w.ci]||''}`).join('\n'),
+    first: per(fid=>c.first[fid]), ethics: c.learn.ethics||'', bio: c.learn.bio||'',
+    seconds: Math.round((Date.now()-c.start)/1000)
+  };
+  S.outbox.push(row); S.done[ad.id] = true; c.step='done'; c.hits=row.hits; save();
+  flush(); render();
+}
+
+/* 전송: 앱스크립트로 POST (응답은 읽지 못하므로 보낸 것으로 처리, 네트워크 실패 시 대기열에 남김) */
+let flushing=false;
+async function flush(manual){
+  if (!SCRIPT_URL){ if(manual) toast('기록 주소가 설정되지 않았어요. 선생님께 알려 주세요.'); return; }
+  if (flushing) return; flushing=true;
+  while (S.outbox.length){
+    try{ await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(S.outbox[0])});
+      S.outbox.shift(); save(); }
+    catch(e){ if(manual) toast('전송 실패. 인터넷 연결을 확인하고 다시 보내 주세요.'); break; }
+  }
+  flushing=false;
+  if (manual && !S.outbox.length){ toast('모두 보냈어요!'); render(); }
+}
+
+function renderDone(){
+  const ad=adById(S.cur.ad);
+  app.innerHTML = `${topbar()}
+  <div class="wrap" style="text-align:center">
+    <span class="stamp okk" style="font-size:38px;margin-top:30px">팩트체크 완료</span>${mascot(120)}
+    <h2 style="margin-top:8px">${ad.em} ${esc(ad.name)}</h2>
+    <div style="display:flex;justify-content:center">${tagsHtml(ad)}</div>
+    <p class="muted">틀린 곳 찾기 ${S.cur.hits} · 기록이 제출됐어요.</p>
+    <div class="bubble" style="text-align:left">광고를 볼 때마다 <b>“그 성분이 정말 그곳까지 갈 수 있을까?”</b>, <b>“그 효소는 무엇을 분해할까?”</b>를 떠올려 보세요. 출처가 좋아도, AI가 그렇다고 해도, 개념을 이어 보면 답이 보여요.</div>
+  </div>${bottom(`<button class="btn" onclick="S.cur=null;S.showList=false;save();render()">다른 광고 도전하기</button>`)}`;
+}
+
+window.addEventListener('beforeunload', e=>{ if (S.cur && S.cur.step!=='done' && S.cur.step>=3){ e.preventDefault(); e.returnValue=''; } });
+flush();
+render();
+</script>
+</body>
+</html>
