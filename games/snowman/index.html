@@ -206,7 +206,9 @@ function sunLeft(t){let s=0;for(let i=0;i<t;i++)s+=1-night(clock+i);return Math.
 function setTemp(k){if(temp===3&&k!==3&&snowing<=0)startSnow(1);if(k===3){thawed=1;thawSpots();bury(PILE);snowing=Math.min(snowing,.01)}temp=k;deg=Math.round(rnd(TEMP[k].lo,TEMP[k].hi));tempT=weatherLen(k);meltK=(k===3?80:140)/sunLeft(tempT);if(k===3)dry=Math.max(dry,tempT+5);tip(TEMP[k].m,4)}
 /* 비율: 몸통이 머리의 몇 배인가 */
 const ratio=o=>o.r/o.head.r,RT=[['가분수',r=>r<1.2],['황금 비율',r=>r>=1.5&&r<=1.7],['콩머리',r=>r>=2.2],['반듯한 비율',r=>r<1.5],['듬직한 비율',()=>true]],rtName=r=>RT.find(q=>q[1](r))[0],rtTxt=r=>'머리 1 : 몸통 '+r.toFixed(1)+' ('+rtName(r)+')';
-const addFor=b=>{if(b.me||hasFace(b)||b.r<9||b.r>=HEAD+14)return null;return balls.find(o=>o.head&&o.head.me&&hyp(o.x-b.x,o.y-b.y)-o.r-b.r<NEAR)||null};
+/* 눈 붙이기는 눈사람에 거의 닿은 눈덩이만(ADD). 조금만 떨어져 있어도 그냥 굴러가서 옆에 새 눈사람을 만들 수 있다 */
+const ADD=7;
+const addFor=b=>{if(b.me||hasFace(b)||b.r<9||b.r>=HEAD+14)return null;return balls.find(o=>o.head&&o.head.me&&hyp(o.x-b.x,o.y-b.y)-o.r-b.r<ADD)||null};
 function careStep(dt){if((tempT-=dt)<=0)setTemp(nextTemp());
   const sun=(1-night())*meltK*dt;if(temp<2||sun<=0)return;for(let i=0;i<N;i++)if(snow[i]>0)snow[i]=Math.max(0,snow[i]-sun*(temp===3?thawMap[i]:.012));
   /* 1초에 줄어드는 비율: 포근 .2%, 땅 녹는 날 .35%. 몸통 없는 머리와 눈덩이는 조금 더 빨리 녹는다 */
@@ -287,7 +289,7 @@ function startSnow(atLeast=0){const r=atLeast?rnd(.5,1):Math.random();fall=FALL[
 
 function ballStep(b,dt){if(b.sq>0)b.sq-=dt;if(b.gain>0)swell(b,dt);if(b.head){if(b.head.sq>0)b.head.sq-=dt;return}
   const held=ptr.on&&ptr.b===b;
-  if(held&&ptr.kind==='lift'){const o=ptr.to,tx=ptr.x/cam.z+cam.x,ty=ptr.y/cam.z+cam.y,q=1-Math.exp(-dt/(.05+b.r*.0035));b.x+=(tx-b.x)*q;b.y+=(ty-b.y)*q;b.z=Math.min(20,b.z+dt*80);if(!balls.includes(o)||(o.head&&!ptr.add)||hyp(b.x-o.x,b.y-o.y)>o.r+b.r+NEAR+30){b.z=0;ptr.kind='roll'}return}
+  if(held&&ptr.kind==='lift'){const o=ptr.to,tx=ptr.x/cam.z+cam.x,ty=ptr.y/cam.z+cam.y,q=1-Math.exp(-dt/(.05+b.r*.0035));b.x+=(tx-b.x)*q;b.y+=(ty-b.y)*q;b.z=Math.min(20,b.z+dt*80);if(!balls.includes(o)||(o.head&&!ptr.add)||hyp(b.x-o.x,b.y-o.y)> o.r+b.r+(ptr.add?ADD+9:NEAR+30)){b.z=0;ptr.kind='roll'}return}
   let ax=0,ay=0;if(held){b.idle=0;const dx=ptr.x/cam.z+cam.x-b.x,dy=ptr.y/cam.z+cam.y-b.y,L=hyp(dx,dy);if(L>3){const vm=b.r<22?450-(b.r-7)*13:255-(b.r-22)*1.6,p=Math.min(1,L/70);ax=dx/L*vm*p;ay=dy/L*vm*p}}
   const q=1-Math.exp(-dt*(held?110:b.fall>0?14:70)/(b.r+8));b.vx+=(ax-b.vx)*q;b.vy+=(ay-b.vy)*q;if(b.fall>0)b.fall-=dt;
   const sp=hyp(b.vx,b.vy);if(!held&&sp<4){b.vx=b.vy=0;return}
