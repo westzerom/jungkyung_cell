@@ -526,12 +526,14 @@ function callBack(o,q){const h=o.head,pt=q.pt??3*Math.max(3,...picsOf(q).map(p=>
   h.me={id:q.id||Date.now().toString(36),made:q.made,br:o.r,hr:h.r,k:q.k,name:q.name,pt,gave:q.gave||{},armed:q.armed||(h.face.a?1:0),day:q.day,wish:q.wish,back:(q.back||0)+1,line:BACK[q.k],at:-99};if(!q.id)for(const p of picsOf(q))p.id=h.me.id;
   log=log.filter(l=>l!==q);calling=false;pickN='';tab='t';setFace(h);keepPic(o,'다시 만난 날');speak(o,BACK[q.k],7);pop(o.x,headY(o)-h.r,q.name+'!','#d8557f',28);puff(o.x,o.y,26,130);SFX.wish();buzz([20,40,20,40,60]);checkWish()}
 function backSheet(o){const el=$('sheet'),L=lost();el.innerHTML=`<header><span>누구를 다시 부를까요?</span><button data-act="new">뒤로</button></header><div>이름, 성격, 하트, 사진이 그대로 돌아와요.</div><div class="album">${L.map((q,i)=>`<button data-act="back" data-i="${i}"><canvas class="who" width="84" height="100"></canvas><b>${esc(q.name)}</b>${KIND[q.k].n}<br>${day(q.made)} ~ ${day(q.left)}</button>`).join('')}</div>`;el.scrollTop=0;el.querySelectorAll('canvas').forEach((c,i)=>portrait(c,L[i]))}
+/* 말을 하면 창을 닫고 눈사람과 말풍선을 보여 준다. 너무 멀리서 보고 있었으면 조금 당긴다 */
+const showTalk=()=>{zBack=Math.max(zBack,.9);save();shut()};
 function act(a,o,i){const m=o.head.me;
   if(a==='call')calling=true;
   else if(a==='new')calling=false;
   else if(a==='back'){const q=lost()[i];if(q&&!m)callBack(o,q);$('sheet').scrollTop=0}
   else if(a==='born'){const n=$('nm').value.trim();o.head.me={id:Date.now().toString(36)+(Math.random()*1296|0).toString(36),made:today(),br:o.r,hr:o.head.r,k:pickK,name:n||pickN||any(NAMES),pt:0,gave:{},line:'',at:-99};o.head.me.line=KIND[pickK].hi;keepPic(o,'처음 만난 날');speak(o,KIND[pickK].hi);buzz(30);tab='t';$('sheet').scrollTop=0}
-  else if(a==='talk'){m.line=lineFor(o);speak(o,m.line);if(now-m.at>12||m.at>now){m.at=now;love(o,1)}}
+  else if(a==='talk'){m.line=lineFor(o);speak(o,m.line);if(now-m.at>12||m.at>now){m.at=now;love(o,1)}return showTalk()}
   else if(a==='ask'){m.line=KIND[m.k].ask;asking=true}
   else if(a==='no')asking=false;
   else if(a==='rnd'){const v=$('nm').value;do pickN=any(NAMES);while(pickN===v);SFX.talk()}
@@ -540,7 +542,7 @@ function act(a,o,i){const m=o.head.me;
   else if(a==='named'){const mine=picsOf(m);if(!m.id)m.id=Date.now().toString(36);for(const p of mine)p.id=m.id;m.name=$('nm').value.trim()||m.name;naming=false;pickN='';for(const p of mine)p.name=m.name;pop(o.x,headY(o)-o.head.r,m.name+'!','#d8557f',24);SFX.item()}
   else if(a==='snap')return snap(o);
   else if(a==='arm')return wear(armOwn());
-  else if(a==='tell'){const t=$('wi').value;if(!t.trim())return $('wi').focus();asking=false;answer(o,t)}
+  else if(a==='tell'){const t=$('wi').value;if(!t.trim())return $('wi').focus();asking=false;answer(o,t);if(vow)return showTalk()}
   save();sheet(o)}
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&sel){if(e.target.id==='wi')act('tell',sel);else if(e.target.id==='nm')act(sel.head.me?'named':'born',sel)}});
 /* 특별 주민 */
