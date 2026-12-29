@@ -287,7 +287,7 @@ const MAXR=200/2.2;
 /* 쌓을 몸통과 붙일 눈사람이 둘 다 가까우면 더 가까운 쪽 */
 const liftTo=b=>{const o=bodyFor(b),a=addFor(b),G=q=>hyp(q.x-b.x,q.y-b.y)-q.r;return!o||!a||mate(b)===o?o||a:G(a)<G(o)?a:o};
 const NEAR=34,BODY=60/2.2,HEAD=35/2.2;
-function bodyFor(b){if(b.head)return null;{const o=mate(b);if(o&&(o.mid?gapTo(o,b.x,b.y):hyp(o.x-b.x,o.y-b.y)-o.r)-b.r<NEAR)return o;if(!b.me&&o)return null}if(b.r<TOPR||b.mid)return null;let best=null,bd=NEAR;for(const o of balls){if(o===b||o.head&&!tier(o)||o.me||headOf(o)||(o.head?!planOk(b,o):b.r<HEAD||topOf(o)[1]<b.r)||o.r<BODY)continue;const d=(o.head?gapTo(o,b.x,b.y):hyp(o.x-b.x,o.y-b.y)-o.r)-b.r;if(d<bd){bd=d;best=o}}return best}
+function bodyFor(b){if(b.head)return null;{const o=mate(b);if(o&&(o.mid?gapTo(o,b.x,b.y):hyp(o.x-b.x,o.y-b.y)-o.r)-b.r<NEAR)return o;if(!b.me&&o)return null}if(b.r<TOPR||b.mid)return null;let best=null,bd=NEAR;for(const o of balls){if(o===b||o.head&&!tier(o)||o.me||headOf(o)||(o.head?!planOk(b,o):b.r<HEAD||topOf(o)[1]<b.r||o.r<BODY))continue;const d=(o.head?gapTo(o,b.x,b.y):hyp(o.x-b.x,o.y-b.y)-o.r)-b.r;if(d<bd){bd=d;best=o}}return best}
 
 const pos=e=>{const r=cv.getBoundingClientRect(),k=W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
 const mapTo=(x,y)=>{cam.x=(x-(W-MM.w-72))/MM.w*WW-W/cam.z/2;cam.y=(y-(H-MM.h-14-BAR))/MM.h*WH-H/cam.z/2;clampCam()};
