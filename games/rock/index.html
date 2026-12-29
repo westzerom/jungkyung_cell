@@ -46,7 +46,7 @@ function size(){const r=$('g').getBoundingClientRect();H=Math.round(cl(W*r.heigh
 addEventListener('resize',size);size();
 
 function fresh(kind){const T=TYPES[kind],cliffs=[];for(let y=rnd(.75,.95)*T.cliff;y<GOAL-300;y+=rnd(.85,1.2)*T.cliff)cliffs.push(y);
-  return{T,type:kind,phase:'intro',t:0,it:0,x:90,y:0,vx:0,v:110,h:0,vh:0,air:false,cam:0,camx:0,lava:-T.start,heat:0,rot:0,obs:[],ash:[],bombs:[],nextBomb:2,cliffs,gap:90,path:[[0,90]],gen:190,bits:[],shake:0,hits:0,seaLeft:Math.random()<.5,meltY:0}}
+  return{T,type:kind,rows:new Map(),seed:rnd(1,90),phase:'intro',t:0,it:0,x:90,y:0,vx:0,v:110,h:0,vh:0,air:false,cam:0,camx:0,lava:-T.start,heat:0,rot:0,obs:[],ash:[],bombs:[],nextBomb:2,cliffs,gap:90,path:[[0,90]],gen:190,bits:[],shake:0,hits:0,seaLeft:Math.random()<.5,meltY:0}}
 function elev(y){let e=0;for(const c of s.cliffs)if(y>c)e-=s.T.drop;return e}
 function generate(){while(s.gen<s.y+520){const y=s.gen,p=y/GOAL;
   if(y<GOAL-90&&!s.cliffs.some(c=>y>c-25&&y<c+70)){const gap=cl(s.gap+rnd(-40,40),32,148),g=28-p*2,n=Math.random()<s.T.rocks+p*.45?3:2;s.gap=gap;s.path.push([y,gap]);
@@ -81,7 +81,7 @@ function step(dt){if(!s||s.phase==='end')return;s.t+=dt;s.shake=Math.max(0,s.sha
     if(!o.hit){o.hit=1;s.v*=.4;s.shake=6;s.hits++;buzz(60);puff(12,o.hot?'#ff8a2b':'#e9c48b')}else s.v=Math.min(s.v,70)}}
   let gap=s.y-s.lava;s.lava+=((V0+Math.pow(p,1.2)*V1)*s.T.lava+Math.max(0,gap-s.T.far)*s.T.catch)*dt;gap=s.y-s.lava;
   if(gap<NEAR+R){s.heat=Math.min(100,s.heat+dt*(22+26*(1-gap/(NEAR+R))));if(Math.random()<.4)puff(1,'#ff7a33')}
-  if(gap<R){s.phase='melt';s.meltY=s.y;s.cliffs=s.cliffs.filter(c=>c<s.y);s.obs=[];s.ash=[];s.bombs=[];s.shake=8;buzz(200);puff(24,'#ffb52e');say('앗, 녹았다! 어디로 흘러갈까?',1.8)}
+  if(gap<R){s.phase='melt';s.meltY=s.y;s.rows.clear();s.cliffs=s.cliffs.filter(c=>c<s.y);s.obs=[];s.ash=[];s.bombs=[];s.shake=8;buzz(200);puff(24,'#ffb52e');say('앗, 녹았다!',.8)}
   else if(s.y>=GOAL){s.phase='home';s.t0=s.t;s.obs=s.obs.filter(o=>o.y<s.y);s.ash=[];s.bombs=[];say('휴, 살았다!',1.6)}}
 const END={sandstone:['무사히 도망쳤다!','사암 그대로예요. 뜨거운 열을 충분히 받지 않아서 성질이 바뀌지 않았어요.'],
 quartzite:['규암이 됐다!','사암이 녹지 않은 채 뜨겁게 구워져, 모래 알갱이가 서로 단단히 맞물렸어요. 규암은 변성암이에요.'],
@@ -130,18 +130,32 @@ function sky(){for(let j=0;j<hor+2;j++)box(mix('#2b1420','#e2592c',Math.pow(j/ho
   // 저 아래 보이는 바다와 구름
   const p=cl(s.y/GOAL,0,1);box('#7a3d43',-10,hor,W+20,H);box('#b5604a',-10,hor,W+20,2);
   for(let i=0;i<14;i++){const yy=hor+5+hash(i)*34+p*60*hash(i+3);disc(mix('#d9826a','#7a3d43',p),(hash(i+20)*220-20-s.camx*.4),yy,12+hash(i+5)*14,.28)}}
+// 산비탈: 얼룩진 바위 땅, 양옆으로 갈수록 꺼지는 산등성이, 들쭉날쭉한 바위
+const sm=t=>t*t*(3-2*t),h2=(a,b)=>hash(a*1.37+b*57.31);
+function noise(a,b){const i=Math.floor(a),j=Math.floor(b),u=sm(a-i),v=sm(b-j);return(h2(i,j)*(1-u)+h2(i+1,j)*u)*(1-v)+(h2(i,j+1)*(1-u)+h2(i+1,j+1)*u)*v}
+const sag=X=>{const d=Math.max(0,Math.abs(X)-65);return d*d*.0019},CELL=7;
+function runs(id,wy){let q=s.rows.get(id);if(q)return q;q=[];const m=s.meltY?0:cl((wy-GOAL+170)/250,0,1),sd=s.seed;let from=0,prev=-1;
+  for(let i=-45;i<=45;i++){const X=i*CELL,n1=noise(X/38+sd,wy/52),n2=noise(X/13+sd,wy/17+40),v=n1*.65+n2*.35,side=Math.abs(X)>98+noise(wy/30,sd)*20;let t=v<.4?0:v<.6?1:2;
+    if(side)t=Math.max(0,t-1);
+    if(Math.abs(noise(X/46+sd+9,wy/64)-.5)<.017&&noise(X/95+sd,wy/130+7)>.5)t=3;
+    if(m>0&&noise(X/20+3,wy/22+sd)<m*1.15-.08){t=v<.42?4:v<.62?5:6;if(m>=.9&&Math.abs(X-Math.sin(wy*.05)*4)<24-cl((wy-GOAL)/330,0,1)*8+noise(X/9,wy/12)*9)t=7}
+    if(t!==prev||i*CELL-from>28){if(prev>=0)q.push([from,X,prev]);from=X;prev=t}}
+  q.push([from,46*CELL,prev]);s.rows.set(id,q);return q}
+function crag(X,y,t){const[a,b0,k]=proj(X+90,y,elev(y)),b=b0+sag(X)*k,w=(9+t*15)*k,h=(9+hash(t*9)*24)*k,T=s.T;if(h<2){box(T.out[0],a-w/2,b-h,w,h);return}
+  for(let j=0;j<h;j++){const u=j/h,z=w*(.5*u+.12)+(hash(Math.floor(u*6)+t*31)-.5)*w*.28,c=a+(1-u)*w*(t-.5)*.5;box('#120c10',c-z-1,b-h+j,z*2+2,1);box(T.g[0],c-z,b-h+j,z*2,1);box(T.edge,c-z,b-h+j,z*(.55+(hash(Math.floor(u*8)+t)*.4)),1)}}
 function world(){
   const T=s.T,LV=T.L;hor=Math.round(H*T.hor);camH=H*T.cam;sky();
-  const SEG=8,base=Math.floor(s.y/SEG)*SEG,things=[];
+  const SEG=8,base=Math.floor(s.y/SEG)*SEG,things=[],fork=s.meltY?s.meltY+FORK:1e9;
   for(const o of s.ash)if(o.y>s.lava+6)things.push([o.y,()=>{const[a,b,k]=proj(o.x,o.y,elev(o.y));disc('#8d8287',a,b,o.r*k,.42);disc('#a99fa1',a-3*k,b-k,o.r*.7*k,.36)},o.r]);
   for(const o of s.obs)if(o.y>s.lava-4)things.push([o.y,()=>{const[a,b,k]=proj(o.x,o.y,elev(o.y));disc('#17100f',a+2*k,b,o.r*k*1.15,.35);boulder(a,b-o.r*.75*k,o.r*k,o.hot)},14]);
   for(const o of s.bombs)things.push([o.y,()=>{const[a,b,k]=proj(o.x,o.y,elev(o.y)),q=1-o.t/1.05;disc((s.t*10|0)%2?'#ffd75a':'#e8431d',a,b,o.r*1.5*k,.42);disc('#241a1f',a,b,o.r*(1.5-q*.4)*k-1.5,.42);
     const yy=b-o.t*330*k;for(let i=3;i>0;i--)disc(i>1?'#5b3a3f':'#ff7a2b',a+i*3*k,yy-i*9*k,o.r*k*(1-i*.18));boulder(a,yy,o.r*k,1)},18]);
   const kind=s.phase==='melt'?'hot':s.heat>=100?'quartzite':'sandstone';
   things.push([s.y,()=>{const g=proj(s.x,s.y,elev(s.y)),c=proj(s.x,s.y,s.h);disc('#120c10',g[0],g[1],R*1.1*(s.air?.8:1),.4);rock(c[0],c[1]-R*.85,R*1.15,kind,-s.rot)},8]);
+  for(let i=Math.floor((s.y-80)/13);i<(s.y+480)/13;i++){const y=i*13,t=hash(i+s.seed*3),m=i%2?-1:1,X=m*(i%6<4?106+t*20:150+t*130);if(y<fork-20&&(s.meltY||y<GOAL-150)&&(s.phase!=='run'||y>s.lava))things.push([y,()=>crag(X,y,t),5])}
   if(!s.meltY&&s.y>GOAL-560){
     for(let i=0;i<70;i++){const y=GOAL-30+i*8,u=hash(i*1.7),X=i%2?-110+u*170:120+u*170;if(y<s.y-75||y>s.y+480)continue;
-      things.push([y,()=>{const[a,b,k]=proj(X,y,elev(y)),t=hash(i+.3);
+      things.push([y,()=>{const[a,b1,k]=proj(X,y,elev(y)),b=b1+sag(X-90)*k,t=hash(i+.3);
         if(i%7===0&&(X<20||X>160)){const h=(46+t*22)*k;disc('#4a6338',a,b,11*k,.35);box('#54392c',a-2*k,b-10*k,4*k,10*k);for(let j=0;j<h;j++){const w=(j/h*17+((j/h*3)%1)*5-2)*k;if(w>0){box('#3c5a3c',a-w,b-8*k-h+j,w*2,1);box('#577a48',a-w,b-8*k-h+j,w*.8,1)}}}
         else if(t<.55){for(const m of[-3,0,3])box(m?'#8fae5f':'#a5c26d',a+m*k,b-(m?5:8)*k,Math.max(1,1.6*k),(m?5:8)*k)}
         else{box('#4f6e3c',a,b-7*k,Math.max(1,k),7*k);const c=['#fff1c9','#f4a9b8','#ffd166'][i%3];box(c,a-2*k,b-10*k,5*k,3*k);box(c,a-k,b-11*k,3*k,5*k);box('#d9803c',a,b-9.5*k,Math.max(1,k),Math.max(1,k))}},4])}
@@ -149,25 +163,21 @@ function world(){
       for(let i=-9;i<=9;i++){const c=Math.sqrt(1-(i/9.6)**2);box(['#8a5a34','#a8713f','#c08a55'][(i+9)%3],a+(i*2.2-1.5)*k,b+(c*6-6)*k,4*k,7*k)}for(let i=-3;i<=3;i++)box('#d9a86a',a+i*6*k-2*k,b+(i&1?1:-1)*k,7*k,Math.max(1,1.4*k))};
     if(s.y>NEST-480){things.push([NEST,()=>N(0),0]);things.push([NEST-1,()=>N(1),11])}}
   things.sort((a,b)=>b[0]-b[2]-a[0]+a[2]);let ti=0;
-  const fork=s.meltY?s.meltY+FORK:1e9;let far=null;
+  let far=null;
   for(let wy=base+480;wy>=s.y-74;wy-=SEG){
     const d=wy-s.y,lava=s.phase==='run'&&wy<s.lava,e=elev(wy)+(lava?25+Math.sin(wy*.2+s.t*9)*4:0),n=proj(90,wy,e),q=far||n,id=wy/SEG;
-    const fog=cl((d-120)/380,0,.85),c0=mix(T.g[id&2?0:1],'#8a4540',fog),out=mix(T.out[id&2?0:1],'#8a4540',fog),edge=mix(T.edge,'#9a5145',fog);
-    const y1=Math.round(q[1]),y2=Math.round(n[1]);
-    for(let j=Math.min(y1,y2-1);j<y2;j++){if(j<hor||j>H)continue;const t=(j-y1)/Math.max(1,y2-y1),k=q[2]+(n[2]-q[2])*t,cx=q[0]+(n[0]-q[0])*t,h=90*k,B=(c,a,b)=>{x.fillStyle=c;x.fillRect(Math.round(cx+a*k),j,Math.max(1,Math.round((b-a)*k)),1)};
-      if(lava){const w=s.t*40+wy-t*SEG;box(j-y1<2&&wy+SEG>=s.lava?'#fff0b0':Math.sin(w*.25)>-.3?LV[1]:LV[0],-10,j,W+20,1);for(let i=0;i<4;i++)B(LV[2],-130+i*75+Math.sin(w*.09+i)*18,-100+i*75+Math.sin(w*.09+i)*18);continue}
-      box(out,-10,j,W+20,1);
-      // 산기슭 풀밭: 재 땅에서 풀이 듬성듬성 시작해 점점 우거진다
-      if(!s.meltY&&wy>GOAL-140){const m=(wy-GOAL+140)/230,f2=cl(fog*1.15,0,.8),G=u=>mix(['#5f7f45','#6d8c4b','#7a9852'][u],'#c98a55',f2);
-        if(m>=1){box(G(1),-10,j,W+20,1);const w=Math.sin(wy*.021)*26;B(G(0),-260+w,-150+w*.6);B(G(0),40-w,118-w*.4);B(G(2),-120+w,-52-w*.3);B(G(2),150+w,290);
-          const q=26-cl((wy-GOAL)/330,0,1)*8;B(mix('#a58a5c','#c98a55',f2),-q+Math.sin(wy*.05)*3,q+Math.sin(wy*.043)*3);continue}
-        B(edge,-97,97);B(c0,-91,91);for(let i=0;i<46;i++)if(hash(id*3.1+i*7.7)<m*1.1){const u=-345+i*15+hash(id)*12;B(G(i%3),u,u+16)}continue}
-      // 길 양옆으로 함께 흘러내리는 용암 줄기
-      for(const m of[-1,1]){const a=m*(125+Math.sin(wy*.013+m)*14);const z=s.meltY?1:cl((GOAL-140-wy)/260,0,1);if(!z)continue;B(LV[0],a-13*z,a+13*z);B(LV[1],a-9*z,a+9*z);if((id+Math.floor(s.t*14*T.lava*T.lava))%5<3)B(LV[2],a-4*z,a+3*z)}
-      B(edge,-97,97);B(c0,-91,91);
-      if(wy>=fork){const L=s.seaLeft,sea=id&2?'#2b7fb8':'#3a93cc',pit=id&2?'#0d070b':'#1a0f15';box(L?sea:pit,-10,j,cx+10,1);box(L?pit:sea,cx,j,W+10,1);B('#6b5a60',-5,5);continue}
-      const r=hash(id);if(r<.3){const a=(hash(id+.5)*150-75);B(r<.1?mix('#ff7a2b','#8a4540',fog):mix('#2b2127','#8a4540',fog),a,a+8+r*50)}}
-    if(s.cliffs.some(c=>wy<=c&&wy+SEG>c)){const h=92*n[2];box('#e9c9a6',n[0]-h,y2-2-2*n[2],h*2,Math.max(2,3*n[2]))}
+    const fog=cl((d-120)/380,0,.85),y1=Math.round(q[1]),y2=Math.round(n[1]),y0=Math.min(y1,y2-1),st=y2-y0>7?2:1;
+    if(lava){for(let j=Math.max(y0,hor);j<Math.min(y2,H+1);j++){const t=(j-y1)/Math.max(1,y2-y1),k=q[2]+(n[2]-q[2])*t,cx=q[0]+(n[0]-q[0])*t,w=s.t*40+wy-t*SEG;
+        box(j-y1<2&&wy+SEG>=s.lava?'#fff0b0':Math.sin(w*.25)>-.3?LV[1]:LV[0],-10,j,W+20,1);for(let i=0;i<4;i++)box(LV[2],cx+(-130+i*75+Math.sin(w*.09+i)*18)*k,j,30*k,1)}}
+    else if(wy>=fork){const L=s.seaLeft,sea=id&2?'#2b7fb8':'#3a93cc',pit=id&2?'#0d070b':'#1a0f15';for(let j=Math.max(y0,hor);j<Math.min(y2,H+1);j++){const cx=n[0]+(noise(j/9,3)-.5)*8;box(L?sea:pit,-10,j,cx+10,1);box(L?pit:sea,cx,j,W+10,1);box(T.edge,cx-4*n[2],j,8*n[2],1)}}
+    else{const G=[T.out[1],T.g[0],T.g[1]].map(c=>mix(c,'#8a4540',fog)).concat(mix(LV[0],'#8a4540',fog*.7),['#5f7f45','#6d8c4b','#7a9852','#a58a5c'].map(c=>mix(c,'#c98a55',cl(fog*1.15,0,.8)))),R0=runs(id,wy),z=s.meltY?1:cl((GOAL-170-wy)/260,0,1);
+      const lip=s.cliffs.some(c=>wy<=c&&wy+SEG>c);
+      for(let j=y0;j<y2;j+=st){const t=(j-y1)/Math.max(1,y2-y1),k=q[2]+(n[2]-q[2])*t,cx=q[0]+(n[0]-q[0])*t;if(j>H)break;
+        for(const[A,B,c]of R0){const xa=Math.floor(cx+A*k),xb=Math.floor(cx+B*k);if(xb<-10||xa>W+10)continue;const yy=Math.round(j+sag((A+B)/2)*k);if(yy<hor)continue;x.fillStyle=G[c];x.fillRect(xa,yy,xb-xa+1,st+2)}
+        // 산비탈을 제멋대로 흘러내리는 용암 줄기
+        if(z)for(const m of[-1,1]){const w=(5+noise(wy/40,m+5)*12)*z,X=m*(118+noise(wy/75+m*9,s.seed)*62),yy=Math.round(j+sag(X)*k);if(yy<hor)continue;
+          box(LV[0],cx+(X-w-3)*k,yy,(w*2+6)*k,st+1);box(LV[1],cx+(X-w)*k,yy,w*2*k,st+1);if((id+Math.floor(s.t*14*T.lava*T.lava))%5<3)box(LV[2],cx+(X-w*.4)*k,yy,w*.8*k,st+1)}}
+      if(lip)for(let i=-16;i<=16;i++){const X=i*9,u=hash(i+id);box(u<.5?T.edge:'#a8938a',n[0]+X*n[2],y2-2+sag(X)*n[2]-u*3*n[2],9*n[2]+1,Math.max(1,(1.5+u*2.5)*n[2]))}}
     while(ti<things.length&&things[ti][0]-things[ti][2]>=wy)things[ti++][1]();
     far=n}
   while(ti<things.length)things[ti++][1]();
