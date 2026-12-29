@@ -258,7 +258,7 @@ const mid=()=>{const[a,b]=[...fing.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1]
 cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e);mapT=1.2;zoomAt(x,y,Math.exp(-e.deltaY*.0015))},{passive:false});
 cv.addEventListener('pointerdown',e=>{fing.set(e.pointerId,pos(e));if(sel)shut();else{$('sheet').hidden=true;camT=null}
   if(fing.size===2){const b=ptr.b;if(b){b.z=0;if(ptr.kind==='roll'&&b.r<11&&!hasFace(b)&&!b.me)balls=balls.filter(o=>o!==b)}ptr.on=false;ptr.b=null;pin=mid();try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
-  if(ptr.on||fing.size>2||pin)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}const[x,y]=pos(e);Object.assign(ptr,{on:true,x,y,h:[[e.timeStamp,x,y]],s0:[e.timeStamp,x,y],kind:'',b:null});
+  if(ptr.on||fing.size>2||pin)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}const[x,y]=pos(e);Object.assign(ptr,{on:true,x,y,h:[[e.timeStamp,x,y]],s0:[e.timeStamp,x,y],mouse:e.pointerType==='mouse',kind:'',b:null});
   if(mapT>0&&x>W-MM.w-76&&x<W-68&&y>H-MM.h-18-BAR&&y<H-BAR){ptr.kind='map';return mapTo(x,y)}
   if(say&&say.box&&Math.abs(x-cl(say.box[0],90,W-90))<90&&y<say.box[1]+6&&y>say.box[1]-60){ptr.kind='dig';return goSee(say.o)}
   const wx=x/cam.z+cam.x,wy=y/cam.z+cam.y;
@@ -272,15 +272,18 @@ cv.addEventListener('pointerdown',e=>{fing.set(e.pointerId,pos(e));if(sel)shut()
   const k=cell(wx,wy);if(k<0)return;if(snow[k]<.3)return tip('여긴 눈이 없어요. 눈 있는 데서 뭉쳐요',2.5);
   if(rocks.some(o=>hyp(o.x-wx,o.y-wy)<o.r+7))return;
   b=mkBall(wx,wy);balls.push(b);ptr.b=b;ptr.kind='roll'});
-cv.addEventListener('pointermove',e=>{if(fing.has(e.pointerId))fing.set(e.pointerId,pos(e));if(pin){if(fing.size===2){mapT=1.2;const m=mid();cam.x-=(m.x-pin.x)/cam.z;cam.y-=(m.y-pin.y)/cam.z;zoomAt(m.x,m.y,m.d/pin.d);pin=m}return}if(!ptr.on||e.pointerId!==pid)return;const[x,y]=pos(e);ptr.x=x;ptr.y=y;if(ptr.kind==='map'){mapT=1.2;return mapTo(x,y)}ptr.h.push([e.timeStamp,x,y]);while(ptr.h.length>2&&e.timeStamp-ptr.h[0][0]>90)ptr.h.shift()});
+cv.addEventListener('pointermove',e=>{if(fing.has(e.pointerId))fing.set(e.pointerId,pos(e));if(pin){if(fing.size===2){mapT=1.2;const m=mid();cam.x-=(m.x-pin.x)/cam.z;cam.y-=(m.y-pin.y)/cam.z;zoomAt(m.x,m.y,m.d/pin.d);pin=m}return}if(!ptr.on||e.pointerId!==pid)return;const[x,y]=pos(e);ptr.x=x;ptr.y=y;if(ptr.kind==='map'){mapT=1.2;return mapTo(x,y)}ptr.h.push([e.timeStamp,x,y]);while(ptr.h.length>2&&e.timeStamp-ptr.h[0][0]>(ptr.mouse?320:90))ptr.h.shift()});
 const up=e=>{fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
   if(k==='tap'){if(b.lie)logSheet(b.lie);else if(b.head)sheet(b);return}
   if(k==='lift')return drop(b,ptr.to);
   if(k==='roll'&&(b.me||headOf(b))&&hyp(ptr.s0[1]-pos(e)[0],ptr.s0[2]-pos(e)[1])<9&&e.timeStamp-ptr.s0[0]<400)return mate(b)?goSee(mate(b)):tip('원래 몸통이 없어요. 큰 눈덩이를 새로 만들어 올려 주세요',5);
   if(addFor(b))tip('이 눈덩이를 다시 잡아 끌어 올리면 머리나 몸통에 붙일 수 있어요',4);
   const act=foes.filter(f=>!f.run);if(!act.length||b.r>22||kept(b)||hasFace(b))return;
-  const a=ptr.h[0],z=ptr.h[ptr.h.length-1],dt=Math.max(16,e.timeStamp-a[0])/1000,vx=(z[1]-a[1])/dt,vy=(z[2]-a[2])/dt;let v=hyp(vx,vy);if(v<350)return;
-  const base=Math.atan2(vy,vx);let an=base,best=.35;for(const f of act){let d=Math.atan2(f.y-b.y,f.x-b.x)-base;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<best){best=Math.abs(d);an=base+d*.85}}
+  const a=ptr.h[0],z=ptr.h[ptr.h.length-1],dt=Math.max(16,e.timeStamp-a[0])/1000,vx=(z[1]-a[1])/dt,vy=(z[2]-a[2])/dt;let v=hyp(vx,vy),base=Math.atan2(vy,vx);
+  /* 마우스는 단추를 놓기 직전에 손이 멈추기 쉬워서, 마지막 .32초 가운데 가장 빨랐던 순간으로 던지고 조준도 더 도와준다 */
+  if(ptr.mouse){const h=ptr.h;v=0;if(e.timeStamp-z[0]<260)for(let i=0;i<h.length;i++)for(let j=i+1;j<h.length;j++){const t=h[j][0]-h[i][0];if(t<30)continue;const X=h[j][1]-h[i][1],Y=h[j][2]-h[i][2],q=hyp(X,Y)/t*1000;if(q>v){v=q;base=Math.atan2(Y,X)}break}}
+  if(v<(ptr.mouse?300:350))return;let an=base,best=ptr.mouse?.6:.35;for(const f of act){let d=Math.atan2(f.y-b.y,f.x-b.x)-base;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<best){best=Math.abs(d);an=base+d*(ptr.mouse?1:.85)}}
+  if(ptr.mouse&&best===.6&&v<550)return;
   v=cl(v,450,780)*(1-(b.r-6)*.02);b.vx=Math.cos(an)*v;b.vy=Math.sin(an)*v;b.l=1.3;shots.push(b);balls=balls.filter(o=>o!==b);buzz(12)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const over=(b,o)=>Math.abs(b.x-o.x)<o.r*.75&&b.y<o.y+o.r*.1&&b.y>o.y-o.r*1.3-b.r;
@@ -1036,7 +1039,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261229f';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261229g';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
