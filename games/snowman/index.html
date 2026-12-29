@@ -215,22 +215,21 @@ function thawSpots(){blotch(thawMap,rnd(17,36));for(let i=0;i<N;i++)thawMap[i]=.
 const nextTemp=()=>{if(!thawed)return 3;const r=Math.random();return r<.2?0:r<.5?1:r<.75||temp===3?2:3};
 let nextK=null,temp=1,deg=-4,tempT=70,freeS='',freeT='',log=[],playing=false,clock=20;
 /* 게임 속 하루는 DAY초. 날씨는 아침에 바뀌어 하루 내내 가고, 땅 녹는 날은 해가 지면 끝나 밤새 눈이 온다.
-   눈과 눈사람은 해가 떠 있을 때만 녹는다. meltK: 하루에 녹는 양이 해의 길이와 상관없이 비슷하도록 맞추는 값 */
+   포근하면 밤에도 녹는다. meltK: 날씨가 이어지는 길이와 상관없이 바닥 눈이 녹는 양을 비슷하게 맞추는 값 */
 const DAY=300,DUSK=.62*DAY;let meltK=1;
 const dayNo=()=>1+Math.floor(clock/DAY);
 function weatherLen(k){const q=clock%DAY,r=k===3?DUSK-q:DAY-q;return r<(k===3?60:DAY/2)?r+DAY:r}
-function sunLeft(t){let s=0;for(let i=0;i<t;i++)s+=1-night(clock+i);return Math.max(30,s)}
-function setTemp(k){if(temp===3&&k!==3&&snowing<=0)startSnow(1);if(k===3){thawed=1;thawSpots();bury(PILE);snowing=Math.min(snowing,.01)}temp=k;deg=Math.round(rnd(TEMP[k].lo,TEMP[k].hi));tempT=weatherLen(k);meltK=(k===3?80:140)/sunLeft(tempT);if(k===3)dry=Math.max(dry,tempT+5);tip(TEMP[k].m,4)}
+function setTemp(k){if(temp===3&&k!==3&&snowing<=0)startSnow(1);if(k===3){thawed=1;thawSpots();bury(PILE);snowing=Math.min(snowing,.01)}temp=k;deg=Math.round(rnd(TEMP[k].lo,TEMP[k].hi));tempT=weatherLen(k);meltK=(k===3?80:140)/tempT;if(k===3)dry=Math.max(dry,tempT+5);tip(TEMP[k].m,4)}
 /* 비율: 몸통이 머리의 몇 배인가 */
 const ratio=o=>o.r/o.head.r,RT=[['가분수',r=>r<1.2],['황금 비율',r=>r>=1.5&&r<=1.7],['콩머리',r=>r>=2.2],['반듯한 비율',r=>r<1.5],['듬직한 비율',()=>true]],rtName=r=>RT.find(q=>q[1](r))[0],rtTxt=r=>'머리 1 : 몸통 '+r.toFixed(1)+' ('+rtName(r)+')';
 /* 눈 붙이기는 눈사람에 거의 닿은 눈덩이만(ADD). 조금만 떨어져 있어도 그냥 굴러가서 옆에 새 눈사람을 만들 수 있다 */
 const ADD=7;
 const addFor=b=>{if(b.me||b.fit||headOf(b)||hasFace(b)||b.r<9||b.r>=HEAD+14)return null;return balls.find(o=>o.head&&o.head.me&&hyp(o.x-b.x,o.y-b.y)-o.r-b.r<ADD)||null};
 function careStep(dt){if((tempT-=dt)<=0){const k=nextK??nextTemp();nextK=null;setTemp(k)}
-  const sun=(1-night())*meltK*dt;if(temp<2||sun<=0)return;for(let i=0;i<N;i++)if(snow[i]>0)snow[i]=Math.max(0,snow[i]-sun*(temp===3?thawMap[i]:.012));
+  const sun=meltK*dt;if(temp<2)return;for(let i=0;i<N;i++)if(snow[i]>0)snow[i]=Math.max(0,snow[i]-sun*(temp===3?thawMap[i]:.012));
   /* 1초에 줄어드는 비율: 포근 .2%, 땅 녹는 날 .35%. 몸통 없는 머리와 눈덩이는 조금 더 빨리 녹는다 */
   const rate=(temp===3?.0035:.002)*(lives('seal')?.6:1);
-  for(const o of[...balls]){if(ptr.on&&ptr.b===o)continue;const h=o.head,m=(h||o).me,pair=!h&&(m?bodyOf(o):headOf(o)),k=!h&&!m&&pair&&cm(o.r)<=50?1:1-sun*rate*(h||pair?1:1.5);o.r*=k;if(h)h.r*=k;if((h||m)&&Math.random()<dt*2)bits.push({x:o.x+rnd(-1,1)*o.r,y:o.y+o.r*.5,vx:0,vy:20,l:.6,r:3,c:'#5da9e8'});
+  for(const o of[...balls]){if(ptr.on&&ptr.b===o)continue;const h=o.head,m=(h||o).me,pair=!h&&(m?bodyOf(o):headOf(o)),k=!h&&!m&&pair&&cm(o.r)<=50?1:1-dt*rate*(h||pair?1:1.5);o.r*=k;if(h)h.r*=k;if((h||m)&&Math.random()<dt*2)bits.push({x:o.x+rnd(-1,1)*o.r,y:o.y+o.r*.5,vx:0,vy:20,l:.6,r:3,c:'#5da9e8'});
     if(h){if(m&&cm(o.r)<50&&!m.warn){m.warn=1;speak(o,'나 조금 작아졌어… 눈을 덧붙여 줄래?',7);tip(iga(m.name)+' 녹고 있어요. 머리나 몸통에 작은 눈덩이를 붙여 주거나, 눌러서 지금 모습을 기억해 두세요',7)}if(cm(o.r)<40)bye(o)}
     else if(m){if(cm(o.r)<26&&!m.warn2){m.warn2=1;tip(m.name+'의 머리가 녹고 있어요. 새 몸통에 올려 주세요',7)}if(cm(o.r)<17)bye(o)}
     else if(o.r<5){unfit(o);balls=balls.filter(b=>b!==o)}}}
@@ -1049,7 +1048,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261229i';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261229j';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
