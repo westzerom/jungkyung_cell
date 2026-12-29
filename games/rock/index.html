@@ -26,14 +26,14 @@ button:focus-visible{outline:3px solid #2b7fb8}
 <div id="msg" aria-live="polite"></div>
 <div id="card"><h1 id="h">화산이 심상치 않다</h1>
 <p id="p">사암을 굴려 산 아래까지 도망치세요. 바위에 부딪치면 확 느려지고, 하늘에서 화산탄도 떨어져요.</p>
-<p id="p2">용암 가까이에 있으면 돌이 구워져요. 화산재를 밟거나 옆으로 크게 꺾으면 속도가 줄어요.</p>
+<p id="p2">용암 가까이에 있으면 돌이 구워져요. 회색 화산재를 밟으면 속도가 줄어요.</p>
 <button id="tilt">폰을 기울여서 하기</button><button id="drag" class="b">손가락으로 하기</button></div>
 </div>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d'),W=180;let H=340;
-// 난이도 조절 값: 길이, 돌 속도, 용암 속도, 처음 용암과의 거리
-const GOAL=4000,V0=125,V1=165,L0=111,L1=170,START=100,FORK=430,NEAR=50,R=9;
+// 난이도 조절 값: 길이, 돌 속도(처음, 늘어나는 양), 용암 속도(돌 최고 속도의 비율, 1보다 작아야 안 부딪치면 안 잡힘), 처음 용암과의 거리
+const GOAL=4000,V0=125,V1=165,LAVA=.93,START=100,FORK=430,NEAR=50,R=9;
 let s=null,mode='drag',tilt=0,zero=null,tiltSeen=0,drag=null,aim=90,keys={},last=0,plays=0;const seen=new Set();
 const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),hash=n=>{const q=Math.sin(n*127.1)*43758.5;return q-Math.floor(q)};
 function size(){const r=$('g').getBoundingClientRect();H=Math.round(cl(W*r.height/r.width,280,420));cv.width=W;cv.height=H}
@@ -46,7 +46,7 @@ function elev(y){let e=0;for(const c of s.cliffs)if(y>c)e-=DROP;return e}
 function generate(){while(s.gen<s.y+520){const y=s.gen,p=y/GOAL;
   if(y<GOAL-90&&!s.cliffs.some(c=>y>c-25&&y<c+70)){const gap=cl(s.gap+rnd(-46,46),32,148),g=28-p*2,n=Math.random()<.45+p*.45?3:2;s.gap=gap;s.path.push([y,gap]);
     for(let i=0;i<n;i++){const r=rnd(9,14),ox=rnd(14,166);if(Math.abs(ox-gap)>g+r&&!s.obs.some(o=>Math.hypot(o.x-ox,o.y-y)<o.r+r+16))s.obs.push({x:ox,y:y+rnd(-8,8),r})}
-    if(Math.random()<.22)s.ash.push({x:rnd(35,145),y:y+30,r:rnd(20,30)})}
+    if(Math.random()<.5){const r=rnd(20,28),ax=rnd(25,155);if(Math.abs(ax-gap)>r+12)s.ash.push({x:ax,y:y+30,r})}}
   s.gen+=82+p*30}
   const f=o=>o.y>s.y-90;s.obs=s.obs.filter(f);s.ash=s.ash.filter(f)}
 function safeX(y){const P=s.path;for(let i=1;i<P.length;i++)if(P[i][0]>=y){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0])}return P[P.length-1][1]}
@@ -64,7 +64,7 @@ function step(dt){if(!s||s.phase==='end')return;s.t+=dt;s.shake=Math.max(0,s.sha
   s.cam+=(s.h-s.cam)*Math.min(1,dt*5);s.camx+=((s.x-90)*.55-s.camx)*Math.min(1,dt*6);
   if(s.phase==='melt'){s.v=190;s.lava=s.y-16;if(Math.random()<.4)puff(1,'#ffb52e');
     if(s.y>s.meltY+FORK+70)finish((s.x<W/2)===s.seaLeft?'basalt':'granite');return}
-  const p=s.y/GOAL;let max=(V0+Math.pow(p,1.2)*V1)*(1-.25*Math.abs(s.vx)/205);
+  const p=s.y/GOAL;let max=(V0+Math.pow(p,1.2)*V1)*(1-.03*Math.abs(s.vx)/205);
   if(!s.air&&s.ash.some(o=>Math.hypot(o.x-s.x,(o.y-s.y))<o.r))max*=.55;
   s.v+=cl(max-s.v,-190*dt,(120+p*70)*dt);generate();
   if(!s.air&&Math.random()<.3)s.bits.push({x:s.x,y:s.y-8,h:s.h,vx:rnd(-25,25),vh:rnd(10,40),t:.3,c:'#857577'});
@@ -73,7 +73,7 @@ function step(dt){if(!s||s.phase==='end')return;s.t+=dt;s.shake=Math.max(0,s.sha
   for(const o of s.obs){const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy)||1,m=o.r+R-3;if(d<m&&s.h-elev(o.y)<o.r*1.3){
     s.x=o.x+dx/d*m;s.y=o.y+dy/d*m;s.vx=(dx<0?-1:1)*130;
     if(!o.hit){o.hit=1;s.v*=.4;s.shake=6;s.hits++;buzz(60);puff(12,o.hot?'#ff8a2b':'#e9c48b')}else s.v=Math.min(s.v,70)}}
-  let gap=s.y-s.lava;s.lava+=(L0+Math.pow(p,1.2)*L1+Math.max(0,gap-105)*1.2)*dt;gap=s.y-s.lava;
+  let gap=s.y-s.lava;s.lava+=((V0+Math.pow(p,1.2)*V1)*LAVA+Math.max(0,gap-105)*1.2)*dt;gap=s.y-s.lava;
   if(gap<NEAR+R){s.heat=Math.min(100,s.heat+dt*(22+26*(1-gap/(NEAR+R))));if(Math.random()<.4)puff(1,'#ff7a33')}
   if(gap<R){s.phase='melt';s.meltY=s.y;s.cliffs=s.cliffs.filter(c=>c<s.y);s.obs=[];s.ash=[];s.bombs=[];s.shake=8;buzz(200);puff(24,'#ffb52e');say('앗, 녹았다! 어디로 흘러갈까?',1.8)}
   else if(s.y>=GOAL)finish(s.heat>=100?'quartzite':'sandstone')}
