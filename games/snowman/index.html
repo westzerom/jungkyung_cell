@@ -256,7 +256,11 @@ const mapTo=(x,y)=>{cam.x=(x-(W-MM.w-72))/MM.w*WW-W/cam.z/2;cam.y=(y-(H-MM.h-14-
 const fing=new Map();let pin=null,mapT=0;
 const mid=()=>{const[a,b]=[...fing.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:hyp(a[0]-b[0],a[1]-b[1])||1}};
 cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e);mapT=1.2;zoomAt(x,y,Math.exp(-e.deltaY*.0015))},{passive:false});
-cv.addEventListener('pointerdown',e=>{fing.set(e.pointerId,pos(e));if(sel)shut();else{$('sheet').hidden=true;camT=null}
+/* 컴퓨터: 오른쪽(또는 가운데) 버튼을 누른 채 끌면 화면이 따라 움직인다 */
+let rp=null;cv.addEventListener('contextmenu',e=>e.preventDefault());
+const panEnd=()=>{rp=null;cv.style.cursor=''};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button>0){if(e.button>2)return;e.preventDefault();if(sel)shut();else $('sheet').hidden=true;camT=null;const[x,y]=pos(e);rp={id:e.pointerId,x,y};cv.style.cursor='grabbing';try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  fing.set(e.pointerId,pos(e));if(sel)shut();else{$('sheet').hidden=true;camT=null}
   if(fing.size===2){const b=ptr.b;if(b){b.z=0;if(ptr.kind==='roll'&&b.r<11&&!hasFace(b)&&!b.me)balls=balls.filter(o=>o!==b)}ptr.on=false;ptr.b=null;pin=mid();try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(ptr.on||fing.size>2||pin)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}const[x,y]=pos(e);Object.assign(ptr,{on:true,x,y,h:[[e.timeStamp,x,y]],s0:[e.timeStamp,x,y],mouse:e.pointerType==='mouse',kind:'',b:null});
   if(mapT>0&&x>W-MM.w-76&&x<W-68&&y>H-MM.h-18-BAR&&y<H-BAR){ptr.kind='map';return mapTo(x,y)}
@@ -272,8 +276,8 @@ cv.addEventListener('pointerdown',e=>{fing.set(e.pointerId,pos(e));if(sel)shut()
   const k=cell(wx,wy);if(k<0)return;if(snow[k]<.3)return tip('여긴 눈이 없어요. 눈 있는 데서 뭉쳐요',2.5);
   if(rocks.some(o=>hyp(o.x-wx,o.y-wy)<o.r+7))return;
   b=mkBall(wx,wy);balls.push(b);ptr.b=b;ptr.kind='roll'});
-cv.addEventListener('pointermove',e=>{if(fing.has(e.pointerId))fing.set(e.pointerId,pos(e));if(pin){if(fing.size===2){mapT=1.2;const m=mid();cam.x-=(m.x-pin.x)/cam.z;cam.y-=(m.y-pin.y)/cam.z;zoomAt(m.x,m.y,m.d/pin.d);pin=m}return}if(!ptr.on||e.pointerId!==pid)return;const[x,y]=pos(e);ptr.x=x;ptr.y=y;if(ptr.kind==='map'){mapT=1.2;return mapTo(x,y)}ptr.h.push([e.timeStamp,x,y]);while(ptr.h.length>2&&e.timeStamp-ptr.h[0][0]>(ptr.mouse?320:90))ptr.h.shift()});
-const up=e=>{fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
+cv.addEventListener('pointermove',e=>{if(rp){if(e.pointerId!==rp.id)return;const[x,y]=pos(e);cam.x-=(x-rp.x)/cam.z;cam.y-=(y-rp.y)/cam.z;rp.x=x;rp.y=y;return clampCam()}if(fing.has(e.pointerId))fing.set(e.pointerId,pos(e));if(pin){if(fing.size===2){mapT=1.2;const m=mid();cam.x-=(m.x-pin.x)/cam.z;cam.y-=(m.y-pin.y)/cam.z;zoomAt(m.x,m.y,m.d/pin.d);pin=m}return}if(!ptr.on||e.pointerId!==pid)return;const[x,y]=pos(e);ptr.x=x;ptr.y=y;if(ptr.kind==='map'){mapT=1.2;return mapTo(x,y)}ptr.h.push([e.timeStamp,x,y]);while(ptr.h.length>2&&e.timeStamp-ptr.h[0][0]>(ptr.mouse?320:90))ptr.h.shift()});
+const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
   if(k==='tap'){if(b.lie)logSheet(b.lie);else if(b.head)sheet(b);return}
   if(k==='lift')return drop(b,ptr.to);
   if(k==='roll'&&(b.me||headOf(b))&&hyp(ptr.s0[1]-pos(e)[0],ptr.s0[2]-pos(e)[1])<9&&e.timeStamp-ptr.s0[0]<400)return mate(b)?goSee(mate(b)):tip('원래 몸통이 없어요. 큰 눈덩이를 새로 만들어 올려 주세요',5);
@@ -427,7 +431,7 @@ function load(){let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!
   for(let i=0;i<N;i++){const a=i%GW-OX/C,b=(i/GW|0)-OY/C,j=old&&a>=0&&b>=0&&a<OGW&&b<OGH?b*OGW+a:!small&&o.snow&&o.snow.length===N?i:-1,v=j>=0?(o.snow.charCodeAt(j)-48)/7:old?snow[i]:3;snow[i]=v>=MAXS?v:Math.min(MAXS,v+(min>10?1+fallMap[i]:0))}
   const n=count(),m=Math.min(150,Math.floor(min*.6*n));coin+=m;if(min>10)bury(PILE);if(min>30){const k=1-Math.min(.12,min/60*.01);for(const b of balls)if(b.head&&cm(b.r*k)>=50){b.r*=k;b.head.r*=k}}
   back=m>0?`없는 동안 구경꾼이 ${m}원을 두고 갔어요`:'다시 왔네요! 눈사람들이 기다렸어요';return true}
-addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ptr.b)ptr.b.z=0;ptr.on=false;ptr.b=ptr.fb=null;fing.clear();pin=null;save()}});
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ptr.b)ptr.b.z=0;ptr.on=false;ptr.b=ptr.fb=null;fing.clear();pin=null;panEnd();save()}});
 
 /* 그리기 */
 const circ=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
@@ -1039,7 +1043,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261229g';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261229h';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
