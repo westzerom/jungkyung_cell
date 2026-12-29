@@ -183,6 +183,7 @@ Object.assign(ITEMS,{doze:{s:'e',n:'감은 눈',pts:TWO},starE:{s:'e',n:'별 조
   candy:{s:'a',n:'지팡이사탕 팔',cost:300},balloon:{s:'a',n:'풍선 든 팔',cost:350},bRed:{s:'b',n:'빨간 단추 옷',cost:80},bWood:{s:'b',n:'나무 단추 옷',cost:90},bHeart:{s:'b',n:'하트 단추 옷',cost:110},bStar:{s:'b',n:'별 단추 옷',cost:120},bMand:{s:'b',n:'귤 단추 옷',cost:120},bCar:{s:'b',n:'당근 단추 옷',cost:120},bCam:{s:'b',n:'동백 단추 옷',cost:140},bIce:{s:'b',n:'눈꽃 단추 옷',cost:140},
   dog:{s:'h',n:'강아지 귀 머리띠',cost:180},veil:{s:'h',n:'면사포',cost:260},wed:{s:'b',n:'웨딩드레스',cost:500},suit:{s:'b',n:'정장',cost:450},rabC:{s:'b',n:'토끼 옷',cost:420},dogC:{s:'b',n:'강아지 옷',cost:420},
   blush:{s:'d',n:'볼터치',cost:70,pts:[[-.62,.2,.76],[.62,.2,.76]]},glass:{s:'g',n:'동그란 안경',cost:130,pts:[[0,-.16,.98]]},glit:{s:'d',n:'반짝이',cost:110,pts:[[0,.08,.99]]},
+  rib:{s:'c',n:'분홍 리본',cost:80},
   pair:{s:'a',n:'짝짝이 털장갑',rare:1,tale:1},
   sCoat:{s:'b',n:'산타 코트',cost:420},hanbok:{s:'b',n:'동백 한복',cost:450},cape:{s:'b',n:'별밤 망토',cost:400},duffle:{s:'b',n:'떡볶이 코트',cost:380}});
 const KEYS=Object.keys(ITEMS),COMMON=KEYS.filter(k=>!ITEMS[k].rare&&!ITEMS[k].cost),RARE=KEYS.filter(k=>ITEMS[k].rare&&!ITEMS[k].tale);
@@ -522,9 +523,7 @@ function plush(k,arm,w){const d=k==='dogC',F=FUR[d?'d':'r'],P={...F,o:F.d,d:d?'#
   furry(0,.09,1.13,1.0,F,0,19,.035);
   /* 배 */furry(-.02,.27,.68,.62,P,0,15,.05);if(d){g.fillStyle=F.d;g.beginPath();g.ellipse(-.72,-.38,.2,.16,-.7,0,7);g.fill()}
   /* 발 */for(const m of[-1,1]){furry(m*.55,.98,.36,.24,F,m*-.1,10);g.fillStyle=F.p;g.beginPath();g.ellipse(m*.56,1.04,.13,.085,0,0,7);g.fill();for(const q of[-1,0,1])circ(m*.56+q*.13,.91-(q?0:.03),.045,F.p)}
-  /* 팔 */for(const m of[-1,1]){g.save();g.scale(m,1);if(arm){g.translate(SH.x,SH.y);if(m>0)g.rotate(-w);g.rotate(SH.a);furry(.28,0,.42,.25,F,0,10);furry(.6,0,.12,.25,P,0,8,.1)}else{furry(.83,.13,.27,.45,F,.42,10);furry(.66,.47,.21,.18,P,.3,8)}g.restore()}
-  if(d){g.lineCap='round';for(const[c,l]of[['#a3271f',.17],['#e0483a',.1]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(-.68,-.66);g.quadraticCurveTo(0,-.2,.68,-.66);g.stroke()}circ(.02,-.38,.17,'#a87400');circ(0,-.4,.135,'#ffcf4d');circ(-.05,-.45,.045,'#fff3b0');g.fillStyle='#855530';g.fillRect(-.02,-.38,.05,.1)}
-  else{for(const m of[-1,1]){g.fillStyle='#c9607f';g.beginPath();g.ellipse(m*.19,-.44,.2,.13,m*.35,0,7);g.fill();g.fillStyle='#f29ab6';g.beginPath();g.ellipse(m*.18,-.46,.15,.085,m*.35,0,7);g.fill()}circ(0,-.44,.085,'#c9607f');circ(-.01,-.455,.055,'#ffd0dd')}}
+  /* 팔 */for(const m of[-1,1]){g.save();g.scale(m,1);if(arm){g.translate(SH.x,SH.y);if(m>0)g.rotate(-w);g.rotate(SH.a);furry(.28,0,.42,.25,F,0,10);furry(.6,0,.12,.25,P,0,8,.1)}else{furry(.83,.13,.27,.45,F,.42,10);furry(.66,.47,.21,.18,P,.3,8)}g.restore()}}
 /* 머리띠: 한쪽 귀는 살짝 접혀 있다 */
 function earBand(k){const d=k==='dog',F=FUR[d?'d':'r'];g.lineCap='round';for(const[c,l]of[[F.o,.2],[F.a,.13],[F.l,.05]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.arc(0,c===F.l?-.025:0,1.0,Math.PI*1.13,-.13*Math.PI);g.stroke()}
   if(d)for(const m of[-1,1]){g.save();g.translate(m*.72,-.78);g.scale(m,1);g.rotate(m>0?-.24:-.1);furry(.3,.36,.25,.62,{...F,a:'#c08749',d:'#96643a',l:F.a},-.3,12,.05);g.fillStyle='#a8713c';g.beginPath();g.ellipse(.02,-.02,.2,.1,.5,0,7);g.fill();g.restore()}
@@ -532,6 +531,9 @@ function earBand(k){const d=k==='dog',F=FUR[d?'d':'r'];g.lineCap='round';for(con
     g.save();g.translate(-.4,-.86);g.rotate(-.14);ear(.62,-.5);g.restore();
     g.save();g.translate(.42,-.86);g.rotate(.2);furry(0,-.28,.24,.4,F,0,10,.05);g.translate(.1,-.58);g.rotate(1.95);furry(0,-.24,.23,.38,F,0,10,.05);g.fillStyle=F.p;g.beginPath();g.ellipse(0,-.24,.1,.24,0,0,7);g.fill();g.restore();
     for(const m of[-1,1])furry(m*.42,-.88,.17,.13,{...F,a:'#fff',l:'#fff',d:'#f6dfe8'},0,8,.12)}}
+/* 목에 거는 방울 목줄과 분홍 리본. 머리 크기가 1 */
+function neckBell(){g.lineCap='round';for(const[c,l]of[['#a3271f',.26],['#e0483a',.16]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.ellipse(0,.18,.92,.86,0,.3,Math.PI-.3);g.stroke()}circ(.02,1.17,.25,'#a87400');circ(0,1.14,.205,'#ffcf4d');circ(-.07,1.06,.07,'#fff3b0');g.fillStyle='#855530';g.fillRect(-.03,1.16,.07,.17)}
+function neckRib(){for(const m of[-1,1]){g.fillStyle='#c9607f';g.beginPath();g.ellipse(m*.32,1.02,.34,.22,m*.35,0,7);g.fill();g.fillStyle='#f29ab6';g.beginPath();g.ellipse(m*.3,.99,.26,.145,m*.35,0,7);g.fill();g.fillStyle='#fbc7d6';g.beginPath();g.ellipse(m*.32,.94,.12,.05,m*.35,0,7);g.fill()}circ(0,1.02,.15,'#c9607f');circ(-.01,1.0,.1,'#ffd0dd')}
 function dWide(k,arm,w=0){const F=(c,f)=>{g.fillStyle=c;g.beginPath();f(g);g.fill()},E=(x,y,a,b,c,q=0)=>F(c,g=>g.ellipse(x,y,a,b,q,0,7));
   const body=(c,d,hem=.8,w=1.08)=>{for(const[q,o]of[[d,0],[c,-.07]])F(q,g=>{g.moveTo(-.55,-.88);g.bezierCurveTo(-.98,-.62,-1.08,-.1,-w+(o?.03:0),hem+o);g.quadraticCurveTo(0,hem+.36+o,w+o*1.6,hem+o);g.bezierCurveTo(1.08+o,-.1,.98+o,-.62,.55,-.88);g.closePath()})};
   /* 소매: 어깨에서 시작해 팔을 내리면 옆구리를 따라 내려오고, 팔이 있으면 팔 방향으로 들린다. a, b: 어깨와 소매 끝의 반너비 */
@@ -588,7 +590,9 @@ function dItem(k,x,y,r){if(ITEMS[k].s==='b'){circ(x,y,r,'#fff');return dWear(k,x
     ring(B,.42,1.0);ring(A,.32,.97);if(ck){ring('#266848',.3,.97,[.15,.2]);ring(L,.05,.97)}else ring('#e8584a',.08,.9);
     g.fillStyle=B;g.beginPath();g.ellipse(.46,.88,.25,.22,.5,0,7);g.fill();g.fillStyle=A;g.beginPath();g.ellipse(.44,.86,.2,.17,.5,0,7);g.fill()}
   else if(k==='bow'){g.fillStyle='#3a63c9';for(const m of[-1,1]){g.beginPath();g.moveTo(0,.95);g.lineTo(m*.48,.7);g.lineTo(m*.48,1.2);g.fill()}circ(0,.95,.12,'#ffcf4d')}
-  else if(k==='bell'||k==='pend'){g.strokeStyle=k==='bell'?'#c23a2e':'#b98a2a';g.lineWidth=.12;g.beginPath();g.arc(0,.3,.82,.45,Math.PI-.45);g.stroke();if(k==='bell'){circ(0,1.15,.21,'#c98d00');circ(0,1.13,.17,'#ffcf4d');circ(0,1.22,.05,'#5f3b20')}else{g.fillStyle='#7a35c9';g.beginPath();g.moveTo(0,.95);g.lineTo(.22,1.18);g.lineTo(0,1.48);g.lineTo(-.22,1.18);g.fill();g.fillStyle='#c9a2ff';g.beginPath();g.moveTo(0,.95);g.lineTo(.1,1.18);g.lineTo(-.22,1.18);g.fill()}}
+  else if(k==='bell')neckBell();
+  else if(k==='rib')neckRib();
+  else if(k==='pend'){g.strokeStyle='#b98a2a';g.lineWidth=.12;g.beginPath();g.arc(0,.3,.82,.45,Math.PI-.45);g.stroke();g.fillStyle='#7a35c9';g.beginPath();g.moveTo(0,.95);g.lineTo(.22,1.18);g.lineTo(0,1.48);g.lineTo(-.22,1.18);g.fill();g.fillStyle='#c9a2ff';g.beginPath();g.moveTo(0,.95);g.lineTo(.1,1.18);g.lineTo(-.22,1.18);g.fill()}
   else if(k==='doze'){g.strokeStyle='#1d2438';g.lineWidth=.05;g.lineCap='round';g.beginPath();g.arc(0,-.05,.12,.25,Math.PI-.25);g.moveTo(-.1,.02);g.lineTo(-.14,.07);g.moveTo(.1,.02);g.lineTo(.14,.07);g.stroke()}
   else if(k==='starE'){const st=(R,c)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?R*.5:R;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.fill()};st(.2,'#c98d00');st(.155,'#ffd84f');circ(-.03,-.03,.03,'#fff')}
   else if(k==='mandarin'){circ(0,.02,.15,'#d9731a');circ(-.01,.005,.13,'#f79a34');circ(-.05,-.04,.03,'#ffd3a0');g.fillStyle='#4f8a3a';g.beginPath();g.ellipse(.05,-.14,.08,.04,-.4,0,7);g.fill()}
@@ -837,7 +841,7 @@ function logSheet(q,msg=''){if(logAt!==q){logAt=q;pickI=new Set(q.keep.keys())}c
   const cs=$('sheet').querySelectorAll('canvas');portrait(cs[0],{...q,nt:q.nt??0});const G=g;q.keep.forEach((k,i)=>{g=cs[i+1].getContext('2d');icon(k)});g=G}
 /* 76칸짜리 재료 그림 */
 /* 가게 그림: [가운데 y, 크기]. 없으면 자리마다 정해 둔 기본값 */
-const ICON={candy:[48,88],balloon:[58,62],btn:[35,62],bRed:[35,62],bWood:[35,62],bHeart:[33,62],bStar:[34,62],bMand:[34,62],bCar:[34,62],bCam:[34,62],bIce:[34,62],muff:[44,29],bunny:[64,30],camel:[56,34],beret:[60,34],scarf:[8,30],check:[8,30],bow:[-4,44],persim:[4,34],sCoat:[36,27],hanbok:[34,26],cape:[34,25],wed:[32,24],suit:[37,28],rabC:[34,27],dogC:[34,27],veil:[42,30],dog:[52,32],duffle:[36,27]};
+const ICON={candy:[48,88],balloon:[58,62],btn:[35,62],bRed:[35,62],bWood:[35,62],bHeart:[33,62],bStar:[34,62],bMand:[34,62],bCar:[34,62],bCam:[34,62],bIce:[34,62],muff:[44,29],bunny:[64,30],camel:[56,34],beret:[60,34],scarf:[8,30],check:[8,30],bow:[-4,44],persim:[4,34],sCoat:[36,27],hanbok:[34,26],cape:[34,25],wed:[32,24],suit:[37,28],rabC:[34,27],dogC:[34,27],veil:[42,30],bell:[8,34],rib:[-10,48],dog:[52,32],duffle:[36,27]};
 function icon(k){if('dg'.includes(ITEMS[k].s)){for(const p of ITEMS[k].pts)dItem(k,38+(k==='blush'?p[0]*34:0),k==='glit'?32:40,{blush:95,glass:36,glit:42}[k]);return}const I=ITEMS[k],[y,r]=ICON[k]||{a:[38,112],b:[38,31],h:[66,37],c:[-4,38]}[I.s]||[];if('abhc'.includes(I.s))dItem(k,38,y,r);else for(const p of I.pts)dItem(k,38+p[0]*64,(I.s==='n'?28:38)+(k==='stone'?(p[1]-.4)*64:0),k==='stone'?90:I.s==='e'?96:110)}
 const day=t=>t?t.slice(5).replace('-','.'):'';
 function picSheet(i,msg=''){const q=pics[i];if(!q)return albumSheet();picAt=q;albTab='pic';panel(hd(esc(q.name)+' · '+day(q.t))+(msg?`<div>${msg}</div>`:'')+`<canvas class="pic" width="150" height="150"></canvas><div class="say">${esc(q.line)}</div><div>${KIND[q.k].n} <span style="color:#ff9db8">${'♥'.repeat(q.ht)}</span> 몸통 ${cm(q.r)}cm, 머리 ${cm(q.h)}cm · ${q.deg}℃${q.sn?', 눈 오는 날':''}</div><div class="a"><button data-al="${who&&idOf(who)===idOf(q)?'back':'pic'}">앨범 보기</button><button data-al="del">이 모습 지우기</button></div>`);portrait($('sheet').querySelector('canvas'),q)}
