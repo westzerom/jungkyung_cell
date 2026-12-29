@@ -717,7 +717,7 @@ function dWide(k,arm,w=0){SV=svOf(k);const F=(c,f)=>{g.fillStyle=c;g.beginPath()
   const body=(c,d,hem=.8,w=1.08)=>{const S=k!=='hanbok';if(S)slv(mixC(c,d,.4),.0);for(const[q,o]of[[d,0],[c,-.07]])if((o&&S&&slv(c,-.06),1))F(q,g=>{g.moveTo(-.55,-.88);g.bezierCurveTo(-.98,-.62,-1.08,-.1,-w+(o?.03:0),hem+o);g.quadraticCurveTo(0,hem+.36+o,w+o*1.6,hem+o);g.bezierCurveTo(1.08+o,-.1,.98+o,-.62,.55,-.88);g.closePath()})};
   /* 소매: 어깨에서 시작해 팔을 내리면 옆구리를 따라 내려오고, 팔이 있으면 팔 방향으로 들린다. a, b: 어깨와 소매 끝의 반너비 */
   const sleeve=(c,d,cuff,hand,a=.21,b=.19)=>{if(k==='hanbok'||HOLD){slv(mixC(c,d,HOLD?1:.4),0);slv(c,-.055)}
-    if(!arm&&hand)for(const m of[-1,1]){const V=SV,A=HOLD?2.2:1.12,L=.88;circ(m*(V.x+Math.cos(A)*L),V.y+Math.sin(A)*L,.15,hand)}
+    if(0)for(const m of[-1,1]){const V=SV,A=HOLD?2.2:1.12,L=.88;circ(m*(V.x+Math.cos(A)*L),V.y+Math.sin(A)*L,.15,hand)}
     slv(cuff,.045,0,.8,1);
     /* 겨드랑이 주름 */if(!HOLD)for(const m of[-1,1]){g.save();g.scale(m,1);g.translate(SV.x,SV.y);g.rotate(arm?SV.a:1.12);g.strokeStyle=mixC(c,d,arm?.4:.8);g.lineWidth=.055;g.lineCap='round';g.beginPath();if(arm){g.moveTo(SV.l*.55,SV.p*1.18);g.lineTo(SV.l*.3,SV.p*.98)}else{g.moveTo(.78*.28,SV.p*.95);g.lineTo(.78*.8,SV.q)}g.stroke();g.restore()}return;const e=arm?[SH.l*Math.cos(SH.a),SH.l*Math.sin(SH.a)]:HOLD?[-.36,.84]:[.5,.86],q=arm?[e[0]*.5,e[1]*.5-.05]:HOLD?[.66,.6]:[.5,.12];
     const at=t=>{const u=1-t,x=2*u*t*q[0]+t*t*e[0],y=2*u*t*q[1]+t*t*e[1],X=2*u*q[0]+2*t*(e[0]-q[0]),Y=2*u*q[1]+2*t*(e[1]-q[1]),n=Math.hypot(X,Y);return[x,y,Y/n,-X/n]};
