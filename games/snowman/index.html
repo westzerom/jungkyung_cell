@@ -416,14 +416,20 @@ function taleStep(dt){if(!playing)return;const v=vis;
 /* 이야기 의뢰 "눈사람의 시한부 사랑". s: 0 아직, 1 마음 전하기, 2 꽃 모으기, 3 밤에 건네기, 4 둘이 함께, 5 끝. a: 고백한 눈사람, b: 짝, f: 모은 꽃, p: 땅에 핀 꽃, g: 녹은 자리에 남은 부케, x: 먼저 간 눈사람 */
 let love2={s:0,f:0,n:0},wed=null,budT=6;
 const jong=n=>{const c=n.charCodeAt(n.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0},aya=n=>n+(jong(n)?'아':'야'),nmOf=id=>{const o=whoIs(id);return o?(o.head||o).me.name:''};
-const loveTxt=()=>{const L=love2,A=esc(nmOf(L.a)),B=esc(nmOf(L.b));return['',L.b?`${B}에게 말을 걸어 ${A}의 마음을 전해 주세요`:`${A}에게 말을 걸어 누구를 좋아하는지 물어봐 주세요`,`포근한 날, 눈이 없는 땅에 핀 꽃을 모아 주세요 ${L.f}/3`,`밤에 ${A}에게 말을 걸어 꽃을 건네주세요`,'',''][L.s]||''};
+const brides=()=>men().filter(o=>o.head.me&&o.head.face.b==='wed');
+/* 첫 의뢰: 웨딩드레스 입히기. 입힌 눈사람이 주인공이 되고, 여럿이면 마지막에 입힌 눈사람 이름을 보여 준다 */
+const brideTxt=()=>{const l=brides(),o=l.find(o=>idOf(o.head.me)===love2.w)||l[0];if(!o)return'눈사람에게 웨딩드레스를 입혀 주세요';const n=o.head.me.name;return temp>1?`${esc(iga(n))} 할 말이 있대요. 말을 걸어 주세요`:`포근한 날 ${esc(n)}에게 말을 걸어 주세요`};
+let loveSeen='';
+const loveTxt=()=>{const L=love2,A=esc(nmOf(L.a)),B=esc(nmOf(L.b));return[L.q?brideTxt():'',L.b?`${B}에게 말을 걸어 ${A}의 마음을 전해 주세요`:`${A}에게 말을 걸어 누구를 좋아하는지 물어봐 주세요`,`포근한 날, 눈이 없는 땅에 핀 꽃을 모아 주세요 ${L.f}/3`,`밤에 ${A}에게 말을 걸어 꽃을 건네주세요`,'',''][L.s]||''};
 const nextLove=o=>{love2={...love2,nw:1,...o};showWish();save()};
 const VOWS=['겨울 동안만이라도, 내 옆에 있어 줄래?','겨울이 우리한테는 전부인걸. 그럼 평생이네.','봄이 오면 같은 물웅덩이가 되자.','그다음엔 같은 구름이 되고, 같은 날 눈으로 내려오자.'];
 function loveTalk(o){const L=love2,m=o.head.me,id=idOf(m),say2=(t,n=1)=>{m.line=t;speak(o,t,10);if(n)love(o,n);return true};
   if(wed)return true;
-  if(!L.s){if(temp<2||o.head.face.b!=='wed'||tale.s&&tale.s<5)return false;const l=men().filter(q=>q!==o&&q.head.me);if(!l.length)return false;
-    nextLove({s:1,a:id,b:null,x:null,z:0,g:null,mate:null,e:0});love(o,1);return pickSheet(o,'나 오늘 어때? 있잖아, 나 곧 녹잖아. 그런데 좋아하는 애가 생겼어. 누군지 알아?')}
-  if(L.s===1){if(id===L.b){nextLove({s:L.f>=3?3:2});return say2(`${iga(nmOf(L.a))}… 나를? 나도 곧 녹는걸. 그래도 좋아. 나도 좋아한다고 전해 줘.`,2)}if(id===L.a)return pickSheet(o,L.b?`${iga(nmOf(L.b))} 뭐래? 아직 말 안 했어? 떨려.`:'누군지 알 것 같아?');return false}
+  if(!L.s){if(!L.q||o.head.face.b!=='wed')return false;const l=men().filter(q=>q!==o&&q.head.me);if(!l.length)return false;if(temp<2)return Math.random()<.5?say2('할 말이 있는데… 추워서 입이 안 떨어져. 포근한 날에 다시 물어봐 줘.',0):false;
+    nextLove({s:1,a:id,b:null,x:null,z:0,g:null,mate:null,e:0});love(o,1);return pickSheet(o,'있잖아, 나 곧 녹잖아. 그런데 좋아하는 애가 생겼어. 누군지 알아?')}
+  if(L.s===1){if(id===L.b){nextLove({s:L.f>=3?3:2});return say2(`${iga(nmOf(L.a))}… 나를? 나도 곧 녹는걸. 그래도 좋아. 나도 좋아한다고 전해 줘.`,2)}if(id===L.a)return pickSheet(o,L.b?`${iga(nmOf(L.b))} 뭐래? 아직 말 안 했어? 떨려.`:'누군지 알 것 같아?');
+    /* 드레스를 입은 눈사람이 여럿이면, 마음을 전하기 전까지는 다른 아이로 주인공을 바꿀 수 있다. 짝을 골라야 바뀐다 */
+    return temp>1&&o.head.face.b==='wed'?pickSheet(o,'사실은… 나도 좋아하는 애가 있어. 누군지 알아?'):false}
   if(id!==L.a&&id!==L.b)return false;
   if(L.s===2)return Math.random()<.6?say2(id===L.a?'꽃은 눈이 녹아야 핀대. 우리도 조금씩 녹겠지만, 꼭 주고 싶어.':'나 조금 작아졌지? 괜찮아. 오늘도 좋은 날이었어.',0):false;
   if(L.s===3){if(id===L.b)return say2('밤에 뭐 해? 아니, 그냥… 나 오늘 좀 반짝이나 해서.',0);if(night()<.5)return say2('꽃이다! 세 송이나! 오늘 밤에 줄래. 별이 보고 있을 때.',0);const b=whoIs(L.b);if(!o.head||!b||!b.head||foes.length||vis)return say2('잠깐만, 조금 있다가. 나 지금 너무 떨려.',0);wedStart(o,b);return true}
@@ -432,10 +438,9 @@ function loveTalk(o){const L=love2,m=o.head.me,id=idOf(m),say2=(t,n=1)=>{m.line=
 /* 짝 고르기: 고백한 눈사람을 뺀 나머지 가운데서 고른다. 마음을 전하기 전에는 다시 말을 걸어 바꿀 수 있다 */
 let picking=null;
 function pickSheet(o,t){const l=men().filter(q=>q!==o&&q.head.me).slice(0,40),el=$('sheet');if(!l.length)return false;picking={o,l:l.map(q=>idOf(q.head.me))};o.head.me.line=t;
-  el.innerHTML=`<header><span>${esc(iga(o.head.me.name))} 좋아하는 눈사람</span><button id="shx">나중에</button></header><div class="r pick">${l.map((q,i)=>`<button data-lv="${i}" aria-pressed="${idOf(q.head.me)===love2.b}"><canvas width="84" height="100"></canvas><span>${esc(q.head.me.name)}</span></button>`).join('')}</div><button data-lv="x">다른 눈사람이 고백하게 하기</button>`;
+  el.innerHTML=`<header><span>${esc(iga(o.head.me.name))} 좋아하는 눈사람</span><button id="shx">나중에</button></header><div class="r pick">${l.map((q,i)=>`<button data-lv="${i}" aria-pressed="${love2.a===idOf(o.head.me)&&idOf(q.head.me)===love2.b}"><canvas width="84" height="100"></canvas><span>${esc(q.head.me.name)}</span></button>`).join('')}</div>`;
   el.scrollTop=0;el.querySelectorAll('canvas').forEach((c,i)=>portrait(c,live(l[i])));say=null;speak(o,t,1e4);lift(o);return true}
-function pickLove(v){const p=picking;if(!p)return;const o=p.o,m=o.head&&o.head.me;shut();if(!m)return;if(v==='x'){love2={s:0,f:love2.f,n:9};showWish();save();return speak(o,m.line='아, 아니야. 못 들은 걸로 해 줘!',6)}
-  const b=whoIs(p.l[+v]);if(!b||!b.head)return;const n=b.head.me.name;nextLove({b:p.l[+v]});buzz(15);speak(o,m.line=`어떻게 알았어…? 맞아, ${n}. ${n}한테 대신 말해 줄래?`,10)}
+function pickLove(v){const p=picking;if(!p)return;const o=p.o,m=o.head&&o.head.me;shut();if(!m)return;const b=whoIs(p.l[+v]);if(!b||!b.head)return;const n=b.head.me.name;nextLove({a:idOf(m),b:p.l[+v]});buzz(15);speak(o,m.line=`어떻게 알았어…? 맞아, ${n}. ${n}한테 대신 말해 줄래?`,10)}
 /* 짝이 통통 뛰어 옆으로 온다. 빈 쪽을 고른다 */
 function wedStart(a,b){const gap=a.r+b.r+3,free=s=>{const x=a.x+s*gap;return x<50||x>WW-50?9:balls.filter(q=>q!==a&&q!==b&&hyp(q.x-x,q.y-a.y)<q.r+b.r).length+rocks.filter(q=>hyp(q.x-x,q.y-a.y)<q.r+b.r).length},l=b.x<a.x?-1:1,s=free(l)<=free(-l)?l:-l;
   wed={a,b,st:0,t:0,i:0,x0:b.x,y0:b.y,x1:a.x+s*gap,y1:a.y,T:cl(hyp(a.x+s*gap-b.x,a.y-b.y)/110,1.2,6)};wed.mx=(a.x+wed.x1)/2;wed.my=a.y;const z=cl(W/((a.r+b.r)*4.4),.8,1.4);camT={z,x:cl(wed.mx-W/2/z,0,WW-W/z),y:cl(wed.my-H*.52/z,-TOP/z,WH-(H-BAR)/z)};say=null;speak(a,`${aya(b.head.me.name)}, 잠깐 이리 와 볼래?`,wed.T)}
@@ -447,8 +452,9 @@ function wedStep(dt){const w=wed;if(!w)return;if(!balls.includes(w.a)||!balls.in
   if(w.st&&Math.random()<dt*(w.st===2?26:7))bits.push({x:w.mx+rnd(-170,170),y:w.my-rnd(120,210),vx:rnd(-12,12),vy:rnd(30,60),l:rnd(2,3.4),r:rnd(2.4,4),c:any(['#f8bccd','#fff0f4','#ffffff','#ffe9b8'])});
   if(w.st===2&&w.t>9){wed=null;speak(w.a,w.a.head.me.line='내일 아침에도 네 옆이었으면 좋겠다.',8)}}
 function loveStep(dt){const L=love2;if(!playing)return;wedStep(dt);
+  if(!L.s){if(!L.q&&(tale.s===5||level>=8)&&men().filter(o=>o.head.me).length>1){L.q=1;L.nw=1;showWish()}else if(L.q){const t=brideTxt();if(t!==loveSeen){loveSeen=t;showWish()}}}
   if(L.s===1&&L.b&&!whoIs(L.b)&&whoIs(L.a)){L.b=null;showWish()}
-  if(L.s>0&&L.s<4&&(!whoIs(L.a)||L.b&&!whoIs(L.b))){love2={s:0,f:L.f,n:0};showWish();return}
+  if(L.s>0&&L.s<4&&(!whoIs(L.a)||L.b&&!whoIs(L.b))){love2={s:0,f:L.f,n:0,q:1};showWish();return}
   if(L.s===2){if(!L.p){if(temp>1&&(budT-=dt)<=0){budT=1;const o=whoIs(L.a);for(let i=0;i<300;i++){const x=cl(o.x+rnd(-420,420),40,WW-40),y=cl(o.y+rnd(-420,420),40,WH-40);if(!bareAt({x,y})||balls.some(q=>hyp(q.x-x,q.y-y)<q.r+26)||rocks.some(q=>hyp(q.x-x,q.y-y)<q.r+22)||buried.some(q=>hyp(q.x-x,q.y-y)<44))continue;L.p={x,y,c:L.f,t:0};budT=25;SFX.talk();tip('눈이 녹은 땅에 꽃이 피었어요',5);break}}}else L.p.t=Math.min(1,(L.p.t||0)+dt*.7)}
   /* 결혼한 다음 날 아침, 고백했던 눈사람은 꼭 녹는다. 보고 있을 때만 시작한다 */
   if(L.s===4&&!wed&&!L.x&&dayNo()>=L.d&&clock%DAY>12){const a=whoIs(L.a);if(L.e>0){if((L.e-=dt)<=0)return bye(a)}else if(a&&!sel&&!ptr.on&&$('sheet').hidden){L.e=7;const z=1.1;camT={z,x:cl(a.x-W/2/z,0,WW-W/z),y:cl(a.y-H*.5/z,-TOP/z,WH-(H-BAR)/z)};saidT=20;say=null;speak(a,a.head?a.head.me.line='아침이다. 너랑 맞는 첫 아침이야. …나, 이제 가야 하나 봐.':'나, 이제 가야 하나 봐.',7)}}
@@ -1138,7 +1144,7 @@ $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   pick(b.dataset.k)});
 const tryNow=()=>tryF[tab]||tab==='d'&&tryF.g;
 function wear(k){const h=sel.head,I=ITEMS[k],t=I.s,old=h.face[t];if(old!==k&&!bag[k]){if(!I.cost||coin<I.cost)return;coin-=I.cost;bag[k]++;got[k]=1}
-  if(old)bag[old]++;if(old===k)delete h.face[t];else{bag[k]--;h.face[t]=k;if(h.me&&!h.me.gave[k]){h.me.gave[k]=1;love(sel,1)}}if(t==='a'&&old!==k&&h.me){h.me.line=k==='bouq'?'꽃이다! 나 주는 거야? 꼭 안고 있을게.':h.me.armed?'새 팔이다! 마음에 들어.':'어…? 팔이 생겼어. 팔을 만들어준 거야? 고마워!';h.me.armed=1;speak(sel,h.me.line,6)}setFace(h);pop(sel.x,headY(sel)-h.r,old===k?'톡':SLOT[t]+'!');buzz(10);sheet(sel);checkWish();save()}
+  if(old)bag[old]++;if(old===k)delete h.face[t];else{bag[k]--;h.face[t]=k;if(h.me&&!h.me.gave[k]){h.me.gave[k]=1;love(sel,1)}}if(t==='a'&&old!==k&&h.me){h.me.line=k==='bouq'?'꽃이다! 나 주는 거야? 꼭 안고 있을게.':h.me.armed?'새 팔이다! 마음에 들어.':'어…? 팔이 생겼어. 팔을 만들어준 거야? 고마워!';h.me.armed=1;speak(sel,h.me.line,6)}if(k==='wed'&&old!==k&&h.me&&love2.q&&!love2.s){love2.w=idOf(h.me);love2.nw=1;h.me.line='나 오늘 어때? 저기… 나 할 말이 있는데.';speak(sel,h.me.line,12)}setFace(h);pop(sel.x,headY(sel)-h.r,old===k?'톡':SLOT[t]+'!');buzz(10);sheet(sel);checkWish();save()}
 function dBall(b,x=b.x,y=b.y){const r=b.r;g.save();g.translate(x,y);if(b.sq>0){const k=Math.sin(b.sq*16)*.13;g.scale(1+k,1-k)}else if(b.st>.25&&!b.head){const k=Math.sin(now*24)*.05*Math.min(1,b.st);g.scale(1+k,1-k)}circ(0,0,r,'#d3e4f5');g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();circ(-r*.05,-r*.06,r*.95,'#e6f0fa');circ(-r*.14,-r*.17,r*.86,'#fff');
   if(!b.f.length||b.z||!b.still)for(const p of b.p)if(p[2]>0)circ(p[0]*r,p[1]*r,r*.09*(.4+p[2]*.6),'#c3d4ec');
   for(const p of b.f){if(p[2]<.05)continue;const X=p[0]*r,Y=p[1]*r;dItem(p[3],X,Y,r)}
@@ -1221,7 +1227,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261229q';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261229r';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
