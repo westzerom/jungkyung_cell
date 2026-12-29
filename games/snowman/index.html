@@ -81,7 +81,7 @@ button{font:inherit;min-height:44px;padding:6px 14px;border:0;border-radius:14px
 #sheet ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #sheet li{background:#ffffff1f;border-radius:14px;padding:8px 12px}
 #sheet li.in{background:#ffcf4d;color:#1d3157}
-#sheet .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:15px}#sheet .duo canvas{margin-bottom:4px}
+#sheet .last{color:#ffe08a}
 #sheet .a.two{align-items:stretch}#sheet .a small{display:block;font-size:14px;line-height:1.3;opacity:.8}#sheet .sure{background:#d63a2f;color:#fff}
 #sheet .t{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
 #sheet .t button{background:#ffffff24;color:#fff;box-shadow:none;padding:6px 0;font-size:15px}
@@ -846,7 +846,7 @@ const picCard=q=>`<button data-al="open" data-i="${pics.indexOf(q)}"><canvas cla
 const drawCards=()=>{for(const b of $('sheet').querySelectorAll('[data-al=open]'))portrait(b.querySelector('canvas'),pics[+b.dataset.i])};
 /* 한 눈사람의 앨범: 처음 만난 날부터 차례로 */
 let who=null;
-function whoSheet(q){who=q;const L=picsOf(q).reverse();panel(hd(esc(q.name)+'의 앨범')+`<div>${KIND[q.k].n} · ${day(q.made)}${q.left?' ~ '+day(q.left)+' <i class="gone">녹았어요</i>':'부터 함께'}${q.back?' · '+q.back+'번 돌아왔어요':''} · 사진 ${L.length}장${q.wish?'<br>소원: '+esc(q.wish):''}</div>`+(L.length||q.left?`<div class="album">${L.map(picCard).join('')}${q.left?`<button data-al="bye"><canvas class="melted" width="110" height="110"></canvas><b>녹은 모습</b>${day(q.left)}</button>`:''}</div>`:`<div class="say">${'아직 사진이 없어요. 눈사람을 누르고 "지금 모습 기억하기"를 누르면 여기에 모여요.'}</div>`)+`<div class="a">${q.left?`<button data-al="bye">${q.end?'마지막 인사 다시 보기':'마지막 인사와 악세서리'}</button>`:''}${q.left?'':'<button data-al="find">보러 가기</button>'}<button data-al="all">앨범 전체 보기</button></div>`);drawCards();const mc=$('sheet').querySelector('canvas.melted');if(mc)portrait(mc,{...q,nt:q.nt??0},1)}
+function whoSheet(q){who=q;const L=picsOf(q).reverse();panel(hd(esc(q.name)+'의 앨범')+(q.left?`<div class="last">[마지막 인사] ${esc(BYES[q.k])}</div>`:'')+`<div>${KIND[q.k].n} · ${day(q.made)}${q.left?' ~ '+day(q.left)+' <i class="gone">녹았어요</i>':'부터 함께'}${q.back?' · '+q.back+'번 돌아왔어요':''} · 사진 ${L.length}장${q.wish?'<br>소원: '+esc(q.wish):''}</div>`+(L.length||q.left?`<div class="album">${L.map(picCard).join('')}${q.left?`<button data-al="bye"><canvas class="melted" width="110" height="110"></canvas><b>녹은 모습</b>${day(q.left)}</button>`:''}</div>`:`<div class="say">${'아직 사진이 없어요. 눈사람을 누르고 "지금 모습 기억하기"를 누르면 여기에 모여요.'}</div>`)+`<div class="a">${q.left?'':'<button data-al="find">보러 가기</button>'}<button data-al="all">앨범 전체 보기</button></div>`);drawCards();const mc=$('sheet').querySelector('canvas.melted');if(mc)portrait(mc,{...q,nt:q.nt??0},1)}
 function snap(o){const m=o.head.me;if(pics.length>=PICS){$('sheet').insertAdjacentHTML('beforeend',`<div class="say">앨범이 가득 찼어요(${PICS}장). 앨범에서 몇 장을 지우고 다시 눌러 주세요.</div>`);$('sheet').scrollTop=1e5;return}
   keepPic(o);bump('snap');
   SFX.item();buzz(30);save();picSheet(0,'찰칵! 앨범에 담았어요.')}
@@ -855,11 +855,11 @@ function snap(o){const m=o.head.me;if(pics.length>=PICS){$('sheet').insertAdjace
 let logAt=null;
 let byeAt=null;
 function logSheet(q,msg=''){logAt=q;byeAt=null;const n=q.keep.length,can=known(q)&&!q.end;
-  panel(hd(esc(q.name)+' · 녹았어요')+`<div class="duo"><div><canvas class="pic" width="150" height="150"></canvas>함께일 때</div><div><canvas class="pic" width="150" height="150"></canvas>녹은 뒤</div></div><div class="say">${esc(BYES[q.k])}</div>`+(msg?`<div>${msg}</div>`:'')+(n?`<div class="r five">${q.keep.map(k=>`<button data-al="no"><canvas width="76" height="76"></canvas><span>${ITEMS[k].n}</span></button>`).join('')}</div>`:'')
+  panel(hd(esc(q.name)+' · 녹았어요')+`<canvas class="pic sm" width="150" height="150"></canvas><div class="say">${esc(BYES[q.k])}</div>`+(msg?`<div>${msg}</div>`:'')+(n?`<div class="r five">${q.keep.map(k=>`<button data-al="no"><canvas width="76" height="76"></canvas><span>${ITEMS[k].n}</span></button>`).join('')}</div>`:'')
     +(q.end?'':`<div class="a two"><button data-al="end">마지막 인사하기<small>${n?'악세서리는 소지품으로 가요.':''}${can?' 다시 부를 수 없어요.':''}</small></button>${can&&(q.lie||!q.kept)?`<button data-al="stay" class="hot">${n?'악세서리 챙겨 두기':'기억해 두기'}<small>나중에 다시 부를 수 있어요.</small></button>`:''}</div>`)
     +(can&&q.kept?`<div>${n?'악세서리를 챙겨 두고 있어요. ':''}새 눈사람을 만들고 이름을 지을 때 다시 부를 수 있어요.</div>`:'')
     +`<div>${day(q.made)} ~ ${day(q.left)}${q.wish?' · 네 소원도 가져갔어요: '+esc(q.wish):''}</div>`);
-  const cs=$('sheet').querySelectorAll('canvas');portrait(cs[0],{...q,nt:q.nt??0});portrait(cs[1],{...q,nt:q.nt??0},1);const G=g;q.keep.forEach((k,i)=>{g=cs[i+2].getContext('2d');icon(k)});g=G}
+  const cs=$('sheet').querySelectorAll('canvas');portrait(cs[0],{...q,nt:q.nt??0},1);const G=g;q.keep.forEach((k,i)=>{g=cs[i+1].getContext('2d');icon(k)});g=G}
 /* 76칸짜리 재료 그림 */
 /* 가게 그림: [가운데 y, 크기]. 없으면 자리마다 정해 둔 기본값 */
 const ICON={candy:[48,88],balloon:[58,62],btn:[35,62],bRed:[35,62],bWood:[35,62],bHeart:[33,62],bStar:[34,62],bMand:[34,62],bCar:[34,62],bCam:[34,62],bIce:[34,62],muff:[44,29],bunny:[64,30],camel:[56,34],beret:[60,34],scarf:[8,30],check:[8,30],bow:[-4,44],persim:[4,34],sCoat:[36,27],hanbok:[34,26],cape:[34,25],wed:[32,24],suit:[37,28],rabC:[34,27],dogC:[34,27],veil:[42,30],bell:[8,34],rib:[-10,48],tie:[-14,40],dog:[52,32],duffle:[36,27]};
@@ -1155,7 +1155,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261229n';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261229o';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
