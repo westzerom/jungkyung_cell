@@ -256,6 +256,8 @@ const toHead=(b,o)=>b.y<headY(o)+o.head.r*1.05;
 const onto=(b,o)=>hyp(b.x-o.x,b.y-headY(o))<o.head.r+b.r*.8||hyp(b.x-o.x,b.y-o.y)<o.r+b.r*.5;
 const safeV=r=>Math.max(78,215-r*1.9)*TEMP[temp].v;
 const MAXR=200/2.2;
+/* 쌓을 몸통과 붙일 눈사람이 둘 다 가까우면 더 가까운 쪽 */
+const liftTo=b=>{const o=bodyFor(b),a=addFor(b),G=q=>hyp(q.x-b.x,q.y-b.y)-q.r;return!o||!a||mate(b)===o?o||a:G(a)<G(o)?a:o};
 const NEAR=34,BODY=60/2.2,HEAD=35/2.2;
 function bodyFor(b){if(b.head)return null;{const o=mate(b);if(o&&hyp(o.x-b.x,o.y-b.y)-o.r-b.r<NEAR)return o;if(!b.me&&o)return null}if(b.r<HEAD)return null;let best=null,bd=NEAR;for(const o of balls){if(o===b||o.head||o.me||headOf(o)||o.r<b.r||o.r<BODY)continue;const d=hyp(o.x-b.x,o.y-b.y)-o.r-b.r;if(d<bd){bd=d;best=o}}return best}
 
@@ -280,13 +282,14 @@ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button>0){if
   if(wed&&wed.st===1){const h=say&&say.hit;if(h&&x>h[0]&&x<h[0]+h[2]&&y>h[1]&&y<h[1]+h[3]+12||[wed.a,wed.b].some(o=>hyp(o.x-wx,o.y-wy)<o.r||hyp(o.x-wx,headY(o)-wy)<o.head.r+6)){ptr.kind='dig';return wedTap()}}
   if(wed&&[wed.a,wed.b].some(o=>hyp(o.x-wx,o.y-wy)<o.r||hyp(o.x-wx,headY(o)-wy)<o.head.r+6)){ptr.kind='dig';return}
   if(loveTap(wx,wy)){ptr.kind='dig';return}
-  for(const o of balls)if(o.head&&(hyp(o.x-wx,o.y-wy)<o.r||hyp(o.x-wx,headY(o)-wy)<o.head.r+6)){ptr.kind='tap';ptr.b=o;return}
+  const loose=balls.some(o=>!o.head&&hyp(o.x-wx,o.y-wy)<o.r+3&&addFor(o));
+  if(!loose)for(const o of balls)if(o.head&&(hyp(o.x-wx,o.y-wy)<o.r||hyp(o.x-wx,headY(o)-wy)<o.head.r+6)){ptr.kind='tap';ptr.b=o;return}
   if(!balls.some(o=>hyp(o.x-wx,o.y-wy)<o.r)){const q=lies().find(q=>q.mt==null&&hyp(q.lie.x-wx,(q.lie.y-wy)*1.3)<(q.lie.r||q.lie.h)*1.5);if(q){ptr.kind='tap';ptr.b={lie:q};return}}
   const gf=gifts.find(o=>hyp(o.x-wx,o.y-wy)<24/Math.min(1,cam.z));if(gf){ptr.kind='dig';return openGift(gf)}
   const fo=folk.find(o=>o.k==='yeti'?hyp(o.x-wx,o.y-30-wy)<46:hyp(o.x-wx,o.y-6-wy)<26);if(fo){ptr.kind='dig';speak(fo,any(RES[fo.k].l));buzz(10);return}
   if(!balls.some(o=>hyp(o.x-wx,o.y-wy)<o.r)){const o=buried.find(o=>bareAt(o)&&hyp(o.x-wx,o.y-wy)<24/Math.min(1,cam.z));if(o){ptr.kind='dig';return dig(o)}}
   let b=null,bd=16;for(const o of balls){if(o.head)continue;const d=hyp(o.x-wx,o.y-wy)-o.r;if(d<bd){bd=d;b=o}}
-  if(b){b.vx=b.vy=0;b.fall=0;ptr.b=b;const o=bodyFor(b)||addFor(b);if(o){ptr.kind='lift';ptr.add=!!o.head;ptr.to=o;b.z=1;pop(b.x,b.y-b.r,'응~');buzz(15)}else ptr.kind='roll';return}
+  if(b){b.vx=b.vy=0;b.fall=0;ptr.b=b;const o=liftTo(b);if(o){ptr.kind='lift';ptr.add=!!o.head;ptr.to=o;b.z=1;pop(b.x,b.y-b.r,'응~');buzz(15)}else ptr.kind='roll';return}
   const k=cell(wx,wy);if(k<0)return;if(snow[k]<.3)return tip('여긴 눈이 없어요. 눈 있는 데서 뭉쳐요',2.5);
   if(rocks.some(o=>hyp(o.x-wx,o.y-wy)<o.r+7))return;
   b=mkBall(wx,wy);balls.push(b);ptr.b=b;ptr.kind='roll'});
@@ -295,7 +298,8 @@ const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.delete(e.pointer
   if(k==='tap'){if(b.lie)logSheet(b.lie);else if(b.head)sheet(b);return}
   if(k==='lift')return drop(b,ptr.to);
   if(k==='roll'&&(b.me||headOf(b))&&hyp(ptr.s0[1]-pos(e)[0],ptr.s0[2]-pos(e)[1])<9&&e.timeStamp-ptr.s0[0]<400)return mate(b)?goSee(mate(b)):tip('원래 몸통이 없어요. 큰 눈덩이를 새로 만들어 올려 주세요',5);
-  if(addFor(b))tip('이 눈덩이를 다시 잡아 끌어 올리면 머리나 몸통에 붙일 수 있어요',4);
+  if(addFor(b)){b.vx=b.vy=0;tip('이 눈덩이를 다시 잡아 끌어 올리면 머리나 몸통에 붙일 수 있어요',4)}
+  else if(!kept(b)&&!hasFace(b)&&b.r>=HEAD+14&&!bodyFor(b)&&balls.some(o=>o.head&&o.head.me&&hyp(o.x-b.x,o.y-b.y)-o.r-b.r<ADD))tip('너무 커서 못 붙여요. 65cm보다 작은 눈덩이를 붙여 보세요',5);
   const act=foes.filter(f=>!f.run);if(vis&&vis.st<2)act.push(vis);if(!act.length||b.r>22||kept(b)||hasFace(b))return;
   const a=ptr.h[0],z=ptr.h[ptr.h.length-1],dt=Math.max(16,e.timeStamp-a[0])/1000,vx=(z[1]-a[1])/dt,vy=(z[2]-a[2])/dt;let v=hyp(vx,vy),base=Math.atan2(vy,vx);
   /* 마우스는 단추를 놓기 직전에 손이 멈추기 쉬워서, 마지막 .32초 가운데 가장 빨랐던 순간으로 던지고 조준도 더 도와준다 */
@@ -372,8 +376,8 @@ function touch(a,b,dt){if(a.z>0||b.z>0)return;if(a.head&&!b.head)aside(a,b);else
   if(h){const o=h===a?b:a,vn=((h.vx-o.vx)*(o.x-h.x)+(h.vy-o.vy)*(o.y-h.y))/d;if(near||vn<330){if(!near)join={b:h,o,p:0,on:0};join.on=1;const k=h===a?-1:1;o.vx=o.vy=0;{/* 닿은 뒤에는 스르르 끌려 들어간다 */const e=d<m?m:d+(m-d)*Math.min(1,dt*12);h.x=o.x+nx*k*e;h.y=o.y+ny*k*e}h.vx*=.8;h.vy*=.8;
     if(tipT<=0||!join.told){join.told=1;tip(bodyFor(h.r<o.r?h:o)?'계속 밀면 합쳐져요. 쌓으려면 손을 뗐다가 끌어 올려요':'계속 살살 밀면 하나로 합쳐져요',3)}return}}
   if(d>=m)return;const ma=a.head?0:1/a.r**3,mb=b.head?0:1/b.r**3,t=ma+mb;if(!t)return;const o=m-d;a.x-=nx*o*ma/t;a.y-=ny*o*ma/t;b.x+=nx*o*mb/t;b.y+=ny*o*mb/t;
-  const vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn>0){const j=vn*1.15/t;a.vx-=nx*j*ma;a.vy-=ny*j*ma;b.vx+=nx*j*mb;b.vy+=ny*j*mb}
-  const s=a.r<b.r?a:b;if(ptr.on&&ptr.b&&(ptr.b===a||ptr.b===b)&&tipT<=0)tip(bodyFor(s)?'쌓으려면 손을 뗐다가 끌어 올려요. 살살 밀어 넣으면 합쳐져요':'살살 밀어 넣으면 하나로 합쳐져요',3)}
+  const vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn>0){const j=vn*(ptr.on&&(ptr.b===a||ptr.b===b)&&(a.head||b.head)?1:1.15)/t;a.vx-=nx*j*ma;a.vy-=ny*j*ma;b.vx+=nx*j*mb;b.vy+=ny*j*mb}
+  const s=a.r<b.r?a:b;if(!a.head&&!b.head&&ptr.on&&ptr.b&&(ptr.b===a||ptr.b===b)&&tipT<=0)tip(bodyFor(s)?'쌓으려면 손을 뗐다가 끌어 올려요. 살살 밀어 넣으면 합쳐져요':'살살 밀어 넣으면 하나로 합쳐져요',3)}
 
 function callFoe(){const list=balls.filter(b=>b.head);if(!list.length){tip('눈사람이 있어야 찾아와요',2.5);return}if(foes.length)return;const o=list[Math.random()*list.length|0],a=rnd(0,6.28);let x=o.x+Math.cos(a)*620,y=o.y+Math.sin(a)*620;x=cl(x,-20,WW+20);y=cl(y,-20,WH+20);if(hyp(x-o.x,y-o.y)<450)x=o.x>WW/2?o.x-560:o.x+560;
   foes.push({x,y,o,hp:2,r:18,sp:62,st:0,kick:0,ph:0,kx:0,ky:0});tip('누가 와요! 눈을 뭉쳐서 휙 던져요',4)}
@@ -1266,7 +1270,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
   for(const h of flut)dHeart(h.x+Math.sin(h.y*.12)*4,h.y,9,Math.min(1,h.l*2));
   for(const b of balls)if(b.head&&b.head.me&&!busy()&&!(cryT>0)&&canWish(b.head.me)&&!(say&&say.o===b)){const x=b.x+b.head.r+6,y=headY(b)-b.head.r-4+Math.sin(now*4)*3;circ(x,y,13,'#ef5b78');g.fillStyle='#fff';g.font='18px Galmuri,sans-serif';g.textAlign='center';g.fillText('?',x,y+6)}
   /* 올릴 수 있는 짝 안내 */
-  for(const b of balls){const lift=ptr.on&&ptr.kind==='lift'&&ptr.b===b;if(b.head||(ptr.on&&ptr.b===b&&!lift))continue;const o=lift?ptr.to:bodyFor(b)||addFor(b);if(!o)continue;const k=Math.sin(now*6)*3;/* 쌓기는 빨강, 이미 있는 눈사람에 붙이기는 초록. 놓으면 되는 자리에서는 굵어진다 */g.lineWidth=3;g.setLineDash([8,7]);g.strokeStyle=o.head?'#1f9d63':'#e8503a';g.beginPath();
+  for(const b of balls){const lift=ptr.on&&ptr.kind==='lift'&&ptr.b===b;if(b.head||(ptr.on&&ptr.b===b&&!lift))continue;const o=lift?ptr.to:liftTo(b);if(!o)continue;const k=Math.sin(now*6)*3;/* 쌓기는 빨강, 이미 있는 눈사람에 붙이기는 초록. 놓으면 되는 자리에서는 굵어진다 */g.lineWidth=3;g.setLineDash([8,7]);g.strokeStyle=o.head?'#1f9d63':'#e8503a';g.beginPath();
     if(lift&&ptr.add){const up=toHead(b,o),y=up?headY(o):o.y,r=up?o.head.r:o.r;if(onto(b,o))g.lineWidth=5;g.arc(o.x,y,r+5,0,7);g.stroke()}else if(lift){if(over(b,o))g.lineWidth=5;g.arc(o.x,o.y-(o.r*.72+b.r*.6),b.r+4,0,7);g.stroke()}else{g.arc(b.x,b.y,b.r+6+k,0,7);g.stroke()}g.setLineDash([])}
     if(names&&playing)dNames();g.textAlign='center';g.lineWidth=5;g.lineJoin='round';for(const p of pops){g.font=p.z/Math.sqrt(cam.z)+'px Galmuri,sans-serif';g.globalAlpha=Math.min(1,p.l*3);const x=cl(p.x,cam.x+60/cam.z,cam.x+(W-60)/cam.z);g.strokeStyle='#fff';g.strokeText(p.s,x,p.y);g.fillStyle=p.c;g.fillText(p.s,x,p.y)}g.globalAlpha=1;if(playing)dSay();g.restore();
   if(snowing>0){const a=Math.min(1,snowing,fall.t-snowing+.1);g.globalAlpha=a;for(const f of flakes.slice(0,fall.f)){const y=(f.y*H+now*f.s)%H,x=(f.x+Math.sin(now+f.p)*14-cam.x*.2+W*9)%W;circ(x,y,f.r+1,'#8ba6cf');circ(x,y,f.r,'#fff')}g.globalAlpha=1}
@@ -1279,7 +1283,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261230c';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261230e';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
