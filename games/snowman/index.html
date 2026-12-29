@@ -1016,7 +1016,7 @@ function reply(i){const{o,q,z,c}=turn,m=o.head.me,v=c[i];turn=null;if(z){const w
 /* 퀴즈를 틀리면 애정이 내려간다. 하트가 줄 수도 있다 */
 function sulk(o){const m=o.head.me,a=heart(m);m.pt=Math.max(0,m.pt-3);pop(o.x,headY(o)-o.head.r-16,heart(m)<a?'하트가 줄었어요':'삐졌어요','#4a5c80',24);SFX.fall();buzz([60,40,60])}
 /* 3단과 찹쌀떡은 눈사람을 몇 명 만들어 본 뒤에 열린다. bornN: 지금까지 만든 수, unl: 알림창으로 알려 준 개수 */
-const UNL=[['tier',3],['mochi',5]];let bornN=0,unl=0;const open_=k=>bornN>=UNL.find(q=>q[0]===k)[1],PV={tier:{r:34,mid:26,h:20},mochi:{mochi:1,r:34,h:34*MO}},pvFace={e:'black',n:'carrot',m:'twig'};
+const UNL=[['tier',5],['mochi',10]];let bornN=0,unl=0;const open_=k=>bornN>=UNL.find(q=>q[0]===k)[1],PV={tier:{r:34,mid:26,h:20},mochi:{mochi:1,r:34,h:34*MO}},pvFace={e:'black',n:'carrot',m:'twig'};
 function news(){const el=$('news');if(!el.hidden||unl>=UNL.length||bornN<UNL[unl][1]||KEY!=='snowman-village'||!playing||sel||!$('sheet').hidden||ptr.on||busy()||moving||vis||foes.length||camT)return;const k=UNL[unl][0];
   el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="새 디자인"><canvas width="120" height="142"></canvas><b>이제 ${PLAN[k]} 눈사람을 만들 수 있어요!</b><p>눈덩이 두 개로 눈사람을 만든 다음 "다른 디자인 만들기"를 눌러 보세요.</p><button>닫기</button></div>`;el.hidden=false;portrait(el.querySelector('canvas'),{...PV[k],face:pvFace});el.querySelector('button').onclick=()=>{el.hidden=true;unl++;save()};SFX.rare();buzz([20,30,50])}
 let nst=0;let pickK='kind',pickN='',asking=false,naming=false;
