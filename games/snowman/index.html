@@ -311,7 +311,7 @@ cv.addEventListener('pointerdown',e=>{const wasUp=!$('sheet').hidden;if(e.pointe
   const gf=gifts.find(o=>hyp(o.x-wx,o.y-wy)<24/Math.min(1,cam.z));if(gf){ptr.kind='dig';return openGift(gf)}
   const fo=folk.find(o=>o.k==='yeti'?hyp(o.x-wx,o.y-30-wy)<46:hyp(o.x-wx,o.y-6-wy)<26);if(fo){ptr.kind='dig';speak(fo,any(RES[fo.k].l));buzz(10);return}
   if(!balls.some(o=>hyp(o.x-wx,o.y-wy)<o.r)){const o=buried.find(o=>bareAt(o)&&hyp(o.x-wx,o.y-wy)<24/Math.min(1,cam.z));if(o){ptr.kind='dig';return dig(o)}}
-  if(!balls.some(o=>hyp(o.x-wx,o.y-wy)<o.r+6)){const o=stampAt(wx,wy,13);if(o){ptr.kind='dig';o.hop=.35;const q=moldList().find(q=>q.c===o.c);pop(o.x,o.y-22,o.c==='*0'?any(['꽥!','꽥꽥!']):q?q.n+'!':'폴짝!','#1f6fb5');SFX.talk();buzz(10);return}}
+  if(!balls.some(o=>hyp(o.x-wx,o.y-wy)<o.r+6)){const o=stampAt(wx,wy,12);if(o){ptr.kind='dig';o.hop=.35;const q=moldList().find(q=>q.c===o.c);pop(o.x,o.y-22,o.c==='*0'?any(['꽥!','꽥꽥!']):q?q.n+'!':'폴짝!','#1f6fb5');SFX.talk();buzz(10);return}}
   let b=null,bd=16;for(const o of balls){if(o.head)continue;const d=hyp(o.x-wx,o.y-wy)-o.r;if(d<bd){bd=d;b=o}}
   if(b){b.vx=b.vy=0;b.fall=0;ptr.b=b;const o=liftTo(b);if(o){ptr.kind='lift';ptr.add=!!o.head&&!tier(o);ptr.to=o;b.z=1;pop(b.x,b.y-b.r,'응~');buzz(15)}else ptr.kind='roll';return}
   const k=cell(wx,wy);if(k<0)return;if(snow[k]<.3)return tip('여긴 눈이 없어요. 눈 있는 데서 뭉쳐요',2.5);
@@ -645,21 +645,21 @@ function mSprite(code){let c=artOf.get(code);if(c)return c;const m=code[0]==='*'
   for(let b=-P;b<G+P;b++)for(let a=-P;a<G+P;a++){let q=0;if(S(a,b))q=on(a,b)===2?'#98a3b8':!S(a+2,b+1)||!S(a,b+2)||!S(a+1,b+2)?'#d3d9e6':'#fbfaf6';else if(S(a+1,b)||S(a-1,b)||S(a,b+1)||S(a,b-1))q='#b4b5bb';if(q){y.clearRect(a+P,b+P,1,1);y.fillStyle=q;y.fillRect(a+P,b+P,1,1)}}
   if(artOf.size>80)artOf.clear();artOf.set(code,c);return c}
 /* 눈밭에 바로 그린다. 점 크기를 화면 점에 딱 맞춰 어느 배율에서도 또렷하다 */
-function dStamp(o){const c=mSprite(o.c),q=S*cam.z*1.4,u=q<1.5?q:Math.round(q),hop=o.hop>0?Math.sin(o.hop/.35*Math.PI)*7:0,k=o.l<.7?.45+o.l/.7*.55:1,w=c.width*u,h=w*k,X=(o.x-cam.x)*S*cam.z-w/2,Y=(o.y-hop-cam.y)*S*cam.z+w/2-h;if(X>cv.width||Y>cv.height||X+w<0||Y+h<0)return;
-  mg.save();mg.setTransform(1,0,0,1,0,0);mg.imageSmoothingEnabled=u<1.2;mg.globalAlpha=Math.min(1,o.l*3+.25);mg.drawImage(c,Math.round(X),Math.round(Y),Math.round(w),Math.round(h));mg.restore()}
+function dStamp(o){const c=mSprite(o.c),q=S*cam.z*.72,u=q<1.8?q:Math.round(q),hop=o.hop>0?Math.sin(o.hop/.35*Math.PI)*5:0,k=o.l<.7?.45+o.l/.7*.55:1,w=c.width*u,h=w*k,X=(o.x-cam.x)*S*cam.z-w/2,Y=(o.y-hop-cam.y)*S*cam.z+w/2-h;if(X>cv.width||Y>cv.height||X+w<0||Y+h<0)return;
+  mg.save();mg.setTransform(1,0,0,1,0,0);mg.imageSmoothingEnabled=u<1.8;mg.imageSmoothingQuality='high';mg.globalAlpha=Math.min(1,o.l*3+.25);mg.drawImage(c,Math.round(X),Math.round(Y),Math.round(w),Math.round(h));mg.restore()}
 const thumb=(cv0,code)=>{const q=cv0.getContext('2d'),c=mSprite(code);cv0.width=cv0.height=c.width;q.clearRect(0,0,c.width,c.width);q.drawImage(c,0,0)};
 const moldList=()=>[...BASE.map((n,i)=>({n,c:'*'+i})),...molds];
 function moldBar(){const el=$('mold'),L=moldList();stSel=cl(stSel,0,L.length-1);el.hidden=!stOn;$('mbt').setAttribute('aria-pressed',stOn);if(!stOn)return;el.innerHTML=`<div class="l">${L.map((q,i)=>`<button data-m="${i}" aria-pressed="${i===stSel}" aria-label="${esc(q.n)}"><canvas></canvas></button>`).join('')}</div><button data-m="my">${molds.length?'내 틀':'틀 만들기'}</button><button data-m="x">끝내기</button>`;el.querySelectorAll('canvas').forEach((c,i)=>thumb(c,L[i].c))}
 function stampMode(v){if(v&&(moving||busy()))return;stOn=v;if(sel)shut();$('sheet').hidden=true;moldBar();if(v)tip('눈밭을 콕 누르면 찍혀요. 찍은 걸 다시 누르면 치워져요',5)}
-const stampAt=(x,y,d=15)=>stamps.filter(o=>hyp(o.x-x,(o.y-y)*1.05)<d).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];
-function stampGone(o,t,back=0){stamps=stamps.filter(q=>q!==o);puff(o.x,o.y+6,10,70);if(back)spill(o.x,o.y,900*Math.max(.2,o.l));if(t)pop(o.x,o.y-20,t,'#5a7fae')}
+const stampAt=(x,y,d=11)=>stamps.filter(o=>hyp(o.x-x,(o.y-y)*1.05)<d).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];
+function stampGone(o,t,back=0){stamps=stamps.filter(q=>q!==o);puff(o.x,o.y+3,7,50);if(back)spill(o.x,o.y,320*Math.max(.2,o.l));if(t)pop(o.x,o.y-20,t,'#5a7fae')}
 function stampTap(x,y){const h=stampAt(x,y);if(h){thud(.12,700,.12);buzz(10);stampGone(h,'',1);return save()}
   if(x<20||y<20||x>WW-20||y>WH-20)return;if(stamps.length>=SMAX)return tip(SMAX+'개까지 놓을 수 있어요. 찍은 걸 누르면 치워져요',4);
-  if(rocks.some(o=>hyp(o.x-x,o.y-y)<o.r+16)||balls.some(o=>o.head?hitOn(o,x,y)||hyp(o.x-x,o.y-y)<o.r+14:hyp(o.x-x,o.y-y)<o.r+14))return tip('여기에는 놓을 자리가 없어요',2.5);
-  const L=[];let n=0,a=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const k=cell(x+i*C,y+8+j*C*.8);if(k>=0&&!L.includes(k)){L.push(k);n++;if(snow[k]>=.6)a++}}if(a<n*.7)return tip('여긴 눈이 모자라요. 눈이 쌓인 데에 찍어요',2.5);
-  for(const k of L)snow[k]-=Math.min(snow[k],.6);const q=moldList()[stSel];stamps.push({x:Math.round(x),y:Math.round(y),c:q.c,l:1,hop:.35});puff(x,y+12,8,60);thud(.22,900,.1);note(any([659,784,880,1047]),.04,.18,.05,'triangle');buzz(12);save()}
+  if(rocks.some(o=>hyp(o.x-x,o.y-y)<o.r+9)||balls.some(o=>o.head?hitOn(o,x,y)||hyp(o.x-x,o.y-y)<o.r+7:hyp(o.x-x,o.y-y)<o.r+7))return tip('여기에는 놓을 자리가 없어요',2.5);
+  const L=[];let n=0,a=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const k=cell(x+i*C,y+4+j*C);if(k>=0&&!L.includes(k)){L.push(k);n++;if(snow[k]>=.6)a++}}if(a<n*.7)return tip('여긴 눈이 모자라요. 눈이 쌓인 데에 찍어요',2.5);
+  for(const k of L)snow[k]-=Math.min(snow[k],.6);const q=moldList()[stSel];stamps.push({x:Math.round(x),y:Math.round(y),c:q.c,l:1,hop:.35});puff(x,y+6,6,45);thud(.22,900,.1);note(any([659,784,880,1047]),.04,.18,.05,'triangle');buzz(12);save()}
 /* 작아서 금방 녹는다: 포근한 날 50초, 땅이 녹는 날 20초쯤. 굴러온 눈덩이에는 납작해진다 */
-function stampStep(dt){if(!stamps.length)return;const m=!playing||busy()?0:temp===2?1/50:temp===3?1/20:0;for(const o of[...stamps]){if(o.hop>0)o.hop-=dt;if(m){o.l-=m*dt*(o.v||(o.v=rnd(.8,1.2)));if(Math.random()<dt*.5)bits.push({x:o.x+rnd(-14,14),y:o.y+rnd(-4,12),vx:0,vy:12,l:.5,r:2.2,c:'#8fc4ea'});if(o.l<=0){stampGone(o);continue}}
+function stampStep(dt){if(!stamps.length)return;const m=!playing||busy()?0:temp===2?1/50:temp===3?1/20:0;for(const o of[...stamps]){if(o.hop>0)o.hop-=dt;if(m){o.l-=m*dt*(o.v||(o.v=rnd(.8,1.2)));if(Math.random()<dt*.5)bits.push({x:o.x+rnd(-8,8),y:o.y+rnd(-2,7),vx:0,vy:12,l:.5,r:2.2,c:'#8fc4ea'});if(o.l<=0){stampGone(o);continue}}
   for(const b of balls)if(!b.z&&hyp(b.x-o.x,b.y-o.y)<b.r+(b.head?2:7)&&(b.head||hyp(b.vx,b.vy)>8)){thud(.18,420,.15);stampGone(o,'폭!',1);break}}}
 /* 틀 만들기 창 */
 let ed=null;const edNew=i=>ed={v:{z:1,x:0,y:0},m:i==null?new Uint8Array(MC):mOpen(molds[i].c),i,n:i==null?'':molds[i].n,t:1,sym:true,u:[]};
