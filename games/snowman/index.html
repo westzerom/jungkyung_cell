@@ -21,6 +21,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #wish #wt{display:grid;gap:3px;margin-top:3px}
 #wish #wt>span{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #1d315733;padding-top:3px}
 #wish.small{width:auto}
+#wish i{display:inline-block;width:20px;height:20px;margin-left:6px;border-radius:50%;background:#d63a2f;color:#fff;font-style:normal;font-size:16px;line-height:20px;text-align:center;vertical-align:1px}
+#wish #wt i{margin:0 6px 0 0}
 #wish.small #wt{display:none}
 #wish b{font-weight:400;white-space:nowrap}
 #tip{flex:1;min-width:0;text-align:center}
@@ -359,7 +361,7 @@ function foeStep(dt){if(balls.some(b=>b.head)&&!foes.length&&!sel&&!lives('yeti'
     if(!balls.includes(f.o)||!f.o.head){const l=balls.filter(b=>b.head);if(!l.length){flee(f,'에이, 없네',f);continue}f.o=l[0]}
     const o=f.o;let dx=o.x-f.x,dy=o.y-f.y;const d=hyp(dx,dy)||1;
     if(d>o.r+f.r*.8){f.kick=0;f.x+=dx/d*f.sp*dt;f.y+=dy/d*f.sp*dt}
-    else if((f.kick+=dt)>1.2){const h=o.head,hy=headY(o);o.head=null;for(const t of'hc')if(h.face[t]){bag[h.face[t]]++;delete h.face[t]}o.fit={};for(const t of'ab')if(h.face[t]){o.fit[t]=h.face[t];delete h.face[t]}o.sq=.25;h.x=o.x+dx/d*(o.r+h.r)*.98;h.y=o.y+dy/d*(o.r+h.r)*.98;h.vx=dx/d*150+rnd(-40,40);h.vy=dy/d*150+rnd(-40,40);h.fall=1.2;if(h.me){o.own=idOf(h.me);saidT=2;wishT=7;findWish(h)}h.idle=0;h.z=0;balls.push(h);puff(o.x,hy,22,170);SFX.fall();shake=.25;pop(o.x,hy-h.r,'데구루루…','#c8321f');buzz(120);flee(f,'메롱~',o);tip('머리가 떨어졌어요. 몸통 옆으로 굴려 와서 다시 올려요',6)}}
+    else if((f.kick+=dt)>1.2){const h=o.head,hy=headY(o);o.head=null;for(const t of'hc')if(h.face[t]){bag[h.face[t]]++;delete h.face[t]}o.fit={};for(const t of'ab')if(h.face[t]){o.fit[t]=h.face[t];delete h.face[t]}o.sq=.25;h.x=o.x+dx/d*(o.r+h.r)*.98;h.y=o.y+dy/d*(o.r+h.r)*.98;h.vx=dx/d*150+rnd(-40,40);h.vy=dy/d*150+rnd(-40,40);h.fall=1.2;if(h.me){o.own=idOf(h.me);saidT=2;findWish(h)}h.idle=0;h.z=0;balls.push(h);puff(o.x,hy,22,170);SFX.fall();shake=.25;pop(o.x,hy-h.r,'데구루루…','#c8321f');buzz(120);flee(f,'메롱~',o);tip('머리가 떨어졌어요. 몸통 옆으로 굴려 와서 다시 올려요',6)}}
   foes=foes.filter(f=>!f.run||(f.rt<6&&f.x>-60&&f.x<WW+60&&f.y>-60&&f.y<WH+60))}
 function flee(f,s,from){f.run=1;let dx=f.x-from.x,dy=f.y-from.y,d=hyp(dx,dy);if(d<1){dx=f.x<WW/2?-1:1;dy=0;d=1}f.rx=dx/d;f.ry=dy/d;pop(f.x,f.y-f.r-10,s)}
 function shotStep(dt){for(const s of shots){s.l-=dt;const dx=s.vx*dt,dy=s.vy*dt;s.x+=dx;s.y+=dy;spin(s,dx,dy);
@@ -386,7 +388,7 @@ const count=()=>balls.filter(b=>b.head).length;
 /* 어떤 눈사람을 돌봐 달라는 의뢰: add(눈덩이 붙여 주기), find(떨어진 머리 찾아 주기) */
 const whoIs=id=>mine().find(o=>idOf((o.head||o).me)===id);
 const nameOf=w=>{const o=whoIs(w.id);return o?(o.head||o).me.name:w.name};
-function findWish(h){const id=idOf(h.me);if(wishes.some(w=>w.t==='find'&&w.id===id))return;wishes.unshift({t:'find',id,name:h.me.name,pay:40});showWish()}
+function findWish(h){const id=idOf(h.me);if(wishes.some(w=>w.t==='find'&&w.id===id))return;wishes.unshift({nw:1,t:'find',id,name:h.me.name,pay:40});showWish()}
 function addedTo(o){const id=idOf(o.head.me);for(const w of wishes)if(w.t==='add'&&w.id===id)w.n++;showWish();checkWish()}
 function careWish(){const l=balls.filter(o=>o.head&&o.head.me&&o.r<MAXR*.85&&!wishes.some(w=>w.t==='add'&&w.id===idOf(o.head.me)));if(!l.length||wishes.filter(w=>w.t==='add').length>1)return null;
   /* 많이 녹은 눈사람부터 */
@@ -398,10 +400,10 @@ function makeWish(lv){if(lv===0)return{need:[],cm:0,num:1,pay:20};if(lv===1)retu
   const n=lv<4?1:lv<8?2:3,need=['e','n','m'].sort(()=>Math.random()-.5).slice(0,n).map(t=>any(COMMON.filter(k=>ITEMS[k].s===t)));if(lv>4&&Math.random()<.3)need.push(any(KEYS.filter(k=>ITEMS[k].cost)));
   const big=Math.random()<.4?70+Math.min(5,Math.floor(lv/3))*10:0;return{need,cm:big,pay:15+need.length*14+(big?big-50:0)+need.reduce((a,k)=>a+(ITEMS[k].cost||0)*.6|0,0)}}
 /* 이미 이룬 것이나 똑같은 의뢰는 받지 않는다 */
-function addWish(){if(wishes.length>=MAXW)return null;for(let q=0;q<40;q++){const w=makeWish(level+wishes.length+(q>9?q%5:0));if(done(w)||wishes.some(o=>w.num?o.num:wishTxt(o)===wishTxt(w)))continue;wishes.push(w);showWish();return w}return null}
-function wishStep(dt){if(level&&wishes.length<MAXW&&(newT-=dt*(lives('fox')?1.8:1))<0){newT=rnd(50,90);const w=addWish();if(w&&!sel)tip('새 의뢰: '+wishTxt(w),5)}if(wishT>0&&(wishT-=dt)<=0)showWish()}
+function addWish(){if(wishes.length>=MAXW)return null;for(let q=0;q<40;q++){const w=makeWish(level+wishes.length+(q>9?q%5:0));if(done(w)||wishes.some(o=>w.num?o.num:wishTxt(o)===wishTxt(w)))continue;w.nw=1;wishes.push(w);showWish();return w}return null}
+function wishStep(dt){if(level&&wishes.length<MAXW&&(newT-=dt*(lives('fox')?1.8:1))<0){newT=rnd(50,90);addWish()}if(wishT>0&&(wishT-=dt)<=0)showWish()}
 /* 평소에는 개수만 보이고, 누르면 펼쳐진다 */
-function showWish(){const open=wishT>0,el=$('wish');el.classList.toggle('small',!open);el.setAttribute('aria-expanded',open);$('wr').textContent='의뢰 '+wishes.length;$('wt').innerHTML=wishes.map(w=>`<span${w.id?` data-w="${esc(w.id)}"`:''}><span>${esc(wishTxt(w))}</span><b>${w.pay}원</b></span>`).join('')}
+function showWish(){const open=wishT>0,el=$('wish');el.classList.toggle('small',!open);el.setAttribute('aria-expanded',open);for(const w of wishes)if(open&&w.nw)w.nw=2;else if(w.nw===2)delete w.nw;$('wr').innerHTML='의뢰 '+wishes.length+(wishes.some(w=>w.nw===1)?'<i aria-label="새 의뢰">!</i>':'');$('wt').innerHTML=wishes.map(w=>`<span${w.id?` data-w="${esc(w.id)}"`:''}><span>${w.nw?'<i>!</i>':''}${esc(wishTxt(w))}</span><b>${w.pay}원</b></span>`).join('')}
 $('wish').addEventListener('click',e=>{const q=wishT>0&&e.target.closest('[data-w]');if(q){wishT=0;showWish();return goSee(whoIs(q.dataset.w))}wishT=wishT>0?0:12;showWish()});
 function checkWish(){if(wishes.some(w=>w.id&&!whoIs(w.id))){wishes=wishes.filter(w=>!w.id||whoIs(w.id));if(!wishes.length)addWish();showWish()}const ok=wishes.filter(done);if(!ok.length)return;for(const w of ok){const o=w.id?whoIs(w.id):w.num?balls.filter(b=>b.head).at(-1):balls.find(b=>meets(b,w));callGuest(o,w.pay,'와, 고마워요!');level++}
   wishes=wishes.filter(w=>!ok.includes(w));if(!wishes.length)addWish();showWish();tip(ok.length>1?`의뢰 ${ok.length}개 성공! 손님들이 보러 와요`:'의뢰 성공! 손님이 보러 와요',4);buzz([20,30,20,30,60])}
@@ -997,7 +999,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto){step(dt/2);step(dt/2)}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261229c';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261229d';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
