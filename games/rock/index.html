@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="robots" content="noindex"><title>돌 키우기 화산 시험판</title>
+<meta name="claude:search" content="화산 폭발 뒤 돌이 용암을 피해 산꼭대기에서 굴러떨어지는 입체 픽셀 미니게임 시험판. 휴대폰을 좌우로 기울이거나 손가락으로 끌어 조종한다. 용암과의 거리와 마지막에 빠진 곳에 따라 사암, 규암, 현무암, 화강암으로 결말이 달라진다. 무한 달리기, 레이싱, 도망치기 게임.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2a1a1e;color:#fff4e0;font:16px/1.55 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;overscroll-behavior:none;word-break:keep-all}
+#g{position:relative;height:100dvh;max-width:62dvh;margin:auto;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#hud{position:absolute;inset:12px 14px auto;pointer-events:none;font-weight:700;text-shadow:0 2px 0 #2a1a1e}
+#hud div{display:flex;justify-content:space-between}
+.bar{height:14px;border:3px solid #2a1a1e;background:#5b3a35;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:#ffb52e}
+#msg{position:absolute;inset:23% 16px auto;text-align:center;font-size:21px;font-weight:800;pointer-events:none;text-shadow:0 2px 0 #2a1a1e,0 0 8px #2a1a1e}
+#card{position:absolute;inset:auto 16px 24px;background:#fff4e0;color:#3a2226;border:4px solid #3a2226;padding:18px}
+#card h1{font-size:25px;line-height:1.2;margin:0 0 8px}
+#card p{margin:0 0 10px}
+button{width:100%;min-height:50px;margin-top:6px;font:inherit;font-weight:800;border:3px solid #3a2226;background:#e8552d;color:#fff;cursor:pointer}
+button.b{background:#fff;color:#3a2226}
+button:focus-visible{outline:3px solid #2b7fb8}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="g"><canvas id="c"></canvas>
+<div id="hud" hidden><div><span id="dist"></span><span id="ctl"></span></div><div class="bar"><i id="heat"></i></div><div style="font-size:14px"><span>구워진 정도</span><span id="pct"></span></div></div>
+<div id="msg" aria-live="polite"></div>
+<div id="card"><h1 id="h">화산이 심상치 않다</h1>
+<p id="p">사암을 굴려 산 아래까지 도망치세요. 바위에 부딪치면 확 느려지고, 하늘에서 화산탄도 떨어져요.</p>
+<p id="p2">용암 가까이에 있으면 돌이 구워져요. 화산재를 밟거나 옆으로 크게 꺾으면 속도가 줄어요.</p>
+<button id="tilt">폰을 기울여서 하기</button><button id="drag" class="b">손가락으로 하기</button></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d'),W=180;let H=340;
+// 난이도 조절 값: 길이, 돌 속도, 용암 속도, 처음 용암과의 거리
+const GOAL=4000,V0=125,V1=165,L0=111,L1=170,START=100,FORK=430,NEAR=50,R=9;
+let s=null,mode='drag',tilt=0,zero=null,tiltSeen=0,drag=null,aim=90,keys={},last=0,plays=0;const seen=new Set();
+const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),hash=n=>{const q=Math.sin(n*127.1)*43758.5;return q-Math.floor(q)};
+function size(){const r=$('g').getBoundingClientRect();H=Math.round(cl(W*r.height/r.width,280,420));cv.width=W;cv.height=H}
+addEventListener('resize',size);size();
+
+function fresh(){const cliffs=[];for(let y=rnd(380,480);y<GOAL-250;y+=rnd(430,620))cliffs.push(y);
+  return{phase:'intro',t:0,it:0,x:90,y:0,vx:0,v:110,h:0,vh:0,air:false,cam:0,camx:0,lava:-START,heat:0,rot:0,obs:[],ash:[],bombs:[],nextBomb:2,cliffs,gap:90,path:[[0,90]],gen:190,bits:[],shake:0,hits:0,seaLeft:Math.random()<.5,meltY:0}}
+const DROP=30;
+function elev(y){let e=0;for(const c of s.cliffs)if(y>c)e-=DROP;return e}
+function generate(){while(s.gen<s.y+520){const y=s.gen,p=y/GOAL;
+  if(y<GOAL-90&&!s.cliffs.some(c=>y>c-25&&y<c+70)){const gap=cl(s.gap+rnd(-46,46),32,148),g=28-p*2,n=Math.random()<.45+p*.45?3:2;s.gap=gap;s.path.push([y,gap]);
+    for(let i=0;i<n;i++){const r=rnd(9,14),ox=rnd(14,166);if(Math.abs(ox-gap)>g+r&&!s.obs.some(o=>Math.hypot(o.x-ox,o.y-y)<o.r+r+16))s.obs.push({x:ox,y:y+rnd(-8,8),r})}
+    if(Math.random()<.22)s.ash.push({x:rnd(35,145),y:y+30,r:rnd(20,30)})}
+  s.gen+=82+p*30}
+  const f=o=>o.y>s.y-90;s.obs=s.obs.filter(f);s.ash=s.ash.filter(f)}
+function safeX(y){const P=s.path;for(let i=1;i<P.length;i++)if(P[i][0]>=y){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0])}return P[P.length-1][1]}
+function steer(){if(drag!==null)return cl((aim-s.x)/14,-1,1);const k=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);if(k)return k;return mode==='tilt'?tilt:0}
+function puff(n,c){for(let i=0;i<n;i++)s.bits.push({x:s.x+rnd(-5,5),y:s.y+rnd(-6,6),h:s.h+rnd(0,8),vx:rnd(-50,50),vh:rnd(20,90),t:rnd(.25,.6),c})}
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function step(dt){if(!s||s.phase==='end')return;s.t+=dt;s.shake=Math.max(0,s.shake-dt*14);
+  if(s.phase==='intro'){const a=s.it;s.it+=dt;if(a<1&&s.it>=1){s.shake=9;buzz(200)}if(s.it>3.3)go();return}
+  for(const b of s.bits){b.x+=b.vx*dt;b.h+=b.vh*dt;b.vh-=220*dt;b.t-=dt}s.bits=s.bits.filter(b=>b.t>0);
+  const a=steer()*(s.air?.75:1);s.vx+=(a*205-s.vx)*Math.min(1,dt*12);s.x+=s.vx*dt;s.rot+=s.v*dt/R;
+  if(s.x<R+3||s.x>W-R-3){s.x=cl(s.x,R+3,W-R-3);s.vx=0}
+  const cliff0=elev(s.y);s.y+=s.v*dt;const g=elev(s.y);
+  if(g<cliff0){s.air=true;s.vh=26}
+  if(s.air){s.vh-=190*dt;s.h+=s.vh*dt;if(s.h<=g){s.h=g;s.air=false;s.shake=4;buzz(30);puff(10,'#a08f8c')}}else s.h=g;
+  s.cam+=(s.h-s.cam)*Math.min(1,dt*5);s.camx+=((s.x-90)*.55-s.camx)*Math.min(1,dt*6);
+  if(s.phase==='melt'){s.v=190;s.lava=s.y-16;if(Math.random()<.4)puff(1,'#ffb52e');
+    if(s.y>s.meltY+FORK+70)finish((s.x<W/2)===s.seaLeft?'basalt':'granite');return}
+  const p=s.y/GOAL;let max=(V0+Math.pow(p,1.2)*V1)*(1-.25*Math.abs(s.vx)/205);
+  if(!s.air&&s.ash.some(o=>Math.hypot(o.x-s.x,(o.y-s.y))<o.r))max*=.55;
+  s.v+=cl(max-s.v,-190*dt,(120+p*70)*dt);generate();
+  if(!s.air&&Math.random()<.3)s.bits.push({x:s.x,y:s.y-8,h:s.h,vx:rnd(-25,25),vh:rnd(10,40),t:.3,c:'#857577'});
+  s.nextBomb-=dt;if(s.nextBomb<0&&s.y<GOAL-450){s.nextBomb=rnd(.7,1.5)-p*.35;const y=s.y+s.v*1.15+rnd(50,130),q=safeX(y),bx=cl(s.x+rnd(-60,60),14,166);if(Math.abs(bx-q)>40)s.bombs.push({x:bx,y,t:1.05,r:rnd(9,12)})}
+  for(const b of s.bombs){b.t-=dt;if(b.t<=0){s.obs.push({x:b.x,y:b.y,r:b.r,hot:1});s.shake=Math.max(s.shake,2.5)}}s.bombs=s.bombs.filter(b=>b.t>0);
+  for(const o of s.obs){const dx=s.x-o.x,dy=s.y-o.y,d=Math.hypot(dx,dy)||1,m=o.r+R-3;if(d<m&&s.h-elev(o.y)<o.r*1.3){
+    s.x=o.x+dx/d*m;s.y=o.y+dy/d*m;s.vx=(dx<0?-1:1)*130;
+    if(!o.hit){o.hit=1;s.v*=.4;s.shake=6;s.hits++;buzz(60);puff(12,o.hot?'#ff8a2b':'#e9c48b')}else s.v=Math.min(s.v,70)}}
+  let gap=s.y-s.lava;s.lava+=(L0+Math.pow(p,1.2)*L1+Math.max(0,gap-105)*1.2)*dt;gap=s.y-s.lava;
+  if(gap<NEAR+R){s.heat=Math.min(100,s.heat+dt*(22+26*(1-gap/(NEAR+R))));if(Math.random()<.4)puff(1,'#ff7a33')}
+  if(gap<R){s.phase='melt';s.meltY=s.y;s.cliffs=s.cliffs.filter(c=>c<s.y);s.obs=[];s.ash=[];s.bombs=[];s.shake=8;buzz(200);puff(24,'#ffb52e');say('앗, 녹았다! 어디로 흘러갈까?',1.8)}
+  else if(s.y>=GOAL)finish(s.heat>=100?'quartzite':'sandstone')}
+const END={sandstone:['무사히 도망쳤다!','사암 그대로예요. 뜨거운 열을 충분히 받지 않아서 성질이 바뀌지 않았어요.'],
+quartzite:['규암이 됐다!','사암이 녹지 않은 채 뜨겁게 구워져, 모래 알갱이가 서로 단단히 맞물렸어요. 규암은 변성암이에요.'],
+basalt:['현무암이 됐다!','용암에 섞여 바다로 빠졌어요. 급히 식어서 알갱이가 아주 작아요. 현무암은 화성암이에요.'],
+granite:['화강암이 됐다!','땅 틈으로 들어가 깊은 곳에서 아주 천천히 식었어요. 그래서 알갱이가 눈에 보일 만큼 커요. 화강암은 화성암이에요.']};
+function finish(k){s.phase='end';s.kind=k;seen.add(k);$('hud').hidden=true;$('msg').textContent='';$('h').textContent=END[k][0];$('p').textContent=END[k][1];
+  $('p2').textContent=`부딪친 횟수 ${s.hits}번, 지금까지 본 결말 ${seen.size}/4`;$('tilt').textContent=mode==='tilt'?'한 번 더!':'폰을 기울여서 하기';$('drag').textContent=mode==='tilt'?'손가락으로 하기':'한 번 더!';$('card').hidden=false}
+let sayT=0;function say(t,sec){$('msg').textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$('msg').textContent='',sec*1000)}
+function start(m){mode=m;zero=null;tilt=0;tiltSeen=0;drag=null;s=fresh();generate();$('card').hidden=true;$('ctl').textContent=m==='tilt'?'기울이기':'손가락';if(plays++)s.it=.7}
+function go(){if(s.phase!=='intro')return;s.phase='run';s.it=9;drag=null;zero=null;s.air=true;s.h=45;s.cam=20;$('hud').hidden=false;say('도망쳐!',1);
+  if(mode==='tilt'&&!tiltSeen){mode='drag';$('ctl').textContent='손가락';say('기울이기를 쓸 수 없어요. 손가락으로 좌우로 끌어 주세요.',3)}}
+
+function onTilt(e){if(e.gamma==null)return;tiltSeen=1;
+  const an=(screen.orientation&&screen.orientation.angle)||0;let g=an===90?e.beta:an===270?-e.beta:e.gamma;
+  if(zero===null)zero=cl(g,-15,15);g-=zero;const v=Math.abs(g)<1.5?0:(g-Math.sign(g)*1.5)/16;tilt+=(cl(v,-1,1)-tilt)*.45}
+addEventListener('deviceorientation',onTilt);
+$('tilt').onclick=async()=>{
+  try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission)await D.requestPermission()}catch(e){}
+  try{if(window.claude&&claude.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(r,6000,null))]);if(p)await p.request(['motion'])}}catch(e){}
+  start('tilt')};
+$('drag').onclick=()=>start('drag');
+const px=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*W};
+cv.onpointerdown=e=>{if(s&&s.phase==='intro'){if(s.it>1.2&&(mode==='drag'||tiltSeen))go();return}drag=px(e);aim=s?s.x:90;try{cv.setPointerCapture(e.pointerId)}catch(_){}};cv.onpointermove=e=>{if(drag!==null){const n=px(e);aim=cl(aim+(n-drag)*1.7,R+3,W-R-3);drag=n}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.key]=0);
+
+// ---- 그리기 ----
+const box=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))};
+function disc(c,cx,cy,r,sq=1){x.fillStyle=c;cx=Math.round(cx);cy=Math.round(cy);const h=Math.round(r*sq);for(let j=-h;j<=h;j++){const w=Math.round(r*Math.sqrt(Math.max(0,1-(j*j)/((h+.5)*(h+.5)))));x.fillRect(cx-w,cy+j,w*2+1,1)}}
+const SKIN={sandstone:['#d9a05f','#efc78d','#a86b3b',1],quartzite:['#e9dcd6','#fffaf2','#b79d9b',2],basalt:['#4b4852','#6d6a76','#2f2c36',1],granite:['#cfc3bd','#fff','#3f3a40',3],hot:['#ff8a2b','#ffe27a','#e8431d',2]};
+// 무늬 점을 공 위에 두고 앞으로 굴려서 구르는 모습을 만든다
+const SPOT=[];for(let i=0;i<26;i++){const u=1-2*(i+.5)/26,a=i*2.4,q=Math.sqrt(1-u*u);SPOT.push([u,Math.cos(a)*q,Math.sin(a)*q])}
+function rock(cx,cy,r,k,rot){const c=SKIN[k];disc('#1b1216',cx,cy,r+1);disc(c[2],cx,cy,r);disc(c[0],cx-r*.08,cy-r*.12,r*.88);disc(c[1],cx-r*.3,cy-r*.38,r*.42);
+  const C=Math.cos(rot),S=Math.sin(rot);SPOT.forEach(([u,a,b],i)=>{const yy=a*C-b*S,zz=a*S+b*C;if(zz<.15)return;const z=Math.max(1,c[3]*(r>20?2:r/9)*(.5+zz*.5));box(i%3?c[2]:k==='granite'?'#e79d8c':c[1],cx+u*r*.85-z/2,cy+yy*r*.85-z/2,z,z)})}
+function boulder(cx,cy,r,hot){disc('#120c10',cx,cy,r+1);disc(hot?'#a3331c':'#4d4149',cx,cy,r);disc(hot?'#ff8a2b':'#786871',cx-r*.2,cy-r*.28,r*.62);disc(hot?'#ffe27a':'#9c8b91',cx-r*.32,cy-r*.45,r*.25)}
+const mixC={};function mix(a,b,t){t=Math.round(t*12)/12;const k=a+b+t;if(mixC[k])return mixC[k];const f=(c,i)=>parseInt(c.substr(1+i*2,2),16);return mixC[k]='rgb('+[0,1,2].map(i=>Math.round(f(a,i)*(1-t)+f(b,i)*t)).join()+')'}
+
+const F=110,Z0=110;let hor=60,camH=150;
+const curve=d=>Math.sin((s.y+d)/520)*d*.22-Math.sin(s.y/520)*d*.22;
+function proj(wx,wy,wh){const d=wy-s.y,z=Math.max(30,Z0+d),k=F/z;return[W/2+(wx-90-s.camx+curve(d))*k,hor+(camH+s.cam-wh)*k,k]}
+function sky(){for(let j=0;j<hor+2;j++)box(mix('#2b1420','#e2592c',Math.pow(j/hor,1.6)),-10,j,W+20,1);
+  for(let i=0;i<9;i++){const q=(i*47+s.t*9)%230-25;disc(i%2?'#3a1d28':'#4a2630',q,8+hash(i)*hor*.35,13+hash(i+9)*12,.5)}
+  // 저 아래 보이는 바다와 구름
+  const p=cl(s.y/GOAL,0,1);box('#7a3d43',-10,hor,W+20,H);box('#b5604a',-10,hor,W+20,2);
+  for(let i=0;i<14;i++){const yy=hor+5+hash(i)*34+p*60*hash(i+3);disc(mix('#d9826a','#7a3d43',p),(hash(i+20)*220-20-s.camx*.4),yy,12+hash(i+5)*14,.28)}}
+function world(){
+  hor=Math.round(H*.17);camH=H*.47;sky();
+  const SEG=8,base=Math.floor(s.y/SEG)*SEG,things=[];
+  for(const o of s.ash)things.push([o.y,()=>{const[a,b,k]=proj(o.x,o.y,elev(o.y));disc('#8d8287',a,b,o.r*k,.42);disc('#a99fa1',a-3*k,b-k,o.r*.7*k,.36)},o.r]);
+  for(const o of s.obs)things.push([o.y,()=>{const[a,b,k]=proj(o.x,o.y,elev(o.y));disc('#17100f',a+2*k,b,o.r*k*1.15,.35);boulder(a,b-o.r*.75*k,o.r*k,o.hot)},14]);
+  for(const o of s.bombs)things.push([o.y,()=>{const[a,b,k]=proj(o.x,o.y,elev(o.y)),q=1-o.t/1.05;disc((s.t*10|0)%2?'#ffd75a':'#e8431d',a,b,o.r*1.5*k,.42);disc('#241a1f',a,b,o.r*(1.5-q*.4)*k-1.5,.42);
+    const yy=b-o.t*330*k;for(let i=3;i>0;i--)disc(i>1?'#5b3a3f':'#ff7a2b',a+i*3*k,yy-i*9*k,o.r*k*(1-i*.18));boulder(a,yy,o.r*k,1)},18]);
+  const kind=s.phase==='melt'?'hot':s.heat>=100?'quartzite':'sandstone';
+  things.push([s.y,()=>{const g=proj(s.x,s.y,elev(s.y)),c=proj(s.x,s.y,s.h);disc('#120c10',g[0],g[1],R*1.1*(s.air?.8:1),.4);rock(c[0],c[1]-R*.85,R*1.15,kind,-s.rot)},8]);
+  things.sort((a,b)=>b[0]-b[2]-a[0]+a[2]);let ti=0;
+  const fork=s.meltY?s.meltY+FORK:1e9;let far=null;
+  for(let wy=base+480;wy>=s.y-72;wy-=SEG){
+    const d=wy-s.y,lava=s.phase==='run'&&wy<s.lava,e=elev(wy)+(lava?25+Math.sin(wy*.2+s.t*9)*4:0),n=proj(90,wy,e),q=far||n,id=wy/SEG;
+    const fog=cl((d-120)/380,0,.85),c0=mix(id&2?'#40353c':'#4b3f46','#8a4540',fog),out=mix(id&2?'#251a20':'#2c2026','#8a4540',fog),edge=mix('#6b5a60','#9a5145',fog);
+    const y1=Math.round(q[1]),y2=Math.round(n[1]);
+    for(let j=Math.min(y1,y2-1);j<y2;j++){if(j<hor||j>H)continue;const t=(j-y1)/Math.max(1,y2-y1),k=q[2]+(n[2]-q[2])*t,cx=q[0]+(n[0]-q[0])*t,h=90*k,B=(c,a,b)=>{x.fillStyle=c;x.fillRect(Math.round(cx+a*k),j,Math.max(1,Math.round((b-a)*k)),1)};
+      if(lava){const w=s.t*40+wy-t*SEG;box(j-y1<2&&wy+SEG>=s.lava?'#fff0b0':Math.sin(w*.25)>-.3?'#ff7a2b':'#e8431d',-10,j,W+20,1);for(let i=0;i<4;i++)B('#ffd75a',-130+i*75+Math.sin(w*.09+i)*18,-100+i*75+Math.sin(w*.09+i)*18);continue}
+      box(out,-10,j,W+20,1);
+      if(wy>=GOAL&&!s.meltY){box(id&2?'#5d9a4a':'#6bab55',-10,j,W+20,1);B('#8fc76e',-90,-84);B('#8fc76e',84,90);continue}
+      // 길 양옆으로 함께 흘러내리는 용암 줄기
+      for(const m of[-1,1]){const a=m*(125+Math.sin(wy*.013+m)*14);B('#b9301a',a-13,a+13);B('#ff7a2b',a-9,a+9);if((id+Math.floor(s.t*14))%5<3)B('#ffd75a',a-4,a+3)}
+      B(edge,-97,97);B(c0,-91,91);
+      if(wy>=fork){const L=s.seaLeft,sea=id&2?'#2b7fb8':'#3a93cc',pit=id&2?'#0d070b':'#1a0f15';box(L?sea:pit,-10,j,cx+10,1);box(L?pit:sea,cx,j,W+10,1);B('#6b5a60',-5,5);continue}
+      const r=hash(id);if(r<.3){const a=(hash(id+.5)*150-75);B(r<.1?mix('#ff7a2b','#8a4540',fog):mix('#2b2127','#8a4540',fog),a,a+8+r*50)}}
+    if(s.cliffs.some(c=>wy<=c&&wy+SEG>c)){const h=92*n[2];box('#e9c9a6',n[0]-h,y2-2-2*n[2],h*2,Math.max(2,3*n[2]))}
+    while(ti<things.length&&things[ti][0]-things[ti][2]>=wy)things[ti++][1]();
+    far=n}
+  while(ti<things.length)things[ti++][1]();
+  if(s.meltY){for(const m of[-1,1]){const[a,b,k]=proj(90+m*48,Math.max(fork,s.y+60),elev(s.y)+34);if(k<1.4){x.fillStyle='#fff4e0';x.font=`bold ${Math.round(cl(26*k,10,22))}px sans-serif`;x.textAlign='center';x.fillText((m<0)===s.seaLeft?'바다':'땅 틈',a,b)}}}
+  for(const b of s.bits){const[a,c,k]=proj(b.x,b.y,b.h);box(b.c,a,c,2*k,2*k)}
+  for(let i=0;i<16;i++){const q=(hash(i)*H+s.t*(30+i*4))%H;box(i%3?'#ffb52e':'#8d8287',(hash(i+40)*W+Math.sin(s.t+i)*8),i%3?H-q:q,1+(i%2),1+(i%2))}
+  if(s.v>185&&s.phase==='run'){x.globalAlpha=cl((s.v-185)/150,0,.6);for(let i=0;i<18;i++){const a=hash(i)*6.28,q=(hash(i+60)+s.t*2.6)%1,r=60+q*190,l=8+q*26,c=Math.cos(a),e=Math.sin(a);for(let j=0;j<l;j+=2)box('#fff0d8',W/2+c*(r+j),hor+40+e*(r+j),1+q,1+q)}x.globalAlpha=1}
+  const g=s.y-s.lava;if(s.phase==='run'&&g<110){const n=Math.round((110-g)/110*26);x.globalAlpha=.55;for(let i=0;i<n;i++)if((i+(s.t*20|0))%2)box('#ff5a22',-10,H-i*2,W+20,2);x.globalAlpha=1}}
+function volcano(t){ // t<1 우르르, 1 폭발, 그 뒤 용암이 흘러내림
+  const boom=cl(t-1,0,3),top=H*.36;for(let j=0;j<H;j++)box(mix('#2b1420',boom?'#d9502a':'#7a3d43',Math.pow(j/H,1.3)),-10,j,W+20,1);
+  if(boom){for(let i=0;i<16;i++){const u=cl(boom*1.1-i*.035,0,1),r=(9+hash(i)*17)*u;disc(i%3?'#45262f':'#5b343b',90+(hash(i+7)-.5)*(30+110*u*i/16),top-8-u*(i*9+10),r)}
+    const n=cl(boom*3,0,1);for(let j=0;j<top*.75*n;j++){const w=8+j*.09+hash((j>>2)+(t*18|0)*7)*5;box('#e8431d',90-w,top-j,w*2,1);box('#ffb52e',90-w*.6,top-j,w*1.2,1);box('#fff0b0',90-w*.22,top-j,w*.44,1)}}
+  for(let j=0;j<H-top;j++){const w=17+j*.52+Math.sin(j*.21)*2.5;box('#1b1216',90-w-1,top+j,w*2+2,1);box('#3b2c34',90-w,top+j,w*2,1);box('#52404a',90-w,top+j,w*(.45+Math.sin(j*.13)*.09),1);
+    if(j<5)box(boom?'#ffd75a':'#e8431d',90-w+4,top+j,w*2-8,1);
+    if(boom&&j<boom*95)for(const[a,b]of[[-.55,.11],[.1,.13],[.62,.09]]){const c=90+a*w+Math.sin(j*.09+a*9)*4;box('#e8431d',c-b*w-1,top+j,b*w*2+2,1);box('#ffb52e',c-b*w*.4,top+j,b*w*.8+1,1)}}
+  if(boom)for(let i=0;i<34;i++){const u=(boom*(.7+hash(i)*.5)+hash(i+3)*.4)%1.5,vx=(hash(i+11)-.5)*190,yy=top-u*(150+hash(i+5)*150)+u*u*210;box(i%3?'#ffb52e':'#ff5a22',90+vx*u,yy,2+i%4,2+i%4)}
+  // 산허리 턱의 둥지와 돌, 터지면 튕겨 나간다
+  const nx=122,ny=top+72,u=cl(t-1.7,0,1.6),jx=t<1?Math.sin(t*50)*1.2:0;disc('#7a4d2c',nx,ny+9,16,.4);disc('#a8713f',nx,ny+6,13,.32);
+  const rx=nx+u*4+jx,ry=ny-(u?u*95-u*u*150:0),rr=9+u*u*32;if(ry<H+60)rock(rx,ry,rr,'sandstone',u*9);
+  if(!u){for(let i=-2;i<3;i++)box('#c08a55',nx+i*5-2,ny+7+(i&1),6,2)}
+  if(t>1&&t<1.12)box('#fff4d0',-10,0,W+20,H);
+  if(t>3)for(let j=0;j<H;j+=2)box('#1b1216',-10,j,W+20,(t-3)*8)}
+function draw(){const sh=s&&s.shake?Math.round(rnd(-s.shake,s.shake)):0;x.save();x.translate(sh,s&&s.shake?Math.round(rnd(-s.shake,s.shake)*.6):0);
+  if(!s)volcano(0);
+  else if(s.phase==='intro'){if(s.it<1)s.shake=1.5+s.it*1.5;$('msg').textContent=s.it<1?'우르르르…':s.it<1.9?'콰앙!':'';volcano(s.it)}
+  else if(s.phase==='end'){box('#4a2c33',-10,-10,W+20,H+20);disc('#6e4146',90,H*.27,62);rock(90,H*.27,36,s.kind,2)}
+  else world();
+  x.restore();
+  if(s){$('dist').textContent=s.phase==='melt'?'흘러가는 중':`산 아래까지 ${Math.max(0,Math.ceil((GOAL-s.y)/10))}m`;$('heat').style.width=s.heat+'%';$('pct').textContent=s.heat>=100?'규암 완성! 이제 도망쳐':Math.floor(s.heat)+'%'}}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;for(let r=dt;r>0;r-=.0167)step(Math.min(r,.0167));draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.proto={step,start,go,draw,get s(){return s},safeX,set aim(v){drag=v===null?null:0;if(v!==null)aim=v}};
+}
+</script></body></html>
