@@ -752,9 +752,9 @@ function dMochi(b,x=b.x,y=b.y){g.save();g.translate(x,y);if(b.sq>0){const k=Math
 /* 목도리와 모자 */
 function dOn(b,k){const h=b.head,y=headY(b);if(!b.mochi)return dItem(k,b.x,y,h.r);const c=ITEMS[k].s==='c';g.save();g.translate(b.x,y-h.r*(c?.16:.06));if(c)g.scale(1.2,1);dItem(k,0,0,h.r);g.restore()}
 /* 눈사람 한 명. F: 하고 있는 것, w: 흔드는 각도, no: 그리지 않을 자리. 머리가 떨어져 있으면 몸통만 그린다 */
-function dMan(b,F,w=0,no={}){const[Y,r]=torso(b),h=b.head,on=t=>F[t]&&!no[t],aw=F.a?w:0;if(b.mid)dBall(b);if(on('a'))dArms(F.a,b.x,Y,r,w,F.b);
+function dMan(b,F,w=0,no={}){const[Y,r]=torso(b),h=b.head,on=t=>F[t]&&!no[t],aw=F.a?w:0;if(b.mid){dBall(b);if(on('b')&&isBtn(F.b))low3(F.b,b.x,b.y,b.r,b.mid)}if(on('a'))dArms(F.a,b.x,Y,r,w,F.b);
   if(b.mochi)dMochi(b);else if(b.mid)dBall({r:b.mid,p:[],f:[],still:1,sq:b.sq},b.x,Y);else dBall(b);
-  if(on('b')&&!b.mochi)dWear(F.b,b.x,Y,r,F.a,aw);if(h){if(!b.mochi)dBall(h,b.x,headY(b));for(const t of'ch')if(on(t))dOn(b,F[t])}if(!no.a&&!no.b)dFront(F.a,F.b,b.x,Y,r)}
+  if(on('b')&&!b.mochi)wear3(b,F.b,Y,r,F.a,aw);if(h){if(!b.mochi)dBall(h,b.x,headY(b));for(const t of'ch')if(on(t))dOn(b,F[t])}if(!no.a&&!no.b)dFront(F.a,F.b,b.x,Y,r)}
 /* 옷: 몸통 동그라미 안에만 그린다 */
 /* 단추만 다는 옷: 가운데 한 줄 */
 const BTN={bRed(){circ(0,0,.12,'#a92b25');circ(0,0,.09,'#e8503a');circ(-.035,0,.02,'#fff');circ(.035,0,.02,'#fff')},bWood(){circ(0,0,.125,'#6b4423');circ(0,0,.095,'#b07a45');circ(-.03,-.03,.017,'#4a2d15');circ(.03,-.03,.017,'#4a2d15');circ(-.03,.03,.017,'#4a2d15');circ(.03,.03,.017,'#4a2d15')},
@@ -848,8 +848,12 @@ function dWide(k,arm,w=0){SV=svOf(k);const F=(c,f)=>{g.fillStyle=c;g.beginPath()
   else if(k==='rabC'||k==='dogC')plush(k,arm,w,slv);
   else{/* 떡볶이 코트: 나무 토글과 끈 */body('#c08a4e','#96662f',.84);g.strokeStyle='#96662f';g.lineWidth=.05;g.beginPath();g.moveTo(.02,-.85);g.quadraticCurveTo(.06,.2,.02,1.0);g.stroke();for(const m of[-1,1]){g.beginPath();g.roundRect(m*.6-.2,.42,.4,.3,.06);g.stroke()}for(const Y of[-.34,.02,.38]){g.strokeStyle='#f3ead8';g.lineWidth=.055;g.beginPath();g.moveTo(-.34,Y-.03);g.quadraticCurveTo(0,Y+.07,.34,Y-.03);g.stroke();circ(-.34,Y-.03,.05,'#f3ead8');circ(.34,Y-.03,.05,'#f3ead8');g.fillStyle='#5c3a1e';g.beginPath();g.roundRect(-.15,Y-.04,.3,.12,.06);g.fill();g.fillStyle='#8a5a34';g.fillRect(-.09,Y-.02,.16,.035)}sleeve('#c08a4e','#96662f','#96662f','#7d2f45')}
   g.restore()}
-function dWear(k,x,y,r,arm,w=0){HOLD=arm==='bouq';if(HOLD)arm=0,w=0;g.save();g.translate(x,y);g.scale(r,r);if(BTN[k]){for(const Y of[-.32,.06,.44]){g.save();g.translate(0,Y);g.scale(k==='bCar'?1:1.15,k==='bCar'?.95:1.15);BTN[k]();g.restore()}g.restore();return}if((SLEEVE[k]||k==='cape'))return dWide(k,arm,w);
-  if(k==='btn'){for(const Y of[-.3,.06,.42]){circ(0,Y,.11,'#1d2438');circ(0,Y,.08,'#4a5676');circ(-.03,Y,.016,'#fff');circ(.03,Y,.016,'#fff')}g.restore();return}
+let BY=null;const isBtn=k=>k==='btn'||!!BTN[k];
+function wear3(b,k,Y,r,arm,w){if(!b.mid||!isBtn(k))return dWear(k,b.x,Y,r,arm,w);BY=[-.18,.34];dWear(k,b.x,Y,r,arm,w);BY=null}
+/* 아래 몸통의 단추 하나. 가운데 몸통에 가리기 전에 그린다 */
+const low3=(k,x,y,r,m)=>{BY=[0];dWear(k,x,y-r*.04,m);BY=null};
+function dWear(k,x,y,r,arm,w=0){HOLD=arm==='bouq';if(HOLD)arm=0,w=0;g.save();g.translate(x,y);g.scale(r,r);if(BTN[k]){for(const Y of BY||[-.32,.06,.44]){g.save();g.translate(0,Y);g.scale(k==='bCar'?1:1.15,k==='bCar'?.95:1.15);BTN[k]();g.restore()}g.restore();return}if((SLEEVE[k]||k==='cape'))return dWide(k,arm,w);
+  if(k==='btn'){for(const Y of BY||[-.3,.06,.42]){circ(0,Y,.11,'#1d2438');circ(0,Y,.08,'#4a5676');circ(-.03,Y,.016,'#fff');circ(.03,Y,.016,'#fff')}g.restore();return}
   g.beginPath();g.arc(0,0,.985,0,7);g.clip();
   /* 배가 볼록해 보이게 모든 가로줄은 아래로 휜다 */
   const band=(c,y,h,d=.2)=>{g.fillStyle=c;g.beginPath();g.moveTo(-1.1,y);g.quadraticCurveTo(0,y+d*2,1.1,y);g.lineTo(1.1,y+h);g.quadraticCurveTo(0,y+h+d*2,-1.1,y+h);g.fill()},at=(x,y,d=.2)=>y+d*(1-(x/1.1)**2),sh=()=>{g.fillStyle='#24406e44';g.beginPath();g.arc(0,0,1,0,7);g.arc(-.16,-.14,1,0,7,true);g.fill()};
@@ -1350,8 +1354,8 @@ function pick(k){const I=ITEMS[k];if(sel.head.face[I.s]===k||bag[k]>0){delete tr
 const gh=document.createElement('canvas'),gx=gh.getContext('2d',{willReadFrequently:true});let ghOn=false;
 function ghost(b,T,F){const G=g,h=b.head,y=headY(b),[Y,R]=torso(b),w=F.a?waveOf(b):0,cut=fn=>{g.globalCompositeOperation='destination-out';fn();g.globalCompositeOperation='source-over'};
   gh.width=ec.width;gh.height=ec.height;gx.setTransform(G.getTransform());g=gx;ghOn=true;
-  if(T.a){dArms(T.a,b.x,Y,R,w,F.b);cut(()=>{if(b.mochi){g.fillStyle='#000';mochiP(b.x,b.y,b.r);g.fill()}else circ(b.x,Y,R,'#000');if(F.b&&!T.b)dWear(F.b,b.x,Y,R,F.a,w)})}
-  if(T.b)dWear(T.b,b.x,Y,R,F.a,w);
+  if(T.a){dArms(T.a,b.x,Y,R,w,F.b);cut(()=>{if(b.mochi){g.fillStyle='#000';mochiP(b.x,b.y,b.r);g.fill()}else circ(b.x,Y,R,'#000');if(F.b&&!T.b)wear3(b,F.b,Y,R,F.a,w)})}
+  if(T.b){if(b.mid&&isBtn(T.b)){low3(T.b,b.x,b.y,b.r,b.mid)}wear3(b,T.b,Y,R,F.a,w)}
   if(T.a||T.b)cut(()=>{circ(b.x,y,h.r,'#000');for(const t of'ch')if(F[t]&&!T[t])dOn(b,F[t])});
   for(const t of'dgmn')if(T[t])for(const p of ITEMS[T[t]].pts)dItem(T[t],b.x+p[0]*h.r,y+p[1]*h.r,h.r);
   for(const t of'ch')if(T[t])dOn(b,T[t]);if(T.a||T.b)dFront(F.a,F.b,b.x,Y,R);g=G}
@@ -1386,9 +1390,9 @@ function dMelt(q){const L=q.lie,t=q.mt==null?1:Math.min(1,q.mt/MELT),E=t*t*(3-2*
   const ball=(r,x,y,sx,sy,a,dress)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(sx,sy);const b=mkBall(0,0,r);b.p=[];b.still=1;dBall(b,0,0);if(dress)dress();g.restore()};
   /* 몸통: 아래가 바닥에 붙은 채 납작하게 퍼진다 */
   const bsx=mix(1,1.3),bsy=mix(1,.5),by=-R*(.88*bsy-.03*E),lean=side*.13*E;
-  const mo=L.mochi,wy=M?mix(-R*.88-(R*.72+M*.6),-R*.62):mo?by+R*.5*bsy:by,dr=()=>{if(F.b)dWear(F.b,0,0,W);dFront(F.a,F.b,0,0,W)};
+  const mo=L.mochi,wy=M?mix(-R*.88-(R*.72+M*.6),-R*.62):mo?by+R*.5*bsy:by,dr=()=>{if(F.b)wear3({x:0,mid:M},F.b,0,W);dFront(F.a,F.b,0,0,W)};
   if(mo){g.save();g.translate(0,by);g.scale(mix(1,1.15),mix(1,.42));g.fillStyle='#dfe3ec';mochiP(0,0,R);g.fill();g.fillStyle='#fbfaf6';mochiP(0,0,R,3.5);g.fill();g.restore();g.save();g.translate(0,wy);g.scale(1,mix(1,.6));dr();g.restore()}
-  else if(L.r)ball(R,0,by,bsx,bsy,lean,M?0:dr);if(M)ball(M,side*R*.12*E,wy,mix(1,1.25),mix(1,.55),lean*1.6,dr);
+  else if(L.r)ball(R,0,by,bsx,bsy,lean,M?F.b&&isBtn(F.b)&&(()=>low3(F.b,0,0,R,M)):dr);if(M)ball(M,side*R*.12*E,wy,mix(1,1.25),mix(1,.55),lean*1.6,dr);
   /* 팔: 축 처져 눈에 꽂힌 것처럼 */
   if(F.a&&F.a!=='bouq'&&L.r){g.save();g.translate(0,wy+W*.1*E);g.rotate(lean*2.2);g.scale(1,mix(1,.9));g.beginPath();const c=W*.72*bsx;g.rect(-R*4,-R*4,R*8,R*8);g.ellipse(0,0,c,W*.62*bsy,0,0,7);g.clip('evenodd');if(SLEEVE[F.b])dArms(F.a,0,0,W,-.4*E,F.b);else for(const m of[-1,1]){g.save();g.translate(m*W*mix(.8,.95),-W*.28);g.scale(m*W,W);g.rotate(E*(m===side?.75:.4));arm1(F.a,m);g.restore()}g.restore()}
   /* 머리: 한쪽으로 기울며 가라앉는다 */
