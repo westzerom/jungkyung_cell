@@ -71,7 +71,7 @@ button{font:inherit;min-height:44px;padding:6px 14px;border:0;border-radius:14px
 #mold canvas{position:static;width:38px;height:38px;display:block;margin:auto;image-rendering:pixelated}
 #sheet .ed{display:flex;gap:10px}#sheet #mg{flex:1 1 0;min-width:0;width:0;height:auto;align-self:start;aspect-ratio:1;touch-action:none;border-radius:12px;image-rendering:pixelated;cursor:crosshair}
 #sheet .ed div{flex:none;width:68px;display:grid;gap:8px;align-content:start}#sheet .ed div button{padding:4px 2px;font-size:15px;line-height:1.2}#sheet #mp{width:68px;height:68px;background:#e0eaf7;border-radius:12px;image-rendering:pixelated}
-#sheet .a button[aria-pressed=true]{background:#ffcf4d}#sheet .a.tl button{flex:1 1 60px;padding:6px 4px}#sheet .bs{display:flex;gap:8px;align-items:center}#sheet .bs button{flex:1;padding:2px}#sheet .bs canvas,#sheet li canvas{width:40px;height:40px;display:block;margin:auto;image-rendering:pixelated}
+#sheet .a button[aria-pressed=true]{background:#ffcf4d}#sheet .a.tl button{flex:1 1 60px;padding:6px 4px}#sheet .bs{display:flex;gap:8px;align-items:center}#sheet .bs button{flex:1;padding:2px}#sheet .bs i{display:block;margin:auto;background:#1d3157}#sheet .bs button[aria-pressed=true],#sheet .ed button[aria-pressed=true]{background:#ffcf4d}#sheet .bs canvas,#sheet li canvas{width:40px;height:40px;display:block;margin:auto;image-rendering:pixelated}
 #sheet li.m{display:flex;gap:8px;align-items:center}#sheet li.m span{flex:1;min-width:0;overflow-wrap:anywhere}#sheet li.m canvas{margin:0}
 #sheet{position:absolute;inset:auto 0 0;background:#2d4a78;color:#fff;border-radius:22px 22px 0 0;padding:14px 16px 20px;display:grid;gap:10px;max-height:82%;overflow-y:auto;overscroll-behavior:contain;align-content:start}
 #sheet.mini{max-height:56%}
@@ -625,7 +625,7 @@ $('wish').addEventListener('click',e=>{const q=wishT>0&&e.target.closest('[data-
 function checkWish(){if(wishes.some(w=>w.id&&!whoIs(w.id))){wishes=wishes.filter(w=>!w.id||whoIs(w.id));if(!wishes.length)addWish();showWish()}const ok=wishes.filter(done);if(!ok.length)return;for(const w of ok){const o=w.id?whoIs(w.id):w.num?balls.filter(b=>b.head).at(-1):w.t?any(men()):balls.find(b=>meets(b,w));if(o&&o.head)callGuest(o,w.pay,'와, 고마워요!');else{coin+=w.pay;SFX.coin();pop(cam.x+W/2/cam.z,cam.y+H*.4/cam.z,'+'+w.pay+'원','#a86a00',28)}level++}
   wishes=wishes.filter(w=>!ok.includes(w));if(!wishes.length)addWish();showWish();tip(ok.length>1?`의뢰 ${ok.length}개 성공! 손님들이 보러 와요`:'의뢰 성공! 손님이 보러 와요',4);buzz([20,30,20,30,60])}
 /* 눈 틀: 32x32칸(0 빈칸, 1 눈, 2 무늬)을 세 칸에 한 글자로 적는다. 눈밭에 찍은 것은 stamps, 직접 만든 틀은 molds */
-const MN=32,MC=MN*MN,ML=Math.ceil(MC/3),MCOST=50,MMAX=6,SMAX=30;let molds=[],stamps=[],stOn=false,stSel=0;
+const MN=32,MC=MN*MN,ML=Math.ceil(MC/3),MCOST=40,MMAX=6,SMAX=30;let molds=[],stamps=[],stOn=false,stSel=0;
 const mPack=m=>{let t='';for(let i=0;i<MC;i+=3)t+=String.fromCharCode(48+m[i]*9+(m[i+1]||0)*3+(m[i+2]||0));return t};
 const mOpen=t=>{const m=new Uint8Array(MC);for(let i=0;i<ML;i++){const v=cl((t.charCodeAt(i)||48)-48,0,26);m[i*3]=v/9|0;m[i*3+1]=(v/3|0)%3;m[i*3+2]=v%3}return m};
 /* 기본 틀 네 가지: 48 크기로 그려 두고 32칸으로 옮겨 쓴다. 밑그림으로도 쓴다 */
@@ -662,14 +662,15 @@ function stampTap(x,y){const h=stampAt(x,y);if(h){thud(.12,700,.12);buzz(10);sta
 function stampStep(dt){if(!stamps.length)return;const m=!playing||busy()?0:temp===2?1/50:temp===3?1/20:0;for(const o of[...stamps]){if(o.hop>0)o.hop-=dt;if(m){o.l-=m*dt*(o.v||(o.v=rnd(.8,1.2)));if(Math.random()<dt*.5)bits.push({x:o.x+rnd(-8,8),y:o.y+rnd(-2,7),vx:0,vy:12,l:.5,r:2.2,c:'#8fc4ea'});if(o.l<=0){stampGone(o);continue}}
   for(const b of balls)if(!b.z&&hyp(b.x-o.x,b.y-o.y)<b.r+(b.head?2:7)&&(b.head||hyp(b.vx,b.vy)>8)){thud(.18,420,.15);stampGone(o,'폭!',1);break}}}
 /* 틀 만들기 창 */
-let ed=null;const edNew=i=>ed={v:{z:1,x:0,y:0},m:i==null?new Uint8Array(MC):mOpen(molds[i].c),i,n:i==null?'':molds[i].n,t:1,sym:true,u:[]};
-function moldSheet(m=''){const el=$('sheet');ed=null;panel(hd('내 틀')+(m?`<div class="say">${m}</div>`:'')+`<ul>${molds.map((q,i)=>`<li class="m"><canvas></canvas><span>${esc(q.n)}</span><button data-md="fix" data-i="${i}">고치기</button><button data-md="del" data-i="${i}">지우기</button></li>`).join('')}</ul><div class="a"><button data-md="new" class="hot" ${molds.length>=MMAX?'disabled':''}>${molds.length>=MMAX?`틀은 ${MMAX}개까지 가질 수 있어요`:'새 틀 만들기'}</button></div>`);el.querySelectorAll('li canvas').forEach((c,i)=>thumb(c,molds[i].c))}
-function edSheet(m=''){const e=ed,el=$('sheet'),top=el.scrollTop;panel(hd(e.i==null?'나만의 틀 만들기':'틀 고치기')+(m?`<div class="say">${m}</div>`:'')+`<div class="ed"><canvas id="mg" width="640" height="640" aria-label="틀을 그리는 칸"></canvas><div><canvas id="mp"></canvas><button data-md="undo">되돌리기</button><button data-md="clr">다 지우기</button><button data-md="zoom">${e.v.z>1.05?'전체 보기':'확대'}</button></div></div>
-<div class="a tl">${[[1,'눈'],[2,'무늬'],[0,'지우개']].map(([t,n])=>`<button data-md="t" data-i="${t}" aria-pressed="${e.t===t}">${n}</button>`).join('')}<button data-md="sym" aria-pressed="${e.sym}">양쪽 똑같이</button></div><div class="bs"><span>밑그림</span>${BASE.map((q,i)=>`<button data-md="base" data-i="${i}" aria-label="${q}"><canvas></canvas></button>`).join('')}</div>
+let ed=null;const edNew=i=>ed={v:{z:1,x:0,y:0},m:i==null?new Uint8Array(MC):mOpen(molds[i].c),i,n:i==null?'':molds[i].n,t:1,w:[1,1,1],sym:true,u:[]};
+function moldSheet(m=''){const el=$('sheet');ed=null;panel(hd('내 틀')+(m?`<div class="say">${m}</div>`:'')+`<ul>${molds.map((q,i)=>`<li class="m"><canvas></canvas><span>${esc(q.n)}</span><button data-md="fix" data-i="${i}">고치기</button><button data-md="del" data-i="${i}">지우기</button></li>`).join('')}</ul><div class="a"><button data-md="new" class="hot" ${molds.length>=MMAX||coin<MCOST?'disabled':''}>${molds.length>=MMAX?`틀은 ${MMAX}개까지 가질 수 있어요`:coin<MCOST?`새 틀 만들기 ${MCOST}원 (${MCOST-coin}원 모자라요)`:`새 틀 만들기 ${MCOST}원`}</button></div>`);el.querySelectorAll('li canvas').forEach((c,i)=>thumb(c,molds[i].c))}
+function edSheet(m=''){const e=ed,el=$('sheet'),top=el.scrollTop;panel(hd(e.i==null?'나만의 틀 만들기':'틀 고치기')+(m?`<div class="say">${m}</div>`:'')+`<div class="ed"><canvas id="mg" width="640" height="640" aria-label="틀을 그리는 칸"></canvas><div><canvas id="mp"></canvas><button data-md="undo">되돌리기</button><button data-md="clr">다 지우기</button><button data-md="zoom">${e.v.z>1.05?'전체 보기':'확대'}</button><button data-md="sym" aria-pressed="${e.sym}">양쪽 똑같이</button></div></div>
+<div class="a tl">${[[1,'눈'],[2,'무늬'],[0,'지우개']].map(([t,n])=>`<button data-md="t" data-i="${t}" aria-pressed="${e.t===t}">${n}</button>`).join('')}</div>
+<div class="bs"><span>두께</span>${[1,2,3,5].map(n=>`<button data-md="w" data-i="${n}" aria-pressed="${e.w[e.t]===n}" aria-label="${n}칸"><i style="width:${n*4}px;height:${n*4}px"></i></button>`).join('')}</div><div class="bs"><span>밑그림</span>${BASE.map((q,i)=>`<button data-md="base" data-i="${i}" aria-label="${q}"><canvas></canvas></button>`).join('')}</div>
 <input id="mn" maxlength="8" placeholder="틀 이름" aria-label="틀 이름" value="${esc(e.n)}"><div class="a"><button data-md="ok" class="hot">${e.i!=null?'고친 틀 저장하기':`틀 완성하기 ${MCOST}원`}</button></div>`);
   el.scrollTop=top;el.querySelectorAll('.bs canvas').forEach((c,i)=>thumb(c,'*'+i));$('mn').oninput=v=>e.n=v.target.value;edDraw();
   /* 한 손가락(왼쪽 단추)은 그리기, 두 손가락(오른쪽 단추, 휠)은 확대하고 옮기기 */
-  const c=$('mg'),F=new Map();let at=null,pn=null,rb=null;const put=(x,y)=>{for(const X of e.sym?[x,MN-1-x]:[x])if(x>=0&&y>=0&&x<MN&&y<MN)e.m[y*MN+X]=e.t},P=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)/r.width,(v.clientY-r.top)/r.height]},
+  const c=$('mg'),F=new Map();let at=null,pn=null,rb=null;const put=(x0,y0)=>{const w=e.w[e.t],o=(w-1)>>1;for(let y=y0-o;y<y0-o+w;y++)for(let x=x0-o;x<x0-o+w;x++)if(x>=0&&y>=0&&x<MN&&y<MN)for(const X of e.sym?[x,MN-1-x]:[x])e.m[y*MN+X]=e.t},P=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)/r.width,(v.clientY-r.top)/r.height]},
     go=p=>{const x=Math.floor((p[0]/e.v.z+e.v.x)*MN),y=Math.floor((p[1]/e.v.z+e.v.y)*MN),n=at?Math.max(Math.abs(x-at[0]),Math.abs(y-at[1]),1):1;for(let i=1;i<=n;i++)put(at?Math.round(at[0]+(x-at[0])*i/n):x,at?Math.round(at[1]+(y-at[1])*i/n):y);at=[x,y];edDraw()},
     two=()=>{const[a,b]=[...F.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:hyp(a[0]-b[0],a[1]-b[1])||.01}},lab=()=>{const b=el.querySelector('[data-md=zoom]');b.textContent=e.v.z>1.05?'전체 보기':'확대'};
   c.oncontextmenu=v=>v.preventDefault();c.onwheel=v=>{v.preventDefault();edZoom(...P(v),Math.exp(-v.deltaY*.002));lab()};
@@ -682,16 +683,17 @@ function edSheet(m=''){const e=ed,el=$('sheet'),top=el.scrollTop;panel(hd(e.i==n
 const edZoom=(x,y,k)=>{const v=ed.v,wx=x/v.z+v.x,wy=y/v.z+v.y;v.z=cl(v.z*k,1,4);v.x=cl(wx-x/v.z,0,1-1/v.z);v.y=cl(wy-y/v.z,0,1-1/v.z);edDraw()};
 function edDraw(){const c=$('mg'),x=c.getContext('2d'),e=ed,{z,x:vx,y:vy}=e.v,q=c.width*z/MN;x.setTransform(1,0,0,1,0,0);x.fillStyle='#c5d2e4';x.fillRect(0,0,c.width,c.height);x.translate(-vx*c.width*z,-vy*c.width*z);for(let i=0;i<MC;i++){const X=Math.round(i%MN*q),Y=Math.round((i/MN|0)*q);x.fillStyle=['#dfe9f5','#fbfaf6','#98a3b8'][e.m[i]];x.fillRect(X,Y,Math.ceil(q)-1,Math.ceil(q)-1)}if(e.sym){x.fillStyle='#8a9bb5';for(let y=2;y<MN*q;y+=14)x.fillRect(MN/2*q-1,y,2,8)}
   const p=$('mp');thumb(p,mPack(e.m));if(z>1.05){const y=p.getContext('2d');y.strokeStyle='#e8503a';y.lineWidth=1;y.strokeRect(3.5+vx*MN,3.5+vy*MN,MN/z-1,MN/z-1)}}
+const poor=()=>coin<MCOST&&(tip(`틀을 만들려면 ${MCOST}원이 필요해요. ${MCOST-coin}원 더 모아 주세요`,4),true);
 function moldAct(b){const a=b.dataset.md,i=+b.dataset.i,e=ed;buzz(8);
-  if(a==='new'){edNew();return edSheet()}if(a==='fix'){edNew(i);return edSheet()}
+  if(a==='new'){if(poor())return;edNew();return edSheet()}if(a==='fix'){edNew(i);return edSheet()}
   if(a==='del'){if(b.dataset.s){molds.splice(i,1);if(stSel>=i+BASE.length)stSel--;save();moldBar();return moldSheet()}b.dataset.s=1;b.textContent='정말 지우기';return}
-  if(!e)return;if(a==='t'){e.t=i;return edSheet()}if(a==='sym'){e.sym=!e.sym;return edSheet()}
+  if(!e)return;if(a==='t'){e.t=i;return edSheet()}if(a==='w'){e.w[e.t]=i;return edSheet()}if(a==='sym'){e.sym=!e.sym;return edSheet()}
   if(a==='zoom'){const k=e.v.z>1.05?.01:2.2;edZoom(.5,.5,k);b.textContent=k>1?'전체 보기':'확대';return}if(a==='undo'){if(e.u.length)e.m=e.u.pop();return edDraw()}if(a==='clr'||a==='base'){e.u.push(e.m.slice());e.m=a==='clr'?new Uint8Array(MC):mGrid(i,MN);if(a==='base'&&i===0)e.sym=false;return edSheet()}
   if(a==='ok'){if(e.m.reduce((n,v)=>n+(v>0),0)<40)return edSheet('조금 더 크게 그려 주세요. 40칸은 칠해야 찍을 수 있어요.');const q={n:e.n.trim()||'내 틀 '+((e.i??molds.length)+1),c:mPack(e.m)};
     if(e.i!=null)molds[e.i]=q;else{if(coin<MCOST)return edSheet(`${MCOST-coin}원이 모자라요. 그린 그림은 게임을 끄기 전까지 남아 있어요.`);coin-=MCOST;molds.push(q)}
     stSel=(e.i??molds.length-1)+BASE.length;ed=null;stOn=true;save();shut();moldBar();SFX.item();tip('"'+q.n+'" 틀을 완성했어요. 눈밭을 콕 눌러 찍어 봐요',5)}}
 thumb($('mbt').firstChild,'*0');$('mbt').addEventListener('click',()=>stampMode(!stOn));
-$('mold').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;if(m==='x')return stampMode(false);if(m==='my'){if(ed)return edSheet();if(molds.length)return moldSheet();edNew();return edSheet()}stSel=+m;buzz(8);tip(moldList()[stSel].n,1.5);moldBar()});
+$('mold').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;if(m==='x')return stampMode(false);if(m==='my'){if(ed)return edSheet();if(molds.length)return moldSheet();if(poor())return;edNew();return edSheet()}stSel=+m;buzz(8);tip(moldList()[stSel].n,1.5);moldBar()});
 /* 이 기기에 저장 */
 const KEY='snowman-village';let wiped=false,saveT=5;
 const pack=b=>({x:b.x|0,y:b.y|0,r:+Math.min(MAXR,Math.cbrt(b.r**3+(b.gain||0))).toFixed(1),face:b.face,me:b.me,fit:b.fit,own:b.own,full:b.full,mid:b.mid&&+b.mid.toFixed(1),mochi:b.mochi,plan:b.plan,head:b.head?pack(b.head):null});
