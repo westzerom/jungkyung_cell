@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:#2d4a78;overflow:hidden;word-break:keep-all;font:17px/1.4 Galmuri,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d3157;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:relative;height:100%;max-width:560px;margin:auto;overflow:hidden;background:#e8f1fb}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#sheet canvas:not(#mg){touch-action:auto}
 #hud{position:absolute;inset:0 0 auto;height:68px;padding:5px 14px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;align-content:space-evenly;line-height:1.25;background:#2d4a78;color:#fff;font-size:18px;pointer-events:none}
 #hud #date{width:100%;display:flex;align-items:center;gap:9px;font-size:15px}
 #date b{font-weight:400;white-space:nowrap}
@@ -501,7 +501,7 @@ function taleStep(dt){if(!playing)return;const v=vis;
   else{v.t+=dt;if(v.t>3){const s=v.x<WW/2?-1:1;v.ph+=dt*9;v.x+=s*(v.run?150:70)*dt;if(v.x<-45||v.x>WW+45){if(say&&say.o===v)say=null;vis=null}}}}
 /* 이야기 의뢰 "눈사람의 시한부 사랑". s: 0 아직, 1 마음 전하기, 2 꽃 모으기, 3 밤에 건네기, 4 둘이 함께, 5 끝. a: 고백한 눈사람, b: 짝, f: 모은 꽃, p: 땅에 핀 꽃, g: 녹은 자리에 남은 부케, x: 먼저 간 눈사람 */
 let love2={s:0,f:0,n:0},wed=null,budT=6;
-const jong=n=>{const h=String(n).trim().slice(-1),c=h.charCodeAt(0);return c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:/[013678lmnr]/i.test(h)},rago=t=>`'${t}'${jong(t)?'이라고':'라고'}`,aya=n=>n+(jong(n)?'아':'야'),nmOf=id=>{const o=whoIs(id);return o?(o.head||o).me.name:''};
+const jong=n=>{const h=String(n).trim().slice(-1),c=h.charCodeAt(0);return c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:/[013678lmnr]/i.test(h)},aya=n=>n+(jong(n)?'아':'야'),nmOf=id=>{const o=whoIs(id);return o?(o.head||o).me.name:''};
 const brides=()=>men().filter(o=>o.head.me&&o.head.face.b==='wed');
 /* 첫 의뢰: 웨딩드레스 입히기. 입힌 눈사람이 주인공이 되고, 여럿이면 마지막에 입힌 눈사람 이름을 보여 준다 */
 const brideTxt=()=>{const l=brides(),o=l.find(o=>idOf(o.head.me)===love2.w)||l[0];if(!o)return'눈사람에게 웨딩드레스 입히기';const n=o.head.me.name;return temp>1?`할 말이 있는 ${esc(n)}에게 말 걸기`:`포근한 날 ${esc(n)}에게 말 걸기`};
@@ -1121,7 +1121,7 @@ const hearts=m=>{const n=heart(m),f=part(m);return`<span class="ht" role="img" a
 const canWish=m=>heart(m)>=WISH&&m.day!==today();
 function love(o,n){const m=o.head&&o.head.me;if(!m)return;const a=heart(m);const q=lives('cat')?1.5:1,d=dayNo();if(m.dn!==d){m.dn=d;m.dg=0}const add=Math.min(n*q,DAYPT*q-m.dg);if(add<=0)return;m.dg+=add;m.pt+=add;if(heart(m)>a){SFX.love();pop(o.x,headY(o)-o.head.r-16,'더 친해졌어요!','#d8557f',24);buzz([20,30,40]);if(a<WISH&&heart(m)>=WISH){speak(o,KIND[m.k].ask,7);m.line=KIND[m.k].ask}}}
 function speak(o,t,l=4.5){if(turn&&turn.o!==o||hush(o))return;say={o,t,l,t0:now};SFX.talk()}
-function lineFor(o){const m=o.head.me,K=KIND[m.k];if(m.wish&&Math.random()<.3){const c=vowTxt(m.wish),t=VOW[m.k].replace('{c}',()=>c);if(c&&t!==m.line)return t}if(m.told&&m.told.length&&Math.random()<(m.k==='wonder'?.25:.1)){const t=`${rago(any(m.told)[1])} 했던 거, 아직 기억하고 있어.`;if(t!==m.line)return t}if(snowing>0&&Math.random()<.4)return K.snow;if(Math.random()<.2){if(cm(o.r)<72)return K.s;if(cm(o.r)>=95)return K.b}let t;do t=any(K.l);while(t===m.line);return t}
+function lineFor(o){const m=o.head.me,K=KIND[m.k];if(m.wish&&Math.random()<.3){const c=vowTxt(m.wish),t=VOW[m.k].replace('{c}',()=>c);if(c&&t!==m.line)return t}if(Math.random()<(m.k==='wonder'?.25:.12)){const t=recall(m);if(t)return t}if(snowing>0&&Math.random()<.4)return K.snow;if(Math.random()<.2){if(cm(o.r)<72)return K.s;if(cm(o.r)>=95)return K.b}let t;do t=any(K.l);while(t===m.line);return t}
 /* 소원 문장을 '~하게 될 거야'로 바꾼다. {c}에 들어갈 문장을 돌려준다 */
 function promise(raw){let t=raw.trim().replace(/[.!?~…ㅎㅋㅠㅜ\s]+$/,'');
   if(/죽|자살|자해|사라지고|없어지고|살기\s*싫|그만\s*살/.test(t))return{care:1};
@@ -1142,10 +1142,80 @@ function answer(o,t){const m=o.head.me,p=promise(t);if(p.c)p.c=vowTxt(t);if(p.ca
   else{m.line=KIND[m.k].yes.replace('{c}',()=>p.c);m.wish=t.trim();m.day=today();vow=o;speak(o,m.line,8);SFX.wish();bump('pray');for(let i=0;i<40;i++)bits.push({x:o.x+rnd(-20,20),y:headY(o),vx:rnd(-150,150),vy:rnd(-210,-30),l:rnd(.7,1.6),r:rnd(2,5),c:any(['#ffcf4d','#fff','#8fdcff','#f8a9c0'])});buzz([30,50,30,50,120])}
   save()}
 /* 질문: 정답이 없고, 고른 답을 기억했다가 나중에 꺼낸다. [물음, [[고를 말, 대답], ...]] */
-const ASKS=[["여름이랑 겨울 중에 뭐가 더 좋아?",[["겨울","와, 나랑 똑같네! 겨울에 제일 좋은 건 뭐야?",[["눈 오는 거","나 들으라고 하는 말이지? 기분 좋다!"],["따뜻한 이불","나는 못 덮지만, 네가 포근하면 됐어."]]],["여름","그렇구나… 여름에는 뭐 하는데?",[["물놀이","나도 물이 되면 같이 놀 수 있겠다. 농담이야!"],["수박 먹기","수박… 이름만 들어도 시원하다. 내 몫도 먹어 줘."]]],["봄이나 가을","중간이 좋구나. 너답다! 꽃이 좋아, 단풍이 좋아?",[["꽃","나는 꽃을 보기 어려우니까, 나중에 얘기해 줘."],["단풍","단풍은 나무가 입는 빨간 옷이래. 멋쟁이네."]]]],"계절"],["아침이 좋아, 밤이 좋아?",[["아침","아침 눈밭은 반짝반짝하지! 아침에 잘 일어나?",[["잘 일어나","대단하다! 해님이 네 덕에 안 심심하겠어."],["못 일어나","괜찮아. 해님도 겨울엔 늦잠 자."]]],["밤","밤에는 별이랑 셋이 있을 수 있어. 밤에는 주로 뭐 해?",[["딴짓하기","원래 밤에 하는 딴짓이 제일 재밌지."],["생각하기","생각이 너무 많아지면 나한테 조금 덜어 줘."]]]],"아침이랑 밤"],["오늘 기분은 어때?",[["좋아","다행이다! 무슨 좋은 일 있었어?",[["응, 있었어","역시! 얼굴에 다 쓰여 있었어."],["그냥 좋아","그냥 좋은 날이 제일 좋은 날이야."]]],["그냥 그래","그런 날도 있지. 여기서 쉴래, 놀래?",[["쉴래","여기 앉아. 눈이라 조금 차갑긴 해."],["놀래","좋아! 눈덩이 하나 굴리고 오자."]]],["별로야","그랬구나. 얘기하고 싶어, 그냥 있고 싶어?",[["얘기할래","다 못 말해도 괜찮아. 네 편 하나는 여기 있어."],["그냥 있을래","응. 아무 말 안 해도 옆에 있을게."]]]],"기분"],["눈 오는 날엔 뭐 하고 싶어?",[["나가서 놀기","나도 데려가! 뭐부터 할까?",[["눈싸움","살살 던져 줘. 나는 맞으면 커진다?"],["눈사람 만들기","동생 만들어 주는 거야? 신난다!"]]],["창밖 구경","창밖에 내가 보이면 손 흔들어 줘. 뭐 먹으면서 볼 거야?",[["코코아","마시멜로 띄우면 나랑 닮았겠다."],["귤","귤은 까는 냄새부터 좋지."]]],["이불 속에 있기","최고의 선택이야. 이불 속에서 뭐 해?",[["잠자기","푹 자. 눈은 내가 보고 있을게."],["뒹굴기","나도 뒹굴고 싶다. 나는 뒹굴면 커지지만."]]]],"눈 오는 날"],["붕어빵은 팥이야, 슈크림이야?",[["팥","역시 겨울엔 팥이지! 머리부터 먹어, 꼬리부터 먹어?",[["머리부터","헉, 과감하다. 나는 머리가 소중해서…"],["꼬리부터","바삭한 데부터 먹는구나. 잘 아네!"]]],["슈크림","달콤한 걸 좋아하는구나! 몇 개까지 먹을 수 있어?",[["한 개","한 개를 아껴 먹는 게 제일 맛있지."],["끝없이","붕어빵 가게 앞에 집을 짓자!"]]],["둘 다","욕심쟁이! 나도 둘 다. 그럼 반반 나눠 먹을래?",[["좋아","약속했다! 따끈한 건 네가 먼저 먹어."],["다 내 거야","알았어, 알았어. 나는 냄새만 맡을게."]]]],"붕어빵"],["혼자 있는 게 좋아, 같이 있는 게 좋아?",[["혼자","혼자 있고 싶을 땐 나 조용히 있을게. 지금은 옆에 있어도 돼?",[["당연하지","헤헤. 그 말 듣고 싶었어."],["조금만","응. 조금만 있다가 그냥 눈인 척할게."]]],["같이","그럼 자주 와! 나랑 뭐 할 때가 좋아?",[["얘기할 때","나도! 하루 종일 기다렸다가 하는 말이거든."],["꾸며 줄 때","다음엔 뭘 입혀 줄지 벌써 기대돼."]]],["그날그날 달라","맞아. 마음은 날씨 같으니까. 오늘은 어느 쪽이야?",[["오늘은 혼자","그럼 오늘은 말 안 걸고 웃고만 있을게."],["오늘은 같이","그럼 오늘은 내가 꼭 붙어 있을게."]]]],"혼자랑 같이"],["바다랑 산 중에 어디 갈래?",[["바다","바다에 눈 오는 거 본 적 있어?",[["있어","부럽다! 눈이 바다에 닿을 때 소리가 나?"],["없어","그럼 언젠가 꼭 봐. 내 친구들이 많이 내릴 거야."]]],["산","산꼭대기엔 내 친구들이 많을 거야. 끝까지 올라갈 거야?",[["끝까지","도착하면 야호 해 줘. 여기서 들을게!"],["중간까지만","중간에서 먹는 김밥이 제일 맛있대."]]]],"바다랑 산"],["강아지가 좋아, 고양이가 좋아?",[["강아지","강아지는 눈 오면 뛰어다닌대. 큰 강아지, 작은 강아지?",[["큰 강아지","등에 기대면 따뜻하겠다. 나는 조금 녹겠지만."],["작은 강아지","눈에 쏙 파묻히겠다. 찾아 줘야 해!"]]],["고양이","고양이는 발자국도 예쁘대. 만지는 게 좋아, 보는 게 좋아?",[["만지기","살살 만져 줘. 고양이가 허락하면."],["보기","멀리서 눈을 깜빡여 주면 그게 인사래."]]],["둘 다","마음이 넓구나! 같이 살면 누가 먼저 깨울까?",[["강아지가","산책 가자고 꼬리로 깨우겠다."],["고양이가","밥 달라고 얼굴을 밟겠다."]]]],"강아지랑 고양이"],["나한테 제일 어울리는 건 뭐 같아?",[["모자","모자 좋지! 어떤 색이 어울릴까?",[["빨강","멀리서도 나인 줄 알겠다!"],["파랑","하늘이랑 맞춰 쓰는 거네. 좋아."]]],["목도리","따뜻해 보이는 게 중요하지! 너도 목도리 잘 하고 다녀?",[["잘 하고 다녀","잘했어. 목이 따뜻해야 안 아프대."],["자꾸 까먹어","그럼 안 돼! 내 것 빌려 갈래?"]]],["지금 그대로","…그 말, 오래오래 기억할래. 진짜야?",[["진짜야","나 지금 조금 녹은 것 같아. 좋아서."],["조금만 진짜","조금이어도 좋아. 히히."]]]],"나한테 어울리는 거"],["힘들 때 뭐 하면 나아져?",[["맛있는 거 먹기","좋은 방법이야. 매운 거야, 달콤한 거야?",[["매운 거","나는 먹으면 바로 물이 되겠다. 조심해!"],["달콤한 거","달콤한 건 마음에도 발라지나 봐."]]],["자기","푹 자고 나면 조금 작아져 있을 거야. 요즘 잘 자?",[["잘 자","다행이다. 그거면 반은 된 거야."],["잘 못 자","오늘은 눈 소리 들으면서 천천히 숨 쉬어 봐."]]],["얘기하기","그럼 나한테 와. 지금 하고 싶은 얘기 있어?",[["있어","들을게. 여기다 조용히 말해도 돼."],["지금은 없어","없으면 더 좋지. 생기면 꼭 와."]]]],"힘들 때"],["요즘 하고 싶은 게 있어?",[["많아","하나씩 하자. 제일 하고 싶은 건 쉬운 거야, 어려운 거야?",[["쉬운 거","좋아, 오늘 해 버리자!"],["어려운 거","그럼 제일 작은 조각부터 떼어 보자."]]],["아직 몰라","천천히 찾으면 돼. 찾는 중인 건 어때?",[["재밌어","그럼 벌써 반은 찾은 거야."],["조금 불안해","괜찮아. 눈도 처음엔 어디 쌓일지 몰라."]]],["쉬고 싶어","그것도 하고 싶은 거야. 오늘은 쉴 수 있어?",[["쉴 수 있어","잘됐다. 아무것도 안 하기, 시작!"],["아직 못 쉬어","그럼 여기서 딱 한 번만 크게 숨 쉬고 가."]]]],"하고 싶은 거"]];
-/* 말 걸기 탭을 열 때의 인사와, 고맙다는 말에 하는 대답 */
-const HEY={shy:'아… 왔구나. 기다린 거 티 났어?',slow:'어서 오렴. 앉았다 가.',brave:'왔구나! 오늘도 힘차게 가 보자!',prank:'워! 놀랐지? 안 놀랐어?',kind:'왔구나. 네 발소리인 줄 알았어.',quiz:'딱 올 시간이라고 계산했지!',wonder:'어, 왔다! 오늘은 어떤 하루였어?',sleepy:'하암… 왔어? 꿈인 줄 알았네.',cool:'흥, 또 왔네. …앉든가.',foodie:'왔어? 뭐 좀 먹고 왔어?'},
- THX={shy:'아, 아니야… 네가 웃으면 됐어.',slow:'허허, 고맙긴. 또 천천히 들르렴.',brave:'고맙긴! 내가 더 고맙다!',prank:'고마우면 간지럼 태워 줘! 히히.',kind:'나야말로. 와 줘서 고마워.',quiz:'천만에! 계산해 보니 내가 더 고마워.',wonder:'고맙다는 말은 왜 들으면 따뜻해질까?',sleepy:'응… 고마운 꿈 꿀게…',cool:'뭐, 뭘 그런 걸로. …또 와.',foodie:'고마우면 맛있는 거 먹고 와서 얘기해 줘!'};
+/* 물음: [물음, [[고를 말, 대답, 나중에 기억해서 하는 말, 기분], ...]]. 기분: h 히히, s 시무룩, p 흥 */
+const ASKS=[
+ ["여름이랑 겨울 중에 뭐가 더 좋아?",[["겨울","역시! 나 들으라고 하는 말은 아니지?","겨울이 더 좋다고 했지? 그 말, 여름까지 아껴 둘 거야.","h"],["여름","그렇구나… 괜찮아. 나도 여름이 어떤지 궁금했어.","너 여름 좋아한다며. 여름 되면 내 몫까지 놀아 줘.","s"],["봄이나 가을","꽃도 단풍도 나는 못 보는데. 나중에 얘기해 줘.","봄가을이 좋다고 했지? 그때 구름에서 내려다볼게.",""]]],
+ ["아침이 좋아, 밤이 좋아?",[["아침","좋겠다. 아침 눈밭은 아무도 안 밟아서 반짝반짝해.","너 아침 좋아하지? 오늘 아침 눈은 안 밟고 남겨 뒀어.","h"],["밤","나도. 밤에는 별이랑 나랑 너랑 셋이잖아.","너 밤 좋아하지? 그래서 밤마다 조금 더 기다려.","h"]]],
+ ["오늘 기분은 어때?",[["좋아","어쩐지 발소리가 통통 튀더라.","저번에 기분 좋다고 했잖아. 그날 나도 종일 좋았어.","h"],["그냥 그래","그런 날도 있지. 여기 있으면 조금 나아질지도 몰라.","저번에는 기분이 그냥 그랬지? 오늘은 어떤지 궁금했어.",""],["별로야","그랬구나. 말 안 해도 돼. 옆에 있을게.","저번에 기분 별로라고 해서 계속 마음에 걸렸어. 이제 괜찮아?","s"]]],
+ ["눈 오는 날엔 뭐 하고 싶어?",[["나가서 놀기","그럼 나부터 찾아와! 1등으로!","눈 오는 날 나가서 논다고 했지? 나 준비 다 했어.","h"],["창밖 구경","창밖에 내가 보이면 손 흔들어 줘. 나도 흔들게.","눈 오면 창밖을 본다고 해서, 창문 쪽으로 서 있는 연습 했어.","h"],["이불 속에 있기","최고의 선택이야. 눈은 내가 대신 맞을게.","눈 오는 날엔 이불 속이라고 했지? 귤도 챙겨 가.",""]]],
+ ["붕어빵은 팥이야, 슈크림이야?",[["팥","역시 겨울엔 팥이지!","팥 붕어빵 먹을 때 내 생각도 해 줘. 꼬리 정도면 돼.","h"],["슈크림","달콤한 거 좋아하는구나. 기억해 둘게.","너 슈크림 붕어빵이라고 했지? 나 이런 거 잘 기억해.",""],["둘 다","욕심쟁이. 나도 둘 다!","붕어빵 둘 다 좋다던 욕심쟁이 왔네. 반가워!","h"]]],
+ ["혼자 있는 게 좋아, 같이 있는 게 좋아?",[["혼자","그런데도 와 준 거네. 고마워.","혼자 있는 게 좋다고 했잖아. 그래서 말 조금만 할게.","h"],["같이","나도! 그럼 우리 자주 보자.","같이 있는 게 좋다고 했지? 나 여기 계속 있어.","h"],["그날그날 달라","맞아. 마음도 날씨 같은 거니까.","오늘은 혼자인 날이야, 같이인 날이야? 표정 보고 맞혀 볼게.",""]]],
+ ["바다랑 산 중에 어디 갈래?",[["바다","파도 소리 좀 담아 와 줘. 병 하나면 돼.","바다 다녀오면 꼭 얘기해 줘. 물이 그렇게 많다며?",""],["산","산꼭대기에 내 친구들 많을 거야. 안부 전해 줘.","산에 가면 야호 해 줘. 여기까지 들릴지도 몰라.","h"]]],
+ ["강아지가 좋아, 고양이가 좋아?",[["강아지","강아지는 눈 오면 뛰어다닌대. 나랑 잘 맞겠다.","아까 강아지 발자국 봤어. 네가 좋아할 것 같아서 안 지웠어.","h"],["고양이","고양이는 내 옆에 앉아 있기만 할 것 같아. 그것도 좋아.","고양이 좋아한다고 했지? 나도 가만히 있는 건 자신 있어.",""],["둘 다","그럼 눈사람은 몇 번째야? …안 물어본 걸로 해 줘.","강아지도 고양이도 좋다던 사람, 눈사람도 좋아하지?","p"]]],
+ ["나한테 제일 어울리는 건 뭐 같아?",[["모자","모자! 쓰면 키도 커 보이겠다.","모자가 어울린다고 했잖아. 그 뒤로 머리에 신경 쓰여.","h"],["목도리","목이 어디인지부터 정해야겠다.","목도리가 어울린다고 했지? 목 찾는 중이야.",""],["지금 그대로","…그 말, 오래오래 기억할래.","지금 그대로가 좋다고 했지? 그래서 하나도 안 바꿨어.","h"]]],
+ ["힘들 때 뭐 하면 나아져?",[["맛있는 거 먹기","좋은 방법이야. 오늘은 뭐 먹을 거야?","힘들면 맛있는 거 먹는다고 했지? 요즘 많이 먹었어?",""],["자기","푹 자. 걱정은 내가 지키고 있을게.","힘들면 자는 거라고 했지? 요즘은 잘 잤으면 좋겠다.",""],["얘기하기","그럼 나한테 와. 나 듣는 거 잘해.","얘기하면 나아진다고 했지? 언제든 와. 나 귀는 없어도 다 들어.","h"]]],
+ ["요즘 하고 싶은 게 있어?",[["많아","하나 하면 하나 와서 얘기해 줘. 다 듣고 싶어.","하고 싶은 거 많다고 했잖아. 하나쯤 해 봤어?","h"],["아직 몰라","괜찮아. 나도 눈사람 되기 전까지 몰랐어.","하고 싶은 거, 아직 못 찾았어도 괜찮아. 같이 찾자.",""],["쉬고 싶어","그것도 하고 싶은 거지. 옆에 앉아.","쉬고 싶다고 했지? 오늘은 좀 쉬었어?",""]]]];
+/* 이야기: [상황, 성격, 첫마디, [[내 말, 대답, 기분], ...]] */
+const SCENE=[
+ ["warm","","오늘 기온이 꽤 높네.",[["난 따뜻한 거 좋아","…그렇구나. 나는 조금 작아졌는데.","s"],["너 녹을까 봐 속상해","히히. 그 말 들으니까 하나도 안 녹을 것 같아.","h"]]],
+ ["warm","","나 어제보다 좀 작아지지 않았어?",[["아니, 그대로야","거짓말. 그래도 고마워.","h"],["조금 작아졌어","역시 그렇지… 눈 조금만 붙여 주라.","s"]]],
+ ["cold","","오늘 진짜 춥다. 최고야!",[["나는 손이 꽁꽁 얼었어","앗, 미안. 나만 신났네. 얼른 주머니에 손 넣어!","s"],["네가 좋으면 나도 좋아","그럼 오늘은 제일 좋은 날이네!","h"]]],
+ ["snow","","눈 온다! 쟤네 다 내 친척이야.",[["인사해야겠다. 안녕!","방금 한 송이가 네 코에 인사했어.","h"],["친척이 너무 많은데?","명절마다 이름 외우느라 힘들어.",""]]],
+ ["night","","밤에는 너도 집에 가야겠지?",[["내일 또 올게","응. 그럼 자는 척하고 있을게. 빨리 와.","h"],["혼자 있으면 무서워?","조금. 그래도 별이 켜져 있어서 괜찮아.",""]]],
+ ["night","","저 별 보여? 내가 방금 골랐어. 네 거야.",[["고마워!","매일 밤 저기 있을 거야. 안 잃어버려.","h"],["네 별은 어디 있어?","네 별 바로 옆에. 붙여 놨어.","h"]]],
+ ["alone","","있잖아. 여기 나밖에 없어서 가끔 심심해.",[["친구 만들어 줄게","진짜? 어떤 애일까. 나보다 작았으면 좋겠다.","h"],["내가 있잖아","…그러네. 그럼 안 심심해.","h"]]],
+ ["many","","{n} 말로는 내 코가 비뚤어졌대.",[["하나도 안 비뚤어졌어","그치? 고개를 기울이고 본 걸 거야.","h"],["조금 비뚤긴 해","너까지! …매력이라고 해 줘.","p"]]],
+ ["many","","{n}한테도 말 걸 거야?",[["너랑 먼저 얘기할래","헤헤. 소문내야지.","h"],["응, 이따가 갈 거야","그럼 내 얘기는 좋게 해 줘. 알았지?",""]]],
+ ["lost","","{x} 있던 자리 말이야. 아직도 거기를 보게 돼.",[["나도 보고 싶어","그럼 우리 같이 생각하자. 그럼 덜 슬퍼.","s"],["구름 위에서 잘 있을 거야","응. 거기서도 제일 크게 웃고 있을걸.",""]]],
+ ["hat","","이 모자 쓰고 나서 다들 나한테 인사해.",[["잘 어울려서 그래","…한 번만 더 말해 줘.","h"],["모자한테 인사하는 거 아냐?","뭐! 벗고 확인해 볼 수도 없고.","p"]]],
+ ["nohat","","머리 위에 눈이 자꾸 쌓여. 나 키 크는 건가?",[["응, 키 컸어","역시! 어쩐지 멀리까지 보이더라.","h"],["털어 줄까?","살살. 너무 털면 머리까지 없어져.",""]]],
+ ["cloth","","나 오늘 옷 신경 썼는데, 티 나?",[["완전 멋있어","다행이다. 아침부터 이 자세로 서 있었어.","h"],["내가 입혀 준 건데?","들켰네. 그래도 소화는 내가 했어.",""]]],
+ ["away","","오늘은 늦게 왔네. 어디 재밌는 데 갔다 왔어?",[["네 생각 하다가 왔어","그럼 늦은 거 아니야. 딱 맞게 온 거야.","h"],["조금 바빴어","바쁜데 온 거야? 그럼 더 좋은 거네.","h"]]],
+ ["","","네 손은 왜 그렇게 따뜻해?",[["살아 있어서 그래","그럼 나도 조금 살아 있나 봐. 너 오면 따뜻해지거든.","h"],["너 녹을까 봐 걱정돼","그럼 손 말고 눈으로 봐 줘. 그것도 좋아.",""]]],
+ ["","","나 오늘 하루 종일 가만히 있었어. 대단하지?",[["나도 그러고 싶다","옆자리 비었어. 같이 가만히 있자.","h"],["매일 그러잖아","매일 대단한 거야.",""]]],
+ ["","","내가 눈사람이 아니었으면 뭐였을까?",[["눈토끼","그럼 네 손바닥에도 올라갈 수 있겠다. 좋은데?","h"],["그래도 눈사람","나도 그게 제일 좋아. 네가 만들어 줬으니까.","h"]]],
+ ["close","","처음 만난 날 기억나? 너 나 굴리면서 되게 진지했어.",[["예쁘게 만들고 싶었거든","성공했어. 나 내가 마음에 들어.","h"],["사실 대충 굴렸어","…어쩐지 등이 좀 울퉁불퉁하더라.","s"]]],
+ ["new","","우리 아직 좀 어색하지? 나만 그런가.",[["나도 조금 어색해","다행이다. 그럼 같이 어색하자.",""],["난 벌써 친한 것 같은데?","벌써? …그럼 나도 그럴래.","h"]]],
+ ["","shy","저기… 할 말 있었는데, 네가 오니까 까먹었어.",[["천천히 생각해 봐","응… 아, 생각났다. 와 줘서 좋다고.","h"],["중요한 말이었어?","응. 근데 지금은 부끄러워서 못 하겠어.",""]]],
+ ["","shy","나 아까 네가 오는 거 보고 인사 연습했어.",[["지금 해 봐","아, 안녕…! 아니야, 연습 때는 더 잘했어.","s"],["연습 안 해도 돼","그럼 그냥 할게. 안녕.","h"]]],
+ ["","slow","허허. 나는 오늘 구름 하나가 지나가는 걸 끝까지 봤단다.",[["재밌었어?","중간에 토끼였다가 빵이 됐지. 아주 잘 봤어.","h"],["나는 그럴 시간이 없어","그럼 내가 본 걸 얘기해 주마. 잠깐이면 된단다.",""]]],
+ ["","slow","급한 일이 있는 얼굴이구나.",[["할 일이 너무 많아","하나만 골라 보렴. 나머지는 눈 밑에 잠깐 묻어 두고.",""],["아니, 그냥 놀러 왔어","허허, 제일 좋은 이유로 왔구나.","h"]]],
+ ["","brave","내가 어젯밤에 이 눈밭을 지켰다! 한숨도 안 잤지!",[["든든하다!","하하! 오늘 밤도 맡겨라!","h"],["코 고는 소리 들었는데?","그, 그건 적을 속이는 작전이었다!","p"]]],
+ ["","brave","나쁜 사람이 또 오면 내가 막겠다!",[["다치면 안 돼","…걱정해 주는 거냐? 그럼 조심하겠다!","h"],["어떻게 막을 건데?","일단 여기 서 있을 거다! 엄청 크게!",""]]],
+ ["","prank","앗, 네 등에 눈 묻었다!",[["어디? 어디?","히히, 뻥이야! 눈밭에서 그걸 믿어?","h"],["안 속아","쳇. 아침부터 준비한 건데.","s"]]],
+ ["carrot","prank","내 코 말이야. 사실 어제 한 입 먹었어.",[["진짜?","히히, 그럼 코가 이만큼 남았겠어?","h"],["맛있었어?","흙 맛 났어. …아, 들켰다.",""]]],
+ ["","kind","오늘 밥은 먹었어?",[["잘 먹었어","잘했어. 그 얘기 들으면 내가 배불러.","h"],["아직 못 먹었어","나는 어디 안 가. 먹고 와서 뭐 먹었는지 얘기해 줘.",""]]],
+ ["","kind","오늘 좀 지쳐 보여. 맞아?",[["응, 조금 지쳤어","그랬구나. 여기서는 안 웃어도 돼. 그냥 있어.",""],["아니, 괜찮아","다행이다. 그래도 조금 앉았다 가.","h"]]],
+ ["","quiz","관찰 결과 발표! 네가 오면 내 웃음이 두 배가 된다.",[["어떻게 쟀어?","입꼬리를 나뭇가지로 쟀어. 아주 정확해.",""],["나도 그런데?","그럼 공동 연구네! 이름 같이 올리자.","h"]]],
+ ["","quiz","나는 눈송이 몇 개로 만들어졌을까?",[["백만 개?","그것보다 훨씬 많아. 네가 그걸 다 굴린 거야.","h"],["세어 봤어?","세다가 네가 와서 까먹었어. 괜찮아, 이게 더 좋아.","h"]]],
+ ["","wonder","너 없을 때 여기가 어떻게 되는지 알아?",[["어떻게 되는데?","조용해져. 그래서 네 발소리가 엄청 크게 들려.","h"],["다들 몰래 놀지?","…누가 말했어?","p"]]],
+ ["","wonder","집은 어떤 느낌이야? 나는 들어가 본 적이 없어서.",[["따뜻하고 편해","그럼 나한테는 여기가 집이네. 편하고, 네가 오니까.","h"],["가끔은 답답해","그래서 여기 온 거구나. 잘 왔어.",""]]],
+ ["","sleepy","하암… 방금 네 꿈 꿨는데…",[["무슨 꿈이었어?","네가 나를 엄청 크게 굴려서… 산보다 커졌어…","h"],["더 자도 돼","안 돼… 네가 왔는데 자면 아깝잖아…",""]]],
+ ["","sleepy","나 눈 뜨고 자는 거 알아…?",[["지금도 자는 거야?","음… 반쯤…",""],["신기하다!","헤… 눈 감는 법을… 안 배웠어…","h"]]],
+ ["","cool","방금 나 쳐다봤지? 다 봤어.",[["네가 예뻐서","…한 번 더 봐도 돼.","h"],["안 봤는데?","흥. 그럼 나만 본 거잖아. …못 들은 걸로 해.","p"]]],
+ ["","cool","딱히 기다린 거 아니거든.",[["나는 보고 싶었는데","…갑자기 그런 말 하지 마. 녹잖아.","h"],["그럼 갈게","야. …온 김에 조금만 있다 가든가.","s"]]],
+ ["","foodie","눈밭이 전부 빙수로 보이기 시작했어.",[["팥 올려 줄까?","떡도! 떡도 두 개!","h"],["먹으면 안 돼!","알아. 친척 먹는 기분이라 안 먹어.","s"]]],
+ ["","foodie","겨울에는 뭐가 제일 맛있어?",[["따끈한 어묵","국물 김이 여기까지 오는 것 같아. 더 얘기해 줘.","h"],["귤","까서 하나만 내 손에 올려 줘. 들고만 있을게.",""]]]];
+/* 혼자 하는 이야기: [상황, 성격, [말, ...], 기분] */
+const MONO=[
+ ["night","",["밤에 네 발자국을 세어 봤어.","자꾸 눈에 덮여서 끝까지는 못 셌어.","그러니까 내일 또 찍어 줘."],"h"],
+ ["snow","",["눈이 오면 세상이 조용해지잖아.","그래서 네가 걷는 소리만 들려.","나는 그게 좋더라."],""],
+ ["cold","",["추운 날에는 몸이 단단해져.","이런 날은 뭐든 할 수 있을 것 같아.","안 움직이겠지만."],"h"],
+ ["warm","",["아까 고드름이 녹아서 똑, 하고 떨어졌어.","괜찮은 척했는데 조금 놀랐어.","네가 와서 이제 진짜 괜찮아."],""],
+ ["","",["아까 눈 위에 새 발자국이 있었어.","따라가 보려고 했는데, 나는 발이 없더라.","그래서 눈으로만 따라갔어. 저기까지."],""],
+ ["","",["나 오늘 이름 연습했어.","{me}. {me}. {me}.","네가 지어 준 거라 그런지, 부를수록 마음에 들어."],"h"],
+ ["many","",["{n}하고 누가 더 오래 안 움직이나 내기했어.","어제부터 하고 있었는데…","너한테 말 걸다가 방금 졌다."],"s"],
+ ["","",["눈사람은 자기 뒷모습을 못 봐.","그래서 내 등이 어떤지 늘 궁금했거든.","네가 만들었으니까 예쁘겠지, 뭐."],"h"],
+ ["","shy",["있잖아…","아니야, 아무것도 아니야.","…그냥, 오늘 와 줘서 좋다고."],"h"],
+ ["","slow",["예전에는 나도 눈송이 하나였지.","바람 따라 한참 떠다니다가 여기 앉았단다.","지나고 보니 자리를 참 잘 골랐어."],""],
+ ["","brave",["어제 엄청난 바람이 불었다!","하지만 나는 한 발짝도 안 물러섰지!","…발이 없어서 그런 건 비밀이다!"],"h"],
+ ["","prank",["아까 여우가 내 옆에 앉더라.","눈 뭉치인 줄 알았나 봐. 꾹 참고 있다가…","\"안녕!\" 했더니 하늘까지 뛰었어. 히히!"],"h"],
+ ["","kind",["네가 오기 전에 옆자리 눈을 좀 골라 놨어.","앉기 편하라고.","오느라 힘들었지? 조금만 앉았다 가."],"h"],
+ ["","quiz",["눈이 쌓이면 왜 조용해지는지 알아?","눈송이 사이 빈틈이 소리를 삼켜서 그래.","그러니까 여기서 한 말은 비밀이 지켜져."],"h"],
+ ["","wonder",["구름은 눈을 내릴지 비를 내릴지 언제 정할까?","아무튼 나는 눈이라서 다행이야.","비였으면 너랑 얘기도 못 하고 흘러갔을 거 아냐."],"h"],
+ ["","sleepy",["잠이 안 와서… 눈송이를 셌어…","하나… 둘… 셋…","…넷까지 가 본 적이 없어…"],""],
+ ["","cool",["네 발자국 위로는 아무도 못 걷게 했어.","딱히 이유는 없어.","…모양이 마음에 들어서 그래. 모양이."],"p"],
+ ["","foodie",["어디서 군고구마 냄새가 났어.","내 코를 믿어도 될지는 모르겠지만.","냄새 맡은 셈 치고, 오늘은 배부르다."],"h"]];
 /* 퀴즈: [물음, 정답, 틀린 답 둘, 풀이, 넌센스인가] */
 const QUIZ=[['눈 결정은 보통 몇 갈래로 뻗을까?','여섯 갈래',['다섯 갈래','여덟 갈래'],'물 분자가 육각형으로 이어져 얼거든.'],
  ['북극곰의 털 밑 피부는 무슨 색일까?','검은색',['하얀색','분홍색'],'털은 하얘 보여도 피부는 검은색이야.'],
@@ -1168,22 +1238,30 @@ const QUIZ=[['눈 결정은 보통 몇 갈래로 뻗을까?','여섯 갈래',['�
 const OKS={shy:'마, 맞았어! 대단해…',slow:'허허, 맞았구나.',brave:'정답이다! 역시 내 친구!',prank:'쳇, 맞혔네?',kind:'정답이야! 똑똑하다.',quiz:'정답! 제법인데?',wonder:'맞아! 어떻게 알았어?',sleepy:'정답… 잠이 깼어…',cool:'흥, 맞았어. 좀 하네.',foodie:'정답! 상으로 귤 줄게. 마음속으로.'},
  NOS={shy:'저기… 틀렸어. 조금 서운해.',slow:'아니란다. 허허, 조금 섭섭하구나.',brave:'땡! 나 지금 조금 삐졌다!',prank:'땡! 메롱! 나 삐짐!',kind:'아쉽다, 틀렸어. 나 조금 시무룩해.',quiz:'땡! 흥, 삐졌어.',wonder:'땡! 어, 나한테 관심 없는 거야?',sleepy:'땡… 삐져서 잘 거야…',cool:'땡. 말 걸지 마. …조금 있다 걸어.',foodie:'땡! 삐져서 배고파졌어.'};
 /* 말을 걸었을 때 질문이나 퀴즈가 나올 확률 [질문, 퀴즈]. 장난꾸러기는 넌센스 퀴즈만 낸다 */
-const CHAT={quiz:[.15,.55],wonder:[.65,.05],prank:[.2,.3]};let turn=null;
+/* 말 걸기: [물음, 이야기] 비율. 나머지는 한마디만 한다. ASKQ는 물음 가운데 퀴즈 비율 */
+const CHAT={quiz:[.45,.15],wonder:[.45,.15]},ASKQ={quiz:.8,prank:.4,wonder:.05};let turn=null;
 const LONG_=600;
 function ask(o,t,c,f){turn={o,c,f};o.head.me.line=t;say=null;speak(o,t,LONG_);tab='t';$('sheet').scrollTop=0;sheet(o)}
 function tell(o,t){turn=null;o.head.me.line=t;say=null;speak(o,t,LONG_);tab='t';sheet(o);save()}
-function hello(o){const m=o.head.me;tell(o,!m.hey?(m.hey=1,HEY[m.k]):snowing>0&&Math.random()<.5?'눈 온다! 같이 보자.':night()>.5&&Math.random()<.4?'밤인데 아직 안 잤네. 반가워.':temp>1&&Math.random()<.4?'오늘은 좀 따뜻하다. 네가 와서 다행이야.':HEY[m.k])}
-/* 물어보고, 대답을 듣고, 한 번 더 묻는다. 첫 대답은 기억해 둔다 */
-function askOn(o,q,pre=''){const m=o.head.me;ask(o,pre+q[0],q[1].map(v=>v[0]),i=>{const[v,t,more]=q[1][i];m.told=[...(m.told||[]).filter(p=>p[0]!==q[0]),[q[0],v]].slice(-6);love(o,1);ask(o,t,more.map(v=>v[0]),j=>tell(o,more[j][1]))})}
+const MOOD={h:['히히','#d8557f'],s:['시무룩…','#4a78b8'],p:['흥!','#c07a2a']};
+/* 대답에 따른 기분: 웃으면 통통 튀고, 시무룩하면 눈물이 똑 떨어진다 */
+function feel(o,k){const M=MOOD[k];if(!M)return;const y=headY(o),r=o.head.r;pop(o.x+r*2,y+r*.35,M[0],M[1],17);o.sq=k==='s'?.12:.25;if(k==='h'){SFX.love();for(let i=0;i<7;i++)bits.push({x:o.x+rnd(-r,r),y:y+rnd(-r*.4,r*.4),vx:rnd(-60,60),vy:rnd(-110,-40),l:rnd(.6,1.1),r:rnd(2,3.6),c:any(['#f59ab5','#ffcf4d','#fff'])})}else if(k==='s')for(const d of[-1,1])for(let i=0;i<2;i++)bits.push({x:o.x+d*r*.45,y:y+r*.1-i*7,vx:d*6,vy:14,l:1.1,r:3,c:'#7db8ea'});buzz(k==='h'?[15,30,15]:12)}
+/* 한 번 묻고, 대답에 한마디로 반응한다. 대답은 기억해 두었다가 나중에 꺼낸다 */
+function askOn(o,q){const m=o.head.me;ask(o,q[0],q[1].map(v=>v[0]),i=>{const[v,t,,f]=q[1][i];m.told=[...(m.told||[]).filter(p=>p[0]!==q[0]),[q[0],v]].slice(-6);love(o,1);tell(o,t);feel(o,f)})}
+const recall=m=>{const l=(m.told||[]).map(p=>(ASKS.find(q=>q[0]===p[0])||[0,[]])[1].find(v=>v[0]===p[1])).filter(Boolean).map(v=>v[2]).filter(t=>t!==m.line);return l.length?any(l):''};
+/* 지금 상황: 날씨, 시간, 옷, 옆 친구, 떠난 친구 */
+const others=o=>men().filter(q=>q!==o&&q.head.me),gone=()=>log.filter(q=>!q.anon&&!q.lie&&q.name);
+const WHEN={warm:()=>temp>1,cold:()=>temp===0,snow:()=>snowing>0,night:()=>night()>.5,alone:o=>!others(o).length,many:o=>others(o).length>0,lost:()=>gone().length>0,hat:o=>!!o.head.face.h,nohat:o=>!o.head.face.h,cloth:o=>!!o.head.face.b,away:o=>awayMin>=60&&!o.head.me.aw,carrot:o=>o.head.face.n==='carrot',close:o=>heart(o.head.me)>=4,new:o=>heart(o.head.me)<=1};
+/* 상황이나 성격에 딱 맞는 이야기를 먼저 고르고, 최근에 한 이야기는 피한다 */
+function story(o){const m=o.head.me,had=m.hs=m.hs||[],L=[...SCENE,...MONO].filter(q=>(!q[0]||WHEN[q[0]](o))&&(!q[1]||q[1]===m.k)),key=q=>typeof q[2]==='string'?q[2]:q[2][0];let l=L.filter(q=>!had.includes(key(q)));if(!l.length){const last=had.at(-1);had.length=0;l=L.filter(q=>key(q)!==last)}
+  const sp=l.filter(q=>q[0]||q[1]),q=any(sp.length&&Math.random()<.7?sp:l);had.push(key(q));if(had.length>24)had.shift();if(q[0]==='away')m.aw=1;
+  const f=q[0]==='many'?any(others(o)).head.me.name:'',x=q[0]==='lost'?gone()[0].name:'',T=t=>t.replaceAll('{me}',()=>m.name).replaceAll('{n}',()=>f).replaceAll('{x}',()=>x);
+  if(typeof q[2]==='string')return ask(o,T(q[2]),q[3].map(v=>v[0]),i=>{const v=q[3][i];love(o,1);tell(o,T(v[1]));feel(o,v[2])});
+  const go=i=>i<q[2].length-1?ask(o,T(q[2][i]),['응, 듣고 있어'],()=>go(i+1)):(love(o,1),tell(o,T(q[2][i])),feel(o,q[3]));go(0)}
 function askNew(o,L=ASKS){const m=o.head.me,had=m.had=m.had||[];let l=L.filter(q=>!had.includes(q[0]));if(!l.length){m.had=had.filter(t=>!L.some(q=>q[0]===t));l=L}const q=any(l);m.had.push(q[0]);return q}
-/* 전에 들은 대답을 다시 꺼낸다 */
-function askOld(o){const m=o.head.me,l=(m.told||[]).filter(p=>p[0]!==m.re&&ASKS.some(q=>q[0]===p[0]));if(!l.length)return false;const p=any(l),q=ASKS.find(q=>q[0]===p[0]);m.re=p[0];
-  ask(o,`전에 ${q[2]} 얘기할 때 ${rago(p[1])} 했지? 지금도 그래?`,['응, 그대로야','이제 달라졌어'],i=>{if(i)return askOn(o,q,'그래? 그럼 다시 물어볼게. ');love(o,1);tell(o,'역시! 내가 잘 기억하고 있었네.')});return true}
 function quizOn(o){const m=o.head.me,q=askNew(o,QUIZ.filter(m.k==='prank'?q=>q[4]:q=>!q[4]||m.k!=='quiz')),c=[q[1],...q[2]].map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
-  ask(o,q[0],c,i=>{const win=c[i]===q[1];if(win){love(o,2);SFX.item();bump('quiz')}else sulk(o);const t=(win?OKS:NOS)[m.k]+' '+(win?'':`정답은 '${q[1]}'. `)+q[3];ask(o,t,win?['하나 더!','여기까지']:['다시 해 볼래','미안해'],j=>j?tell(o,win?'좋아, 다음에 또 내 줄게.':'…사과했으니까 봐줄게.'):quizOn(o))})}
-/* 한마디 하고, 내 대답에 따라 이어진다 */
-function lineOn(o,n=0){const m=o.head.me,c=['고마워',...(n<2?['더 얘기해 줘']:[]),'나한테 물어봐'];ask(o,lineFor(o),c,i=>c[i]==='고마워'?tell(o,THX[m.k]):c[i][0]==='더'?lineOn(o,n+1):askOn(o,askNew(o)))}
-function chat(o){const[a,b]=CHAT[o.head.me.k]||[.35,.06],r=Math.random();if(hasW('quiz')&&Math.random()<.6||r<b)return quizOn(o);if(r<b+.18&&askOld(o))return;if(r<b+a+.1)return askOn(o,askNew(o));lineOn(o)}
+  ask(o,q[0],c,i=>{const win=c[i]===q[1];if(win){love(o,2);SFX.item();bump('quiz')}else sulk(o);const t=(win?OKS:NOS)[m.k]+' '+(win?'':`정답은 '${q[1]}'. `)+q[3];tell(o,t)})}
+function chat(o){const m=o.head.me,[a,b]=CHAT[m.k]||[.2,.2],r=Math.random();if(hasW('quiz')&&Math.random()<.6)return quizOn(o);if(r<a)return Math.random()<(ASKQ[m.k]??.15)?quizOn(o):askOn(o,askNew(o));if(r<a+b)return story(o);tell(o,lineFor(o))}
 function reply(i){const f=turn&&turn.f;if(!f)return;buzz(8);turn=null;f(i)}
 /* 퀴즈를 틀리면 애정이 내려간다. 하트가 줄 수도 있다 */
 function sulk(o){const m=o.head.me,a=heart(m);m.pt=Math.max(0,m.pt-3);pop(o.x,headY(o)-o.head.r-16,heart(m)<a?'하트가 줄었어요':'삐졌어요','#4a5c80',24);SFX.fall();buzz([60,40,60])}
@@ -1213,10 +1291,10 @@ function talkSheet(o){const h=o.head,m=h.me,el=$('sheet');
   if(naming&&m){el.innerHTML=head(o)+nameRow()+'<div class="a"><button data-act="named" class="hot">이 이름으로!</button><button data-act="keep">그대로 두기</button></div>';return}
   if(tab==='i'){el.innerHTML=head(o)+tabs()+`<div>${sizeTxt(o)}<br>${day(m.made)}에 만들었어요</div>`+(m.wish?`<div>기억하는 소원: ${esc(m.wish)}</div>`:'')+`<div class="hint">작은 눈덩이를 끌어 올려 머리나 몸통에 붙이면 커져요.</div><div class="a tri">${snapBtn}<button data-act="name">이름<br>바꾸기</button><button data-act="move" ${coin<MOVE?'disabled':''}>자리 옮기기<br>${MOVE}원</button></div>`;return}
   /* 말은 눈밭의 말풍선으로만 하고, 창에는 내가 할 말만 둔다 */
-  if(!say||say.o!==o){say=null;speak(o,m.line||KIND[m.k].hi,LONG_)}else if(!dlg)say.l=LONG_;
+  if(turn&&turn.o===o&&(!say||say.o!==o)){say=null;speak(o,m.line,LONG_)}else if(say&&say.o===o&&!dlg)say.l=LONG_;
   el.innerHTML=head(o)+tabs()+(asking?`<div class="tk"><input id="wi" maxlength="40" aria-label="소원" placeholder="예: 시험에 합격하고 싶어"><button data-act="tell" class="hot">소원 빌기</button><button data-act="no">다음에</button></div>`
     :turn&&turn.o===o?`<div class="tk">${turn.c.map((v,i)=>`<button data-q="${i}">${v}</button>`).join('')}</div>`
-    :`<div class="tk"><button data-act="talk" class="wide hot">이야기 나누기</button><button data-act="ask" ${canWish(m)?'class="hot"':'disabled'}>${heart(m)<WISH?'소원은 하트 3개부터':m.day===today()?'소원 '+cdown():'소원 말하기'}</button>${!h.face.a&&armOwn()?'<button data-act="arm" class="hot">팔 달아 주기</button>':'<button data-act="bye">다음에 또 올게</button>'}</div>`)}
+    :`<div class="tk"><button data-act="talk" class="wide hot">말 걸기</button><button data-act="ask" ${canWish(m)?'class="hot"':'disabled'}>${heart(m)<WISH?'소원은 하트 3개부터':m.day===today()?'소원 '+cdown():'소원 말하기'}</button>${!h.face.a&&armOwn()?'<button data-act="arm" class="hot">팔 달아 주기</button>':'<button data-act="bye">다음에 또 올게</button>'}</div>`)}
 const head=o=>{const m=o.head.me;return`<header><span>${m?esc(m.name)+' · '+KIND[m.k].n+'<br>'+hearts(m):'꾸미기'}</span><span>${coin}원</span><button id="shx">닫기</button></header>`};
 /* wt: 옷 입히기 탭에서 마지막으로 보던 자리 */
 let wt='e';const slotOk=(t,o)=>t!=='g'&&(t!=='u'||o.mid)&&!(t==='b'&&o.mochi);
@@ -1542,7 +1620,7 @@ function sheet(o){if(tab==='w')tab=wt;if(tab==='u'&&!o.mid)tab='b';if(tab==='b'&
   const G=g;for(const c of el.querySelectorAll('.r canvas')){g=c.getContext('2d');const k=c.parentNode.dataset.k,I=ITEMS[k];if(I.rare&&!got[k]){g.fillStyle='#1d3157';g.font='50px Galmuri,sans-serif';g.textAlign='center';g.fillText('?',38,56);continue}
     icon(k);tone(c)}
   g=G;lift(o);hsInit()}
-$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.md)return moldAct(b);if(b.dataset.g)return gacha(b.dataset.g);if(b.dataset.al)return albAct(b);if(b.dataset.set)return setAct(b.dataset.set);if(b.dataset.t){if(b.dataset.t!==tab)hsAt.r=0;if(b.dataset.t!=='t'){asking=false;turn=null}const nt=b.dataset.t!==tab;tab=b.dataset.t;if(!sel)return;if(tab==='t'&&nt&&!turn&&sel.head&&sel.head.me)return hello(sel);if(tab!=='t'&&say&&say.o===sel)say.l=Math.min(say.l,3);return sheet(sel)}if(b.id==='shx'||!sel||!sel.head){shut();return}
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.md)return moldAct(b);if(b.dataset.g)return gacha(b.dataset.g);if(b.dataset.al)return albAct(b);if(b.dataset.set)return setAct(b.dataset.set);if(b.dataset.t){if(b.dataset.t!==tab)hsAt.r=0;if(b.dataset.t!=='t'){asking=false;turn=null}const nt=b.dataset.t!==tab;tab=b.dataset.t;if(!sel)return;if(tab!=='t'&&say&&say.o===sel)say.l=Math.min(say.l,3);return sheet(sel)}if(b.id==='shx'||!sel||!sel.head){shut();return}
   if(b.dataset.p){pickK=b.dataset.p;if($('nm'))pickN=$('nm').value;return sheet(sel)}if(b.dataset.act){const a=b.dataset.act;act(a,sel,+b.dataset.i);if(a==='born')pickN='';return}
   if(b.dataset.lv)return pickLove(b.dataset.lv);if(b.dataset.q)return turn&&reply(+b.dataset.q);
   if(b.dataset.buy){const k=tryNow();delete tryF[ITEMS[k].s];return+b.dataset.buy?wear(k):sheet(sel)}
@@ -1640,7 +1718,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto&&$('news').hidden&&!drawing()){step(dt/2);step(dt/2);news()}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261230p';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261230q';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={get bornN(){return bornN},set bornN(v){bornN=v},get unl(){return unl},get stamps(){return stamps},set stamps(v){stamps=v},get molds(){return molds},get edN(){return ed&&ed.m.join('')},clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
