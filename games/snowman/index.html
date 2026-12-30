@@ -346,7 +346,7 @@ cv.addEventListener('pointerdown',e=>{const wasUp=!$('sheet').hidden;if(e.pointe
   if(rocks.some(o=>hyp(o.x-wx,o.y-wy)<o.r+7))return;
   b=mkBall(wx,wy);balls.push(b);ptr.b=b;ptr.kind='roll'});
 cv.addEventListener('pointermove',e=>{if(rp){if(e.pointerId!==rp.id)return;const[x,y]=pos(e);cam.x-=(x-rp.x)/cam.z;cam.y-=(y-rp.y)/cam.z;rp.x=x;rp.y=y;return clampCam()}if(fing.has(e.pointerId))fing.set(e.pointerId,pos(e));if(pin){if(fing.size===2){mapT=1.2;const m=mid();cam.x-=(m.x-pin.x)/cam.z;cam.y-=(m.y-pin.y)/cam.z;zoomAt(m.x,m.y,m.d/pin.d);pin=m}return}if(!ptr.on||e.pointerId!==pid)return;const[x,y]=pos(e);if(ptr.kind==='mv'){if(ptr.pan||hyp(x-ptr.s0[1],y-ptr.s0[2])>9){ptr.pan=1;if(ptr.grab&&spot)moveTo(x/cam.z+cam.x,y/cam.z+cam.y);else{cam.x-=(x-ptr.x)/cam.z;cam.y-=(y-ptr.y)/cam.z;clampCam()}}ptr.x=x;ptr.y=y;return}if(ptr.kind==='st'){if(ptr.pan||hyp(x-ptr.s0[1],y-ptr.s0[2])>9){ptr.pan=1;cam.x-=(x-ptr.x)/cam.z;cam.y-=(y-ptr.y)/cam.z;clampCam()}}ptr.x=x;ptr.y=y;if(ptr.kind==='map'){mapT=1.2;return mapTo(x,y)}ptr.h.push([e.timeStamp,x,y]);while(ptr.h.length>2&&e.timeStamp-ptr.h[0][0]>(ptr.mouse?320:170))ptr.h.shift()});
-const AIM=.26;const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;if(k==='st'){const pan=ptr.pan;ptr.pan=0;if(!pan&&stOn&&e.type!=='pointercancel'){const[x,y]=pos(e);stampTap(x/cam.z+cam.x,y/cam.z+cam.y)}return}if(k==='mv'){const pan=ptr.pan;ptr.pan=0;if(!pan&&moving&&e.type!=='pointercancel'){const[x,y]=pos(e);moveTo(x/cam.z+cam.x,y/cam.z+cam.y)}return}ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
+const AIM=.4;const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;if(k==='st'){const pan=ptr.pan;ptr.pan=0;if(!pan&&stOn&&e.type!=='pointercancel'){const[x,y]=pos(e);stampTap(x/cam.z+cam.x,y/cam.z+cam.y)}return}if(k==='mv'){const pan=ptr.pan;ptr.pan=0;if(!pan&&moving&&e.type!=='pointercancel'){const[x,y]=pos(e);moveTo(x/cam.z+cam.x,y/cam.z+cam.y)}return}ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
   if(k==='tap'){if(b.lie)logSheet(b.lie);else if(b.head)sheet(b);return}
   if(k==='lift')return drop(b,ptr.to);
   if(k==='roll'&&(b.me||headOf(b))&&hyp(ptr.s0[1]-pos(e)[0],ptr.s0[2]-pos(e)[1])<9&&e.timeStamp-ptr.s0[0]<400)return mate(b)?goSee(mate(b)):tip('원래 몸통이 없어요. 큰 눈덩이를 새로 만들어 올려 주세요',5);
@@ -357,11 +357,13 @@ const AIM=.26;const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.de
   const z=ptr.h[ptr.h.length-1];let v=0,base=0;
   /* 놓기 직전에 손이 느려지기 쉬워서, 마지막 순간(마우스 .32초, 손가락 .17초) 가운데 가장 빨랐던 때로 던진다 */
   {const h=ptr.h;if(e.timeStamp-z[0]<(ptr.mouse?260:130))for(let i=0;i<h.length;i++)for(let j=i+1;j<h.length;j++){const t=h[j][0]-h[i][0];if(t<30)continue;const X=h[j][1]-h[i][1],Y=h[j][2]-h[i][2],q=hyp(X,Y)/t*1000;if(q>v){v=q;base=Math.atan2(Y,X)}break}}
-  if(v<300)return;const turn=f=>{const d=Math.atan2(f.y-b.y,f.x-b.x)-base;return Math.atan2(Math.sin(d),Math.cos(d))};let tg=null,best=.9;for(const f of act){const d=Math.abs(turn(f));if(d<best){best=d;tg=f}}
+  if(v<300)return;/* 손가락은 휘면서 튕겨지므로 세 방향(가장 빨랐던 순간, 마지막 구간 전체, 눈덩이에서 손가락 쪽) 가운데 나쁜 사람에 가장 가까운 쪽을 손이 뜻한 방향으로 본다 */
+  const h0=ptr.h[0],fx=z[1]/cam.z+cam.x-b.x,fy=z[2]/cam.z+cam.y-b.y,ways=[base];if(hyp(z[1]-h0[1],z[2]-h0[2])>14)ways.push(Math.atan2(z[2]-h0[2],z[1]-h0[1]));if(hyp(fx,fy)>14)ways.push(Math.atan2(fy,fx));
+  const turn=f=>ways.map(w=>{const d=Math.atan2(f.y-b.y,f.x-b.x)-w;return Math.atan2(Math.sin(d),Math.cos(d))}).sort((p,q)=>Math.abs(p)-Math.abs(q))[0];let tg=null,best=.9;for(const f of act){const d=Math.abs(turn(f));if(d<best){best=d;tg=f}}
   if(!tg)return;if(b.r>22){if(tipT<=0)tip('던지기에는 너무 커요. 작은 눈덩이를 던져 보세요',3);return}
   /* 걸어오는 만큼(맞고 밀려나는 중이면 밀려나는 만큼) 앞을 겨누고, 낮은 포물선으로 날아가 떨어진다 */
   v=cl(v,480,760)*(1-(b.r-6)*.015);let x=tg.x,y=tg.y,d=hyp(x-b.x,y-b.y),o=tg.o;if(tg.st>0){x+=(tg.kx||0)*.13;y+=(tg.ky||0)*.13}else if(o){const D=hyp(o.x-x,o.y-y)||1,k=Math.min(Math.max(0,D-o.r-tg.r*.8),(tg.sp??62)*d/v);x+=(o.x-x)/D*k;y+=(o.y-y)/D*k}d=Math.max(1,hyp(x-b.x,y-b.y));
-  /* 손이 15도까지 어긋난 것은 바로잡아 주고, 그보다 더 어긋난 만큼은 그대로 빗나간다 */
+  /* 손이 23도까지 어긋난 것은 바로잡아 주고, 그보다 더 어긋난 만큼은 그대로 빗나간다 */
   {const m=turn(tg),off=Math.sign(m)*Math.max(0,Math.abs(m)-AIM),an=Math.atan2(y-b.y,x-b.x)-off;x=b.x+Math.cos(an)*d;y=b.y+Math.sin(an)*d}
   b.vx=(x-b.x)/d*v;b.vy=(y-b.y)/d*v;b.T=d/v;b.l=b.T+.12;b.h=cl(d*.16,10,54);b.z=0;shots.push(b);balls=balls.filter(o=>o!==b);thud(.1,900,.12);buzz(12)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
