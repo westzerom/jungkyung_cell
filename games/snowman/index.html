@@ -431,7 +431,7 @@ function touch(a,b,dt){if(a.z>0||b.z>0)return;if(a.head&&!b.head)aside(a,b);else
   const s=a.r<b.r?a:b;if(!a.head&&!b.head&&ptr.on&&ptr.b&&(ptr.b===a||ptr.b===b)&&tipT<=0)tip(bodyFor(s)?'쌓으려면 손을 뗐다가 끌어 올려요. 살살 밀어 넣으면 합쳐져요':'살살 밀어 넣으면 하나로 합쳐져요',3)}
 
 function callFoe(){const list=balls.filter(b=>b.head);if(!list.length){tip('눈사람이 있어야 찾아와요',2.5);return}if(foes.length)return;if(stOn)stampMode(false);const l2=hasW('lose')?list.filter(b=>!b.mochi):list,o=any(l2.length?l2:list),a=rnd(0,6.28);let x=o.x+Math.cos(a)*620,y=o.y+Math.sin(a)*620;x=cl(x,-20,WW+20);y=cl(y,-20,WH+20);if(hyp(x-o.x,y-o.y)<450)x=o.x>WW/2?o.x-560:o.x+560;
-  foes.push({x,y,o,bk:1,hp:2,r:18,sp:62,st:0,kick:0,ph:0,kx:0,ky:0});tip('누가 와요! 눈을 뭉쳐서 휙 던져요',4)}
+  foes.push({x,y,o,bk:3,hp:2,r:18,sp:62,st:0,kick:0,ph:0,kx:0,ky:0});tip('누가 와요! 눈을 뭉쳐서 휙 던져요',4)}
 function foeStep(dt){if(balls.some(b=>b.head)&&!foes.length&&!sel&&!vis&&!busy()&&!mourn()&&!lives('yeti')&&(foeT-=dt)<=0){callFoe();foeT=rnd(80,130)*(lives('bear')?2.5:1)}
   for(const f of foes){f.ph+=dt*9;if(f.run){f.rt=(f.rt||0)+dt;f.x+=f.rx*150*dt;f.y+=f.ry*150*dt;continue}
     f.x+=f.kx*dt;f.y+=f.ky*dt;f.kx*=.88;f.ky*=.88;if(f.st>0){f.st-=dt;continue}
@@ -658,7 +658,7 @@ return{N,n:FOLKS.length,m:Y.length,
  guest(x,y,k,w,i,j){const p=Y[j%Y.length];at(x,y,k,w,()=>kid({...FOLKS[i%FOLKS.length],c:p[0],d:p[1]}))},
  bad(x,y,k,w,i,mm,nice){at(x,y,k,w,()=>kid(nice?{...BADS[3],bad:0,bt:0,smile:1,mm}:{...BADS[i],mm}))},
  folk(f,w){W=w;T=now;N[f.k]()}}})();
-function dVis(f){const x=f.x,y=f.y,r=f.r,w=f.st===0||f.st===3&&f.t>3?Math.sin(f.ph)*2:0,nice=tale.s>2;shade(x,y,r);PPL.bad(x,y+r+5-24.2,1.1,w,1,[tale.s===5?'#f0cfb2':'#4a86d8',nice&&tale.s<5?'#e8503a':'#f0cfb2'],nice);
+function dVis(f){const x=f.x,y=f.y,r=f.r,w=f.st===0||f.st===3&&f.t>3?Math.sin(f.ph)*2:0,nice=tale.s>2;shade(x,y,r);PPL.bad(x,y+r+5-24.2,1.1,w,3,[tale.s===5?'#f0cfb2':'#4a86d8',nice&&tale.s<5?'#e8503a':'#f0cfb2'],nice);
    if(tale.s===2&&f.st===1&&f.i===SAYS[2].length-1){g.strokeStyle='#3f8f5f';g.lineWidth=2.5;g.beginPath();g.arc(x,y-4,r+17+Math.sin(now*5)*2,0,7);g.stroke()}}
 /* 구경꾼: 눈사람을 보고 돈을 두고 간다 */
 const value=o=>{const f=o.head.face;let v=1+Math.floor(cm(o.r)/50);for(const t in SLOT)if(f[t]){const I=ITEMS[f[t]];v+=I.rare?5:I.cost?3:1}return v};
@@ -1499,7 +1499,7 @@ function dMelt(q){const L=q.lie,t=q.mt==null?1:Math.min(1,q.mt/MELT),E=t*t*(3-2*
 function meltStep(dt){for(const q of lies()){if(q.mt!=null){q.mt+=dt;if(q.mt<MELT){if(Math.random()<dt*5)bits.push({x:q.lie.x+rnd(-1,1)*q.lie.r,y:q.lie.y+rnd(-.6,.6)*q.lie.r,vx:rnd(-8,8),vy:14,l:.7,r:2.6,c:'#8fc4ea'})}
     else if(q.mt>MELT+2.4+(q.wait||0)){delete q.mt;if(q.ask){delete q.ask;if(!ptr.on&&$('sheet').hidden)logSheet(q)}save()}}
     else if((q.end||!worn(q.face||{}).length)&&(q.sink=(q.sink||0)+dt)>4){mound(q.lie.x,q.lie.y,2500);delete q.lie;delete q.sink;save()}}}
-function dFoe(f){const w=f.st>0?0:Math.sin(f.ph)*3,c='#8c2f39';shade(f.x,f.y,f.r);PPL.bad(f.x,f.y+f.r+5-24.2,1.1,w*.7,f.bk||1);
+function dFoe(f){const w=f.st>0?0:Math.sin(f.ph)*3,c='#8c2f39';shade(f.x,f.y,f.r);PPL.bad(f.x,f.y+f.r+5-24.2,1.1,w*.7,f.bk||3);
   if(f.kick>0){g.strokeStyle='#e8503a';g.lineWidth=4;g.beginPath();g.arc(f.x,f.y-4,f.r+14,-1.57,-1.57+6.28*Math.min(1,f.kick/1.2));g.stroke()}}
 function dTree(o){const r=o.r;shade(o.x,o.y+4,r*1.05);g.fillStyle='#5b3d26';g.fillRect(o.x-r*.18,o.y-r*.2,r*.36,r*.7);for(const[y,w,h]of[[.1,1.25,1.3],[-.75,1,1.2],[-1.55,.72,1.15]]){const t=(c,dy,k)=>{g.fillStyle=c;g.beginPath();g.moveTo(o.x,o.y+(y-h)*r+dy);g.lineTo(o.x+w*r*k,o.y+y*r+dy*(k<1?.2:1));g.lineTo(o.x-w*r*k,o.y+y*r+dy*(k<1?.2:1));g.fill()};t('#2c6a55',0,1);g.fillStyle='#3d8468';g.beginPath();g.moveTo(o.x,o.y+(y-h)*r);g.lineTo(o.x-w*r,o.y+y*r);g.lineTo(o.x-w*r*.15,o.y+y*r);g.fill();g.fillStyle='#f4fafe';g.beginPath();g.moveTo(o.x,o.y+(y-h)*r-2);g.lineTo(o.x+w*r*.52,o.y+(y-h*.46)*r);g.lineTo(o.x+w*r*.16,o.y+(y-h*.58)*r);g.lineTo(o.x-w*r*.12,o.y+(y-h*.4)*r);g.lineTo(o.x-w*r*.52,o.y+(y-h*.44)*r);g.fill()}}
 /* 해에서 달까지: 왼쪽 끝이 아침, 오른쪽 끝이 밤. 동그라미가 지금 시각이고, 해나 달 모양으로 바뀐다 */
