@@ -798,7 +798,7 @@ function scnGo(){if(!scn||now-scn.t<holdT())return;buzz(8);if(scn.i<scn.L.length
 function scnEnd(){if(!scn)return;const z=scn.z0,q=scn.o;scn=null;say=null;$('sheet').hidden=true;$('sheet').classList.remove('mini');$('top').classList.remove('off');camT={z,x:cl(q.x-W/2/z,0,WW-W/z),y:cl(q.y-H*.5/z,-TOP/z,WH-(H-BAR)/z)}}
 function starDig(){star.c=(star.c||0)+1;thud(.2,300,.12);buzz(15);for(let i=0;i<10;i++)bits.push({x:star.x,y:star.y,vx:rnd(-100,100),vy:rnd(-140,-20),l:rnd(.3,.6),r:rnd(2,5),c:i%2?'#fff':'#c9d9ee'});if(star.c<2)return;
   SFX.rare();puff(star.x,star.y,16,100);nextStar({s:2,d:dayNo(),n:0,w:[],ks:[]});starMeet()}
-function starMeet(){starScn([['…으, 추워. 여기 어디야?','여기는 눈밭이야. 너, 혹시 별이야?'],['응. 깜빡 졸다가 떨어졌나 봐….','별도 졸아? 다친 데는 없어?'],['다치진 않았는데 몸이 차가워. 이러면 하늘에 못 올라가는데.','어떻게 하면 따뜻해져?'],['원래는 밤마다 소원이 들려왔거든. 그걸 들으면 따뜻해졌어.','소원? 그럼 내가 듣고 와 줄까?'],['진짜? 여기에도 소원을 비는 사람이 있어?','사람은 없어도 눈사람이 있지'],['눈사람 소원은 한 번도 못 들어 봤어! 기다릴게.','응, 밤에 물어보고 올게']],()=>{star.m=1;save()})}
+function starMeet(){starScn([['…으, 추워. 여기 어디야?','여기는 눈밭이야. 너, 혹시 별이야?'],['응. 깜빡 졸다가 떨어졌나 봐….','별도 졸아? 다친 데는 없어?'],['다치진 않았는데 몸이 차가워. 이러면 하늘에 못 올라가는데.','어떻게 하면 따뜻해져?'],['원래는 밤마다 소원이 들려왔거든. 그걸 들으면 따뜻해졌어.','소원? 그럼 내가 듣고 와 줄까?'],['진짜? 여기에도 소원을 비는 사람이 있어?','사람은 없어도 눈사람이 있지'],['눈사람 소원은 한 번도 못 들어 봤어! 기다릴게.','응, 금방 물어보고 올게']],()=>{star.m=1;save()})}
 /* 눈사람 창에서 나에게 소원을 말해 준다 */
 function starTalk(o){if(star.s!==2||star.h||night()<.5||dayNo()<star.d||fallS||upS)return false;const m=o.head.me,id=idOf(m),n=star.n;if((star.w||[]).includes(id)&&starLeft())return false;
   const again=(star.ks||[]).includes(m.k),L=again?SMORE[n]:SWISH[m.k]||SMORE[n];
