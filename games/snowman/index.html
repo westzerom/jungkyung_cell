@@ -185,9 +185,10 @@ button:focus-visible{outline:3px solid #ffcf4d}
 #wish #wt>.q:not(.m):not([data-w]){cursor:default}
 #wish .nm b{margin-left:5px;color:#2f7d5a}
 #sheet.full>div:not([class]){background:#1b2c58d9;border-radius:14px;padding:9px 13px}
-#sheet.mini.kb{top:68px;bottom:auto;max-height:none;border-radius:0 0 22px 22px;padding:12px 16px 14px;box-shadow:0 3px 0 var(--l)}
+#sheet.mini.kb{bottom:auto;max-height:none;border-radius:22px;padding:12px 16px 14px;gap:8px;box-shadow:0 0 0 3px var(--l)}
+#app:has(#sheet.mini.kb) #hud{visibility:hidden}
 #sheet.mini.kb>:not(.tk,.a,label,.nm){display:none}
-#sheet.kb .tk{min-height:0}
+#sheet.kb .tk{min-height:0;grid-auto-rows:minmax(44px,auto)}
 #sheet.full.kb{padding-bottom:75vh}
 </style></head><body>
 <div id="app"><canvas id="c"></canvas>
@@ -1414,7 +1415,7 @@ function talkSheet(o){const h=o.head,m=h.me,el=$('sheet');
   if(tab==='i'){el.innerHTML=head(o)+tabs()+`<div class="nt">${day(m.made)}에 만들었어요${m.wish?`<br>기억하는 소원: ${esc(m.wish)}`:''}<br>작은 눈덩이를 붙이면 커져요</div><div class="a two"><button data-act="name">이름 바꾸기</button><button data-act="move" ${coin<MOVE?'disabled':''}>자리 옮기기 ${MOVE}원</button></div>`;return}
   /* 말은 눈밭의 말풍선으로만 하고, 창에는 내가 할 말만 둔다 */
   if(turn&&turn.o===o&&(!say||say.o!==o)){say=null;speak(o,m.line,LONG_)}else if(say&&say.o===o&&!dlg)say.l=LONG_;
-  el.innerHTML=head(o)+tabs()+(asking?`<div class="tk"><input id="wi" maxlength="40" aria-label="소원" placeholder="예: 시험에 합격하고 싶어"><button data-act="tell" class="hot">소원 빌기</button><button data-act="no">다음에</button></div>`
+  el.innerHTML=head(o)+tabs()+(asking?`<div class="tk"><input id="wi" maxlength="40" aria-label="소원" placeholder="예: 시험에 합격하고 싶어"><button data-act="tell" class="hot wide">소원 빌기</button><button data-act="no" class="wide">다음에</button></div>`
     :turn&&turn.o===o?`<div class="tk">${turn.c.map((v,i)=>`<button data-q="${i}">${v}</button>`).join('')}</div>`
     :`<div class="tk"><button data-act="talk" class="hot">말 걸기</button><button data-act="ask" ${canWish(m)?'class="hot"':'disabled'}>${heart(m)<WISH?'소원은 하트 3개부터':wLeft(m)?`소원<br><span class="wd" data-w="${Date.now()+wLeft(m)}">${wTxt(wLeft(m))}</span>`:'소원 말하기'}</button>${snapBtn}${!h.face.a&&armOwn()?'<button data-act="arm" class="hot">팔 달아 주기</button>':'<button data-act="bye">다음에 또 올게</button>'}</div>`)}
 const head=o=>{const m=o.head.me;return`<header><span>${m?esc(m.name)+' · '+KIND[m.k].n+'<br>'+hearts(m):'꾸미기'}</span><span>${coin}원</span><button id="shx">닫기</button></header>`};
@@ -1431,17 +1432,17 @@ function hsInit(){const v=document.querySelector('#sheet .vs');if(v){const B=v.q
 $('sheet').addEventListener('click',e=>{if(hsDrag&&e.target.closest('.hs')){hsDrag=0;e.stopImmediatePropagation()}},true);
 /* 창이 열리면 창 위 빈 자리 한가운데에 눈사람이 다 보이게 카메라를 옮기고, 닫으면 배율을 되돌린다 */
 let camT=null,zBack=0;
-/* 자판이 올라오는 기기에서만. 자판 높이를 알려 주는 브라우저면 그 높이를, 아니면 화면의 56%를 쓴다 */
-const vv=window.visualViewport,kbEl=()=>{const e=document.activeElement;return e&&e.matches('input,textarea')&&$('sheet').contains(e)?e:null},kbUp=()=>$('sheet').classList.contains('kb');let kbSeen=0,kbH=0;
-function kbFit(){const el=$('sheet');el.style.top='';if(!kbUp())return;const w=kbEl(),y=vv?vv.offsetTop:0;if(el.classList.contains('full')){if(w)el.scrollTop+=w.getBoundingClientRect().top-el.getBoundingClientRect().top-34;return}if(y>1)el.style.top=Math.max(68,y+6)+'px';if(sel&&!moving){if(!asking&&say&&say.o===sel)say=null;lift(sel)}}
+/* 자판이 올라오는 기기에서만. 자판 높이를 알려 주는 브라우저면 그 높이를, 아니면 화면의 절반쯤을 쓴다. 창 아래끝이 자판 위끝에 닿는다 */
+const kbEnd=()=>{const a=$('app').clientHeight;return vv&&vv.height<innerHeight-90?vv.offsetTop+vv.height-8:a<kbH-90?a-8:kbH*.52},vv=window.visualViewport,kbEl=()=>{const e=document.activeElement;return e&&e.matches('input,textarea')&&$('sheet').contains(e)?e:null},kbUp=()=>$('sheet').classList.contains('kb');let kbSeen=0,kbH=0;
+function kbFit(){const el=$('sheet');el.style.top='';if(!kbUp())return;const w=kbEl(),y=vv?vv.offsetTop:0;if(el.classList.contains('full')){if(w)el.scrollTop+=w.getBoundingClientRect().top-el.getBoundingClientRect().top-34;return}el.style.top=Math.max(y+6,kbEnd()-el.offsetHeight)+'px';if(sel&&!moving){if(!asking&&say&&say.o===sel)say=null;lift(sel)}}
 function kbOff(){if(!kbUp()||kbEl())return;const el=$('sheet');el.classList.remove('kb');el.style.top='';kbSeen=0;if(sel&&!el.hidden&&!moving)lift(sel)}
-$('sheet').addEventListener('focusin',()=>{if(!kbEl()||!matchMedia('(pointer:coarse)').matches)return;if(!kbUp()){kbH=H;$('sheet').classList.add('kb')}kbFit()});
+$('sheet').addEventListener('focusin',()=>{if(!kbEl()||!matchMedia('(pointer:coarse)').matches)return;if(!kbUp()){kbH=$('app').clientHeight;$('sheet').classList.add('kb')}kbFit()});
 $('sheet').addEventListener('focusout',()=>setTimeout(kbOff,120));$('sheet').addEventListener('click',()=>setTimeout(kbOff,60));
 /* 단추를 누를 때 자판이 먼저 닫혀서 단추가 움직이는 일이 없게 */
 $('sheet').addEventListener('mousedown',e=>{if(kbUp()&&e.target.closest('button'))e.preventDefault()});
 if(vv){const f=()=>{if(!kbUp())return;const small=vv.height<innerHeight-90;if(small)kbSeen=1;else if(kbSeen){const w=kbEl();if(w)w.blur();return}kbFit()};vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}
 const lift=o=>{const el=$('sheet');el.hidden=false;el.classList.add('mini');el.classList.remove('full');$('top').classList.add('off');if(!zBack)zBack=camT?camT.z:cam.z;
-  const k=W/cv.clientWidth,kb=kbUp(),top=(kb?(el.offsetTop+el.offsetHeight)*k:TOP)+(say&&say.o===o?Math.max(92,sayLay(say.t).h+44):10),free=(kb?vv&&vv.height<innerHeight-90?vv.height*k:Math.min(H,kbH*.56):H-el.offsetHeight*k)-top-10,h=o.head.r,up=headY(o)-h*(o.head.face.h?1.75:1.1),dn=o.y+o.r*1.1,z=cl(free/(dn-up)*.88,kb?Math.max(.85,zMin()):zMin(),Math.min(1.6,W/(o.r*4.1)));
+  const k=W/cv.clientWidth,kb=kbUp(),top=(kb?vv?vv.offsetTop*k:0:TOP)+(say&&say.o===o?kb?sayLay(say.t).h+26:Math.max(92,sayLay(say.t).h+44):10),free=(kb?el.offsetTop*k:H-el.offsetHeight*k)-top-10,h=o.head.r,up=headY(o)-h*(o.head.face.h?1.75:1.1),dn=o.y+o.r*1.1,z=cl(free/(dn-up)*.88,zMin(),Math.min(1.6,W/(o.r*4.1)));
   camT={z,x:o.x-W/2/z,y:(up+dn)/2-(top+free/2)/z}};
 function unlook(){moving=spot=null;$('sheet').classList.remove('mini');$('top').classList.remove('off');const o=sel;sel=null;tryF={};if(picking){if(say&&say.o===picking.o)say=null;picking=null}if(turn){if(say&&say.o===turn.o)say=null;turn=null}if(say&&say.o===o)say.l=Math.min(say.l,5);if(vow){if(vow===o&&o.head&&o.head.me)speak(o,o.head.me.line,8);vow=null}if(o&&zBack){const z=zBack;camT={z,x:cl(o.x-W/2/z,0,WW-W/z),y:cl(o.y-H/2/z,-TOP/z,WH-(H-BAR)/z)}}zBack=0}
 function glide(dt){const q=1-Math.exp(-dt*9);for(const k of'xyz')cam[k]+=(camT[k]-cam[k])*q;if(Math.abs(camT.x-cam.x)+Math.abs(camT.y-cam.y)<.6&&Math.abs(camT.z-cam.z)<.004){Object.assign(cam,camT);camT=null}clampCam()}
@@ -1766,7 +1767,7 @@ function sayLay(t){const G=mg;G.save();G.font='17px Galmuri,sans-serif';const wr
 const whoSay=o=>o===vis?'':(o.head||o).me?(o.head||o).me.name:o.k&&RES[o.k]?RES[o.k].n:'';
 function dSay(){if(!say)return;const o=say.o;let x=o.x,y=o.head?headY(o)-o.head.r*(o.head.face.h?1.75:1.15):o.r&&!o.k?o.y-o.r*1.2:o.y-(o.k==='yeti'?92:46);say.box=null;let X=(x-cam.x)*cam.z,Y=(y-cam.y)*cam.z;
   if((o.me||mate(o))&&!o.head){const sx=(o.x-cam.x)*cam.z,sy=(o.y-cam.y)*cam.z;if(sx<0||sx>W||sy<TOP||sy>H-BAR){X=cl(sx,24,W-24);Y=cl(sy,TOP+195,H-BAR-20);say.box=[X,Y]}}
-  const Q=sayLay(say.t),{L,w}=Q,nm=names||o===sel?'':whoSay(o),up=0,h=Q.h+(nm?17:0),by=Math.max(Y-h-13,Math.min(TOP+up+6,Y-10)),lo=w/2+8,hi=W-w/2-(Y>H*.52&&$('sheet').hidden?68:8),mx=w/2-22;
+  const Q=sayLay(say.t),{L,w}=Q,nm=names||o===sel?'':whoSay(o),up=0,h=Q.h+(nm?17:0),by=Math.max(Y-h-13,Math.min((kbUp()?0:TOP)+up+6,Y-10)),lo=w/2+8,hi=W-w/2-(Y>H*.52&&$('sheet').hidden?68:8),mx=w/2-22;
   /* 비켜설 자리: 다른 눈사람과 손님 얼굴을 덜 가리는 쪽 */
   const F=[];for(const q of[...balls.filter(q=>q!==o&&q.head),...folk.filter(q=>q!==o),...foes]){const r=(q.head?q.head.r:20)*cam.z,cx=(q.x-cam.x)*cam.z,cy=((q.head?headY(q):q.y-14)-cam.y)*cam.z;if(cx>-r&&cx<W+r&&cy+r>by-up&&cy-r<by+h)F.push([cx-r,cy-r,cx+r,cy+r])}
   let ox=cl(X,lo,Math.max(lo,hi))-X,best=1e9;if(F.length)for(let d=-mx;d<=mx;d+=mx/6){const c=cl(X+d,lo,Math.max(lo,hi));let v=Math.abs(c-X)*2+Math.abs(c-X-(say.ox??0))*3;for(const f of F)v+=Math.max(0,Math.min(c+w/2,f[2])-Math.max(c-w/2,f[0]))*Math.max(0,Math.min(by+h,f[3])-Math.max(by-up,f[1]));if(v<best){best=v;ox=c-X}}
@@ -1888,8 +1889,8 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
   const b=ptr.on&&ptr.kind==='roll'&&ptr.b;$('cnt').textContent=coin+'원 · 눈사람 '+balls.filter(b=>b.head).length+(b?' · '+cm(b.r)+'cm':'');dDay();$('sky').textContent=deg+'℃ '+TEMP[temp].n+(snowing>0?' · '+fall.n:'')}
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto&&$('news').hidden&&!drawing()){step(dt/2);step(dt/2);news()}draw();requestAnimationFrame(loop)}
-new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261231s';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+new ResizeObserver(()=>{resize();if(kbUp())kbFit()}).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
+const VER='v20261231t';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={get bornN(){return bornN},set bornN(v){bornN=v},get unl(){return unl},get stamps(){return stamps},set stamps(v){stamps=v},get molds(){return molds},get edN(){return ed&&ed.m.join('')},clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
