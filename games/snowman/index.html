@@ -120,6 +120,7 @@ body:has(#sheet:not([hidden])):not(:has(#sheet .mv)) #zoom{visibility:hidden}#lo
 #sheet .r button{display:grid;justify-items:center;gap:1px;padding:5px 2px;font-size:14px;line-height:1.2;box-shadow:none}
 #sheet .r button[aria-pressed=true]{background:#ffcf4d}
 #sheet .kq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px}#sheet .kq button{position:relative;padding:6px 0 5px;display:grid;gap:3px;justify-items:center;line-height:1.15;font-size:16px;white-space:nowrap}#sheet .kq [data-p=prank]{font-size:min(15px,4vw)}#sheet .kq button[aria-pressed=true]{background:#ffcf4d}#sheet .kq button[aria-pressed=true] .ki{background:#fff;box-shadow:0 0 0 2px #fff;border-radius:1px}#sheet .kq i{position:absolute;top:4px;right:4px;font-style:normal;font-size:10px;line-height:1;color:#c8321f}#sheet:has(.kq){max-height:calc(100% - 74px)}#sheet .kdd{font-size:15px;text-align:center;color:#46648f;line-height:1.4}#sheet .kda button{font-size:17px!important;flex:1 1 0;padding:6px 4px;white-space:nowrap}.ki{vertical-align:-3px}
+#pbt{touch-action:none;-webkit-touch-callout:none;user-select:none}#pbt.on{background:#ffcf4d}#sheet .tk.ndg button{animation:ndg .32s ease-out}@keyframes ndg{30%{transform:translateY(-6px)}65%{transform:translateY(2px)}}
 #sheet .qs{display:grid;gap:8px}#sheet .tk{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(48px,auto);gap:8px;min-height:104px;align-content:start}#sheet .tk .wide,#sheet .tk input,#sheet .tk button:only-child{grid-column:1/-1}#sheet .tk .hot{background:#ffcf4d}#sheet .tk button{padding:6px 8px;line-height:1.25;word-break:keep-all}
 #sheet .ht{display:inline-flex;gap:4px;margin-top:5px}
 #sheet .r button.try{outline:3px dashed #ffcf4d;outline-offset:-3px}
@@ -222,7 +223,7 @@ button:focus-visible{outline:3px solid #ffcf4d}
 <div id="hud"><span id="cnt"></span><span id="sky"></span><div id="date"><b id="dn"></b><canvas id="sun" height="18"></canvas></div></div>
 <div id="top"><button id="wish" aria-expanded="false"><b id="wr"></b><span id="wt"></span></button><button id="pin" hidden></button><div id="pgx" role="status" hidden></div><button id="mw" hidden></button>
 <div id="tip"><i id="tt"></i></div></div>
-<div id="look" hidden><span>둘러보는 중</span><button>끝내기</button></div><div id="zoom"><button id="pbt" aria-label="둘러보기" aria-pressed="false"><canvas width="36" height="36"></canvas></button><button id="mbt" aria-label="눈오리 틀" aria-pressed="false"><canvas width="36" height="36"></canvas></button><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div>
+<div id="zoom"><button id="pbt" aria-label="화면 이동: 누른 채 끌기"><canvas width="36" height="36"></canvas></button><button id="mbt" aria-label="눈오리 틀" aria-pressed="false"><canvas width="36" height="36"></canvas></button><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div>
 <div id="bar"><button data-b="sky">날씨</button><button data-b="album">앨범</button><button data-b="folk">손님</button><button data-b="set">설정</button></div>
 <div id="mold" hidden></div>
 <div id="sheet" hidden></div>
@@ -428,13 +429,12 @@ let rp=null;cv.addEventListener('contextmenu',e=>e.preventDefault());
 const panEnd=()=>{rp=null;cv.style.cursor=''};
 cv.addEventListener('pointerdown',e=>{const wasUp=!$('sheet').hidden;if(playing)foldWish();if(e.pointerType==='mouse'&&e.button>0){if(e.button>2)return;e.preventDefault();if(sel)shut();else $('sheet').hidden=true;camT=null;const[x,y]=pos(e);rp={id:e.pointerId,x,y};cv.style.cursor='grabbing';try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   fing.set(e.pointerId,pos(e));if(moving&&fing.size===1){pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}const[x,y]=pos(e);Object.assign(ptr,{on:true,x,y,h:[[e.timeStamp,x,y]],s0:[e.timeStamp,x,y],kind:'mv',b:null,grab:!!spot&&hyp(x/cam.z+cam.x-spot.x,(y/cam.z+cam.y-spot.y-moving.r*.8)*1.4)<moving.r*1.4+8});return}
-  if(scn&&fing.size===1&&!moving){pid=e.pointerId;Object.assign(ptr,{on:true,kind:'dig',b:null,h:[[e.timeStamp,...pos(e)]],s0:[e.timeStamp,...pos(e)]});return scnGo()}
-  if(turn&&turn.mono!==undefined&&fing.size===1&&!moving){pid=e.pointerId;Object.assign(ptr,{on:true,kind:'dig',b:null,h:[[e.timeStamp,...pos(e)]],s0:[e.timeStamp,...pos(e)]});return monoTap()}
+  if((scn||sel&&!moving&&(turn&&turn.o===sel||asking&&tab==='t'))&&fing.size===1){pid=e.pointerId;Object.assign(ptr,{on:true,kind:'dig',b:null,h:[[e.timeStamp,...pos(e)]],s0:[e.timeStamp,...pos(e)]});const k=$('sheet').querySelector('.tk');if(k&&!asking){k.classList.remove('ndg');void k.offsetWidth;k.classList.add('ndg')}return}
   if(moving){}else if(sel)shut();else{$('sheet').hidden=true;camT=null}
   if(fing.size===2){const b=ptr.b;if(b){b.z=0;if(ptr.kind==='roll'&&b.r<11&&!hasFace(b)&&!b.me)balls=balls.filter(o=>o!==b)}ptr.on=false;ptr.b=null;pin=mid();try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(ptr.on||fing.size>2||pin)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}const[x,y]=pos(e);Object.assign(ptr,{on:true,x,y,h:[[e.timeStamp,x,y]],s0:[e.timeStamp,x,y],mouse:e.pointerType==='mouse',kind:'',b:null});
   if(mapT>0&&x>W-MM.w-76&&x<W-68&&y>H-MM.h-18-BAR&&y<H-BAR){ptr.kind='map';return mapTo(x,y)}
-  if(!sel&&!stOn&&!panOn&&markTap(x,y)){ptr.kind='dig';return}
+  if(!sel&&!stOn&&markTap(x,y)){ptr.kind='dig';return}
   if(say&&say.off&&!sel&&(!busy()||offScr(say.o))&&x>say.off[0]&&x<say.off[0]+say.off[2]&&y>say.off[1]&&y<say.off[1]+say.off[3]){ptr.kind='dig';return sayGo()}
   const wx=x/cam.z+cam.x,wy=y/cam.z+cam.y;
   if(vis&&(vis.st===1||vis.st===2)){const h=say&&say.o===vis&&say.hit;if(hyp(vis.x-wx,vis.y-8-wy)<30||h&&x>h[0]&&x<h[0]+h[2]&&y>h[1]&&y<h[1]+h[3]+12){ptr.kind='dig';return visTap()}}
@@ -442,7 +442,7 @@ cv.addEventListener('pointerdown',e=>{const wasUp=!$('sheet').hidden;if(playing)
   if(wed&&wed.st===1){const h=say&&say.hit;if(h&&x>h[0]&&x<h[0]+h[2]&&y>h[1]&&y<h[1]+h[3]+12||[wed.a,wed.b].some(o=>hitOn(o,wx,wy))){ptr.kind='dig';return wedTap()}}
   if(wed&&[wed.a,wed.b].some(o=>hitOn(o,wx,wy))){ptr.kind='dig';return}
   if(loveTap(wx,wy)||starTap(wx,wy)){ptr.kind='dig';return}
-  if(stOn||panOn){ptr.kind=wasUp?'dig':'st';return}
+  if(stOn){ptr.kind=wasUp?'dig':'st';return}
   const loose=balls.some(o=>!o.head&&hyp(o.x-wx,o.y-wy)<o.r+3&&(addFor(o)||(q=>q&&tier(q))(bodyFor(o))));
   if(!loose)for(const o of balls)if(o.head&&(hitOn(o,wx,wy))){ptr.kind='tap';ptr.b=o;return}
   if(wasUp){ptr.kind='dig';return}
@@ -457,7 +457,7 @@ cv.addEventListener('pointerdown',e=>{const wasUp=!$('sheet').hidden;if(playing)
   if(rocks.some(o=>hyp(o.x-wx,o.y-wy)<o.r+7))return;
   b=mkBall(wx,wy);balls.push(b);ptr.b=b;ptr.kind='roll'});
 cv.addEventListener('pointermove',e=>{if(rp){if(e.pointerId!==rp.id)return;const[x,y]=pos(e);cam.x-=(x-rp.x)/cam.z;cam.y-=(y-rp.y)/cam.z;rp.x=x;rp.y=y;return clampCam()}if(fing.has(e.pointerId))fing.set(e.pointerId,pos(e));if(pin){if(fing.size===2){mapT=1.2;const m=mid();cam.x-=(m.x-pin.x)/cam.z;cam.y-=(m.y-pin.y)/cam.z;zoomAt(m.x,m.y,m.d/pin.d);pin=m}return}if(!ptr.on||e.pointerId!==pid)return;const[x,y]=pos(e);if(ptr.kind==='mv'){if(ptr.pan||hyp(x-ptr.s0[1],y-ptr.s0[2])>9){ptr.pan=1;if(ptr.grab&&spot)moveTo(x/cam.z+cam.x,y/cam.z+cam.y);else{cam.x-=(x-ptr.x)/cam.z;cam.y-=(y-ptr.y)/cam.z;clampCam()}}ptr.x=x;ptr.y=y;return}if(ptr.kind==='st'){if(ptr.pan||hyp(x-ptr.s0[1],y-ptr.s0[2])>9){ptr.pan=1;cam.x-=(x-ptr.x)/cam.z;cam.y-=(y-ptr.y)/cam.z;clampCam()}}ptr.x=x;ptr.y=y;if(ptr.kind==='map'){mapT=1.2;return mapTo(x,y)}ptr.h.push([e.timeStamp,x,y]);while(ptr.h.length>2&&e.timeStamp-ptr.h[0][0]>(ptr.mouse?320:170))ptr.h.shift()});
-const AIM=.4,onScr=f=>{const x=(f.x-cam.x)*cam.z,y=(f.y-cam.y)*cam.z;return x>-10&&x<W+10&&y>TOP-10&&y<H-BAR+10};const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;if(k==='st'){const pan=ptr.pan;ptr.pan=0;if(!pan&&e.type!=='pointercancel'){const[x,y]=pos(e),X=x/cam.z+cam.x,Y=y/cam.z+cam.y;if(stOn)stampTap(X,Y);else if(panOn){const o=balls.find(o=>o.head&&hitOn(o,X,Y)),f=folk.find(o=>hyp(o.x-X,o.y-6-Y)<30);if(o){if(o.head.me)tab='t';sheet(o)}else if(lieAt(X,Y))logSheet(lieAt(X,Y));else if(f)speak(f,any(RES[f.k].l))}}return}if(k==='mv'){const pan=ptr.pan;ptr.pan=0;if(!pan&&moving&&e.type!=='pointercancel'){const[x,y]=pos(e);moveTo(x/cam.z+cam.x,y/cam.z+cam.y)}return}ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
+const AIM=.4,onScr=f=>{const x=(f.x-cam.x)*cam.z,y=(f.y-cam.y)*cam.z;return x>-10&&x<W+10&&y>TOP-10&&y<H-BAR+10};const up=e=>{if(rp){if(e.pointerId===rp.id)panEnd();return}fing.delete(e.pointerId);if(pin){if(!fing.size)pin=null;return}if(!ptr.on||e.pointerId!==pid)return;ptr.on=false;const b=ptr.b,k=ptr.kind;if(k==='st'){const pan=ptr.pan;ptr.pan=0;if(!pan&&e.type!=='pointercancel'){const[x,y]=pos(e),X=x/cam.z+cam.x,Y=y/cam.z+cam.y;if(stOn)stampTap(X,Y);}return}if(k==='mv'){const pan=ptr.pan;ptr.pan=0;if(!pan&&moving&&e.type!=='pointercancel'){const[x,y]=pos(e);moveTo(x/cam.z+cam.x,y/cam.z+cam.y)}return}ptr.b=ptr.fb=null;if(!b||e.type==='pointercancel'){if(b)b.z=0;return}
   if(k==='tap'){if(b.lie)logSheet(b.lie);else if(b.head){if(b.head.me)tab='t';sheet(b)}return}
   if(k==='lift')return drop(b,ptr.to);
   if(k==='roll'&&(b.me||headOf(b))&&hyp(ptr.s0[1]-pos(e)[0],ptr.s0[2]-pos(e)[1])<9&&e.timeStamp-ptr.s0[0]<400)return mate(b)?goSee(mate(b)):tip('원래 몸통이 없어요. 큰 눈덩이를 새로 만들어 올려 주세요',5);
@@ -501,7 +501,7 @@ function drop(b,o){let t0=0;b.z=0;b.vx=b.vy=0;let near=0;if(!ptr.add&&balls.incl
 let tutOn=false;const held=()=>tutOn?2:$('sheet').hidden||moving||busy()?0:sel?sel.head?1:0:$('sheet').classList.contains('full')?2:0;
 function heldStep(dt){if(prac)pracStep(dt);else tellStep();if(camT)glide(dt);for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=.94;b.vy*=.94;b.l-=dt}bits=bits.filter(b=>b.l>0);for(const p of pops){p.y-=30*dt;p.l-=dt}pops=pops.filter(p=>p.l>0);if(shake>0)shake-=dt;
   tune(dt);if(rollG)rollG.gain.value*=.8;if((saveT-=dt)<=0){saveT=5;checkWish();save()}}
-function step(dt){now+=dt;const calm=held();if(calm>1)return heldStep(dt);if(shake>0)shake-=dt;tipStep(dt);if(prac)pracStep(dt);else if(playing)tellStep();if(playing&&!prac)progStep(dt);if(!sel&&playing&&!prac){wishStep(dt);wishTell(dt)}if(camT)glide(dt);if(mapT>0&&!pin)mapT-=dt;
+function step(dt){now+=dt;const calm=held();if(calm>1)return heldStep(dt);if(shake>0)shake-=dt;tipStep(dt);if(prac)pracStep(dt);else if(playing)tellStep();if(playing&&!prac)progStep(dt);if(!sel&&playing&&!prac){wishStep(dt);wishTell(dt)}if(camT)glide(dt);joyStep(dt);if(mapT>0&&!pin)mapT-=dt;
   for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=.94;b.vy*=.94;b.l-=dt}bits=bits.filter(b=>b.l>0);
   for(const p of pops){p.y-=30*dt;p.l-=dt}pops=pops.filter(p=>p.l>0);
   if(calm);else if(snowing>0)capK=Math.min(1,capK+dt/(fall.t*.5));else if(capK>0)capK=Math.max(0,capK-dt/(temp>1?12:45));
@@ -565,7 +565,7 @@ function touch(a,b,dt){if(a.z>0||b.z>0)return;if(a.head&&!b.head)aside(a,b);else
   const vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn>0){const j=vn*(ptr.on&&(ptr.b===a||ptr.b===b)&&(a.head||b.head)?1:1.15)/t;a.vx-=nx*j*ma;a.vy-=ny*j*ma;b.vx+=nx*j*mb;b.vy+=ny*j*mb}
   const s=a.r<b.r?a:b;if(!a.head&&!b.head&&ptr.on&&ptr.b&&(ptr.b===a||ptr.b===b)&&tipT<=0)tip(bodyFor(s)?'쌓으려면 손을 뗐다가 끌어 올려요. 살살 밀어 넣으면 합쳐져요':'살살 밀어 넣으면 하나로 합쳐져요',3)}
 
-function callFoe(){const list=balls.filter(b=>b.head);if(!list.length){tip('눈사람이 있어야 찾아와요',2.5);return}if(foes.length)return;if(stOn)stampMode(false);if(panOn)lookMode(false);const l2=hasW('lose')?list.filter(b=>!b.mochi):list,o=any(l2.length?l2:list),a=rnd(0,6.28);let x=o.x+Math.cos(a)*620,y=o.y+Math.sin(a)*620;x=cl(x,-20,WW+20);y=cl(y,-20,WH+20);if(hyp(x-o.x,y-o.y)<450)x=o.x>WW/2?o.x-560:o.x+560;
+function callFoe(){const list=balls.filter(b=>b.head);if(!list.length){tip('눈사람이 있어야 찾아와요',2.5);return}if(foes.length)return;if(stOn)stampMode(false);joyEnd();const l2=hasW('lose')?list.filter(b=>!b.mochi):list,o=any(l2.length?l2:list),a=rnd(0,6.28);let x=o.x+Math.cos(a)*620,y=o.y+Math.sin(a)*620;x=cl(x,-20,WW+20);y=cl(y,-20,WH+20);if(hyp(x-o.x,y-o.y)<450)x=o.x>WW/2?o.x-560:o.x+560;
   foes.push({x,y,o,bk:3,hp:2,r:18,sp:62,st:0,kick:0,ph:0,kx:0,ky:0});tip('누가 와요! 눈을 뭉쳐서 휙 던져요',4,2)}
 function foeStep(dt){if(balls.some(b=>b.head)&&!foes.length&&(!sel||held()===1)&&!vis&&!busy()&&!mourn()&&!lives('yeti')&&(foeT-=dt)<=0){callFoe();foeT=rnd(80,130)*(lives('bear')?2.5:1)}
   for(const f of foes){f.ph+=dt*9;if(f.run){f.rt=(f.rt||0)+dt;f.x+=f.rx*150*dt;f.y+=f.ry*150*dt;continue}
@@ -1006,8 +1006,10 @@ function dStamp(o){const c=mSprite(o.c),q=S*cam.z*.72,u=q<1.8?q:Math.round(q),ho
 const thumb=(cv0,code)=>{const q=cv0.getContext('2d'),c=mSprite(code);cv0.width=cv0.height=c.width;q.clearRect(0,0,c.width,c.width);q.drawImage(c,0,0)};
 const moldList=()=>[...BASE.map((n,i)=>({n,c:'*'+i})),...molds];
 function moldBar(){const el=$('mold'),L=moldList();stSel=cl(stSel,0,L.length-1);el.hidden=!stOn;$('mbt').setAttribute('aria-pressed',stOn);if(!stOn)return;el.innerHTML=`<div class="l">${L.map((q,i)=>`<button data-m="${i}" aria-pressed="${i===stSel}" aria-label="${esc(q.n)}"><canvas></canvas></button>`).join('')}</div><button data-m="my">${molds.length?'내 틀':'틀 만들기'}</button><button data-m="x">끝내기</button>`;el.querySelectorAll('canvas').forEach((c,i)=>thumb(c,L[i].c))}
-const lieAt=(x,y)=>lies().find(q=>q.mt==null&&hyp(q.lie.x-x,(q.lie.y-y)*1.3)<(q.lie.r||q.lie.h)*1.5);let panOn=false;function lookMode(v){if(v&&(moving||busy()))return;if(v&&stOn)stampMode(false);panOn=v;if(sel)shut();$('sheet').hidden=true;$('look').hidden=!v;$('pbt').setAttribute('aria-pressed',v);cv.style.cursor=v?'grab':'';if(v)tip('눈밭을 끌면 화면이 움직여요',3)}
-function stampMode(v){if(v&&(moving||busy()))return;if(v&&panOn)lookMode(false);stOn=v;if(sel)shut();$('sheet').hidden=true;moldBar();if(v)tip('눈밭을 콕 누르면 찍혀요. 찍은 걸 다시 누르면 치워져요',5)}
+const lieAt=(x,y)=>lies().find(q=>q.mt==null&&hyp(q.lie.x-x,(q.lie.y-y)*1.3)<(q.lie.r||q.lie.h)*1.5);/* 화면 이동 단추. joy: 누른 자리에서 손가락까지의 방향과 거리. 멀리 끌수록 빠르다 */
+let joy=null;function joyStep(dt){if(!joy)return;const d=hyp(joy.x,joy.y);if(d<6)return;if(joy.m!==2){joy.m=2;camT=null}const v=Math.min(1,(d-6)/64)*640/cam.z*dt;cam.x+=joy.x/d*v;cam.y+=joy.y/d*v;mapT=1.2;clampCam()}
+function joyEnd(){if(!joy)return;const m=joy.m;joy=null;$('pbt').classList.remove('on');$('pbt').firstChild.style.transform='';if(!m)tip('누른 채로 가고 싶은 쪽으로 끌어 보세요',3,4)}
+function stampMode(v){if(v&&(moving||busy()))return;stOn=v;if(sel)shut();$('sheet').hidden=true;moldBar();if(v)tip('눈밭을 콕 누르면 찍혀요. 찍은 걸 다시 누르면 치워져요',5)}
 const stampAt=(x,y,d=11)=>stamps.filter(o=>hyp(o.x-x,(o.y-y)*1.05)<d).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];
 function stampGone(o,t,back=0){stamps=stamps.filter(q=>q!==o);puff(o.x,o.y+3,7,50);if(back)spill(o.x,o.y,320*Math.max(.2,o.l));if(t)pop(o.x,o.y-20,t,'#5a7fae')}
 function stampTap(x,y){const h=stampAt(x,y);if(h){thud(.12,700,.12);buzz(10);stampGone(h,'',1);return save()}
@@ -1051,7 +1053,9 @@ function moldAct(b){const a=b.dataset.md,i=+b.dataset.i,e=ed;buzz(8);
     stSel=(e.i??molds.length-1)+BASE.length;ed=null;stOn=true;save();shut();moldBar();SFX.item();tip('"'+q.n+'" 틀을 완성했어요. 눈밭을 콕 눌러 찍어 봐요',5)}}
 thumb($('mbt').firstChild,'*0');
 {const c=$('pbt').firstChild.getContext('2d'),D=[[8,0,2,18],[7,1,4,1],[6,2,6,1],[7,16,4,1],[6,15,6,1]];c.fillStyle='#4a6ea6';for(const[x,y,w,h]of D){c.fillRect(x*2,y*2,w*2,h*2);c.fillRect(y*2,x*2,h*2,w*2)}}
-$('pbt').addEventListener('click',()=>lookMode(!panOn));$('look').lastChild.addEventListener('click',()=>lookMode(false));$('mbt').addEventListener('click',()=>stampMode(!stOn));
+{const b=$('pbt');b.addEventListener('pointerdown',e=>{if(e.button>0||moving||busy())return;e.preventDefault();if(sel)shut();$('sheet').hidden=true;joy={id:e.pointerId,X:e.clientX,Y:e.clientY,x:0,y:0,m:0};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}buzz(8)});
+b.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;joy.x=e.clientX-joy.X;joy.y=e.clientY-joy.Y;const d=hyp(joy.x,joy.y)||1,k=Math.min(12,d)/d;b.firstChild.style.transform=`translate(${joy.x*k}px,${joy.y*k}px)`});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,joyEnd);b.addEventListener('contextmenu',e=>e.preventDefault());
+/* 자판으로는 화살표 */b.addEventListener('keydown',e=>{const q={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(q){e.preventDefault();camT=null;cam.x+=q[0]*60/cam.z;cam.y+=q[1]*60/cam.z;clampCam()}})}$('mbt').addEventListener('click',()=>stampMode(!stOn));
 $('mold').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;if(m==='x')return stampMode(false);if(m==='my'){if(ed)return edSheet();if(molds.length)return moldSheet();if(poor())return;edNew();return edSheet()}stSel=+m;buzz(8);tip(moldList()[stSel].n,1.5);moldBar()});
 /* 이 기기에 저장 */
 const KEY='snowman-village';let wiped=false,saveT=5;
@@ -1560,7 +1564,7 @@ function askNew(o,L=ASKS){const m=o.head.me,had=m.had=m.had||[];let l=L.filter(q
 function quizOn(o){const m=o.head.me,q=askNew(o,QUIZ.filter(m.k==='prank'?q=>q[4]:q=>!q[4]||m.k!=='quiz')),c=[q[1],...q[2]].map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
   ask(o,q[0],c,i=>{const win=c[i]===q[1];if(win){love(o,2);SFX.item();bump('quiz')}else sulk(o);const t=(win?OKS:NOS)[m.k]+' '+(win?'':`정답은 '${q[1]}'. `)+q[3];tell(o,t)})}
 function chat(o){const m=o.head.me,[a,b]=CHAT[m.k]||[.2,.2],r=Math.random();if(hasW('quiz')&&Math.random()<.6)return quizOn(o);if(r<a)return Math.random()<(ASKQ[m.k]??.15)?quizOn(o):askOn(o,askNew(o));if(r<a+b)return story(o);tell(o,lineFor(o))}
-let lastR=-9;function monoTap(){reply(0)}
+let lastR=-9;
 function reply(i){const f=turn&&turn.f;if(!f||now-turn.mono<holdT())return;lastR=now;buzz(8);turn=null;f(i)}
 /* 퀴즈를 틀리면 애정이 내려간다. 하트가 줄 수도 있다 */
 function sulk(o){const m=o.head.me,a=heart(m);m.pt=Math.max(0,m.pt-3);pop(o.x,headY(o)-o.head.r-16,heart(m)<a?'하트가 줄었어요':'삐졌어요','#4a5c80',24);SFX.fall();buzz([60,40,60])}
@@ -1881,7 +1885,7 @@ const PRAC=[
 let prac=null;
 const pGet=()=>({snow:Float32Array.from(snow),bag:{...bag},cam:{...cam},v:[balls,rocks,buried,foes,shots,bits,pops,stamps,gifts,folk,guests,got,coin,level,wishes,swaps,temp,tempT,dry,foeT,guestT,meetT,snowing,capK,clock,log,pics,tale,love2,star,vis,found,made,bornN,fq,wishT,saidT,murQ,say,know,wt,tab]});
 const pPut=q=>{for(let i=0;i<N;i++)snow[i]=q.snow[i];Object.assign(bag,q.bag);Object.assign(cam,q.cam);[balls,rocks,buried,foes,shots,bits,pops,stamps,gifts,folk,guests,got,coin,level,wishes,swaps,temp,tempT,dry,foeT,guestT,meetT,snowing,capK,clock,log,pics,tale,love2,star,vis,found,made,bornN,fq,wishT,saidT,murQ,say,know,wt,tab]=q.v;full=0};
-const pClear=()=>{shut();ptr.on=false;ptr.b=ptr.fb=null;ptr.kind='';join=null;camT=null;pin=null;fing.clear();dlg=after=null;tq=[];tipT=0;$('tt').textContent='';if(stOn)stampMode(false);if(panOn)lookMode(false)};
+const pClear=()=>{shut();ptr.on=false;ptr.b=ptr.fb=null;ptr.kind='';join=null;camT=null;pin=null;fing.clear();dlg=after=null;tq=[];tipT=0;$('tt').textContent='';if(stOn)stampMode(false);joyEnd()};
 function pracGo(){if(prac)return;pClear();save();const keep=pGet();got={...got};prac={keep,i:0,t:0,won:0,idle:0};$('app').classList.add('prac');pracSet()}
 function pracSet(){pClear();const P=prac;P.won=0;P.t=0;P.idle=0;P.f='';balls=[];rocks=[];buried=[];foes=[];shots=[];bits=[];pops=[];stamps=[];gifts=[];folk=[];guests=[];wishes=[];swaps=[];murQ=[];fq=[];log=[];pics=[];say=null;vis=null;level=0;temp=1;snowing=0;capK=0;tale={s:5,d:0};love2={s:0,f:0,n:0};star={s:4};for(const k in bag)bag[k]=0;got={};clock=DAY*.2;for(let i=0;i<N;i++)snow[i]=3;full=0;saidT=foeT=guestT=1e9;
   PRAC[P.i].set();cam.z=1;cam.x=PX0-W/2;cam.y=PY0-H*.56;clampCam();pracCard()}
@@ -2019,7 +2023,7 @@ function dSay(){if(!say)return;const o=say.o;say.off=null;if(o!==sel&&!camT){con
   let ox=cl(X,lo,Math.max(lo,hi))-X,best=1e9;if(F.length)for(let d=-mx;d<=mx;d+=mx/6){const c=cl(X+d,lo,Math.max(lo,hi));let v=Math.abs(c-X)*2+Math.abs(c-X-(say.ox??0))*3;for(const f of F)v+=Math.max(0,Math.min(c+w/2,f[2])-Math.max(c-w/2,f[0]))*Math.max(0,Math.min(by+h,f[3])-Math.max(by-up,f[1]));if(v<best){best=v;ox=c-X}}
   say.ox=say.ox===undefined?ox:say.ox+(ox-say.ox)*.25;const bx=Math.round(X+say.ox-w/2),B=Math.round(by);if(o!==vis&&o!==sel)say.off=[bx,B,w,h];const tx=cl(X,bx+18,bx+w-18);
   g.save();g.setTransform(S,0,0,S,0,0);g.globalAlpha=Math.min(1,say.l*3);g.fillStyle='#fff';g.strokeStyle='#9ccbea';g.lineWidth=2;g.beginPath();g.roundRect(bx,B,w,h,14);g.fill();g.stroke();g.beginPath();g.moveTo(tx-7,B+h-1);g.lineTo(tx,B+h+10);g.lineTo(tx+7,B+h-1);g.fill();g.textBaseline='alphabetic';g.textAlign='left';if(nm){g.font='13px Galmuri,sans-serif';g.fillStyle='#5b8fc4';g.fillText(nm,bx+(w-g.measureText(nm).width)/2,B+18)}g.font='17px Galmuri,sans-serif';g.fillStyle='#1d3157';let n=say.t0===undefined?1e9:Math.floor((now-say.t0)*34)+1;L.forEach((t,i)=>{if(n<=0)return;g.fillText(t.slice(0,n),bx+(w-g.measureText(t).width)/2,B+(nm?38:21)+i*21);n-=t.length});
-  if(o===vis||turn&&turn.o===o&&turn.mono!==undefined||dlg&&o===dlg.L[dlg.i][0]||wed&&wed.st===1&&(o===wed.a||o===wed.b)){say.hit=[bx,B,w,h];if((o!==vis||vis.st<3)&&n>0&&now%1<.65){g.fillStyle='#4a86d8';const a=bx+w-14,b=B+h-9;g.fillRect(a-5,b-3,10,3);g.fillRect(a-3,b,6,3);g.fillRect(a-1,b+3,2,2)}}g.restore()}
+  if(o===vis&&!scn||dlg&&o===dlg.L[dlg.i][0]||wed&&wed.st===1&&(o===wed.a||o===wed.b)){say.hit=[bx,B,w,h];if((o!==vis||vis.st<3)&&n>0&&now%1<.65){g.fillStyle='#4a86d8';const a=bx+w-14,b=B+h-9;g.fillRect(a-5,b-3,10,3);g.fillRect(a-3,b,6,3);g.fillRect(a-1,b+3,2,2)}}g.restore()}
 /* 입어 보기: 아직 안 산 물건을 자리마다 하나씩 걸쳐 본다. 창을 닫거나 다른 눈사람을 누르면 사라진다 */
 let tryF={};
 const buyBar=()=>{const k=tryNow(),I=ITEMS[k];if(!I)return'';const no=I.cost-coin;return`<div class="buy"><span>${I.n}</span><button data-buy="0">벗기</button><button data-buy="1" class="hot" ${no>0?'disabled':''}>${no>0?no+'원 모자라요':I.cost+'원에 구매'}</button></div>`};
@@ -2139,7 +2143,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto&&$('news').hidden&&!drawing()){step(dt/2);step(dt/2);news()}draw();requestAnimationFrame(loop)}
 new ResizeObserver(()=>{resize();if(kbUp())kbFit()}).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20270101p';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20270101r';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={get bornN(){return bornN},set bornN(v){bornN=v},get unl(){return unl},get stamps(){return stamps},set stamps(v){stamps=v},get molds(){return molds},get edN(){return ed&&ed.m.join('')},clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
