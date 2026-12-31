@@ -185,6 +185,10 @@ button:focus-visible{outline:3px solid #ffcf4d}
 #wish #wt>.q:not(.m):not([data-w]){cursor:default}
 #wish .nm b{margin-left:5px;color:#2f7d5a}
 #sheet.full>div:not([class]){background:#1b2c58d9;border-radius:14px;padding:9px 13px}
+#sheet.mini.kb{top:68px;bottom:auto;max-height:none;border-radius:0 0 22px 22px;padding:12px 16px 14px;box-shadow:0 3px 0 var(--l)}
+#sheet.mini.kb>:not(.tk,.a,label,.nm){display:none}
+#sheet.kb .tk{min-height:0}
+#sheet.full.kb{padding-bottom:75vh}
 </style></head><body>
 <div id="app"><canvas id="c"></canvas>
 <div id="hud"><span id="cnt"></span><span id="sky"></span><div id="date"><b id="dn"></b><canvas id="sun" height="18"></canvas></div></div>
@@ -1315,24 +1319,24 @@ const SCENE=[
  ["","foodie","겨울에는 뭐가 제일 맛있어?",[["따끈한 어묵","국물 김이 여기까지 오는 것 같아. 더 얘기해 줘.","h"],["귤","까서 하나만 내 손에 올려 줘. 들고만 있을게.",""]]]];
 /* 혼자 하는 이야기: [상황, 성격, [말, ...], 기분] */
 const MONO=[
- ["night","",["밤에 네 발자국을 세어 봤어.","자꾸 눈에 덮여서 끝까지는 못 셌어.","그러니까 내일 또 찍어 줘."],"h"],
- ["snow","",["눈이 오면 세상이 조용해지잖아.","그래서 네가 걷는 소리만 들려.","나는 그게 좋더라."],""],
- ["cold","",["추운 날에는 몸이 단단해져.","이런 날은 뭐든 할 수 있을 것 같아.","안 움직이겠지만."],"h"],
- ["warm","",["아까 고드름이 녹아서 똑, 하고 떨어졌어.","괜찮은 척했는데 조금 놀랐어.","네가 와서 이제 진짜 괜찮아."],""],
- ["","",["아까 눈 위에 새 발자국이 있었어.","따라가 보려고 했는데, 나는 발이 없더라.","그래서 눈으로만 따라갔어. 저기까지."],""],
- ["","",["나 오늘 이름 연습했어.","{me}. {me}. {me}.","네가 지어 준 거라 그런지, 부를수록 마음에 들어."],"h"],
- ["many","",["{n}하고 누가 더 오래 안 움직이나 내기했어.","어제부터 하고 있었는데…","너한테 말 걸다가 방금 졌다."],"s"],
- ["","",["눈사람은 자기 뒷모습을 못 봐.","그래서 내 등이 어떤지 늘 궁금했거든.","네가 만들었으니까 예쁘겠지, 뭐."],"h"],
- ["","shy",["있잖아…","아니야, 아무것도 아니야.","…그냥, 오늘 와 줘서 좋다고."],"h"],
- ["","slow",["예전에는 나도 눈송이 하나였지.","바람 따라 한참 떠다니다가 여기 앉았단다.","지나고 보니 자리를 참 잘 골랐어."],""],
- ["","brave",["어제 엄청난 바람이 불었다!","하지만 나는 한 발짝도 안 물러섰지!","…발이 없어서 그런 건 비밀이다!"],"h"],
- ["","prank",["아까 여우가 내 옆에 앉더라.","눈 뭉치인 줄 알았나 봐. 꾹 참고 있다가…","\"안녕!\" 했더니 하늘까지 뛰었어. 히히!"],"h"],
- ["","kind",["네가 오기 전에 옆자리 눈을 좀 골라 놨어.","앉기 편하라고.","오느라 힘들었지? 조금만 앉았다 가."],"h"],
- ["","quiz",["눈이 쌓이면 왜 조용해지는지 알아?","눈송이 사이 빈틈이 소리를 삼켜서 그래.","그러니까 여기서 한 말은 비밀이 지켜져."],"h"],
- ["","wonder",["구름은 눈을 내릴지 비를 내릴지 언제 정할까?","아무튼 나는 눈이라서 다행이야.","비였으면 너랑 얘기도 못 하고 흘러갔을 거 아냐."],"h"],
- ["","sleepy",["잠이 안 와서… 눈송이를 셌어…","하나… 둘… 셋…","…넷까지 가 본 적이 없어…"],""],
- ["","cool",["네 발자국 위로는 아무도 못 걷게 했어.","딱히 이유는 없어.","…모양이 마음에 들어서 그래. 모양이."],"p"],
- ["","foodie",["어디서 군고구마 냄새가 났어.","내 코를 믿어도 될지는 모르겠지만.","냄새 맡은 셈 치고, 오늘은 배부르다."],"h"]];
+ ["night","",["밤에 네 발자국을 세어 봤어.","자꾸 눈에 덮여서 끝까지는 못 셌어.","그러니까 내일 또 찍어 줘."],"h",["몇 개였어?","아쉬웠겠다"]],
+ ["snow","",["눈이 오면 세상이 조용해지잖아.","그래서 네가 걷는 소리만 들려.","나는 그게 좋더라."],"",["맞아, 그렇지","내 발소리가?"]],
+ ["cold","",["추운 날에는 몸이 단단해져.","이런 날은 뭐든 할 수 있을 것 같아.","안 움직이겠지만."],"h",["단단해졌어?","뭐 할 건데?"]],
+ ["warm","",["아까 고드름이 녹아서 똑, 하고 떨어졌어.","괜찮은 척했는데 조금 놀랐어.","네가 와서 이제 진짜 괜찮아."],"",["놀랐겠다","지금은 괜찮아?"]],
+ ["","",["아까 눈 위에 새 발자국이 있었어.","따라가 보려고 했는데, 나는 발이 없더라.","그래서 눈으로만 따라갔어. 저기까지."],"",["누구 발자국이지?","아이고…"]],
+ ["","",["나 오늘 이름 연습했어.","{me}. {me}. {me}.","네가 지어 준 거라 그런지, 부를수록 마음에 들어."],"h",["어떻게 했는데?","잘하는데?"]],
+ ["many","",["{n}하고 누가 더 오래 안 움직이나 내기했어.","어제부터 하고 있었는데…","너한테 말 걸다가 방금 졌다."],"s",["누가 이겼어?","그런데?"]],
+ ["","",["눈사람은 자기 뒷모습을 못 봐.","그래서 내 등이 어떤지 늘 궁금했거든.","네가 만들었으니까 예쁘겠지, 뭐."],"h",["그러네?","많이 궁금했어?"]],
+ ["","shy",["있잖아…","아니야, 아무것도 아니야.","…그냥, 오늘 와 줘서 좋다고."],"h",["응, 왜?","뭔데 그래?"]],
+ ["","slow",["예전에는 나도 눈송이 하나였지.","바람 따라 한참 떠다니다가 여기 앉았단다.","지나고 보니 자리를 참 잘 골랐어."],"",["그랬구나","왜 여기였어?"]],
+ ["","brave",["어제 엄청난 바람이 불었다!","하지만 나는 한 발짝도 안 물러섰지!","…발이 없어서 그런 건 비밀이다!"],"h",["괜찮았어?","우와, 대단해!"]],
+ ["","prank",["아까 여우가 내 옆에 앉더라.","눈 뭉치인 줄 알았나 봐. 꾹 참고 있다가…","\"안녕!\" 했더니 하늘까지 뛰었어. 히히!"],"h",["가만히 있었어?","있다가?"]],
+ ["","kind",["네가 오기 전에 옆자리 눈을 좀 골라 놨어.","앉기 편하라고.","오느라 힘들었지? 조금만 앉았다 가."],"h",["나 앉으라고?","고마워"]],
+ ["","quiz",["눈이 쌓이면 왜 조용해지는지 알아?","눈송이 사이 빈틈이 소리를 삼켜서 그래.","그러니까 여기서 한 말은 비밀이 지켜져."],"h",["왜 그런데?","아하!"]],
+ ["","wonder",["구름은 눈을 내릴지 비를 내릴지 언제 정할까?","아무튼 나는 눈이라서 다행이야.","비였으면 너랑 얘기도 못 하고 흘러갔을 거 아냐."],"h",["글쎄, 언제일까?","왜 다행이야?"]],
+ ["","sleepy",["잠이 안 와서… 눈송이를 셌어…","하나… 둘… 셋…","…넷까지 가 본 적이 없어…"],"",["몇 개까지 셌어?","그다음은?"]],
+ ["","cool",["네 발자국 위로는 아무도 못 걷게 했어.","딱히 이유는 없어.","…모양이 마음에 들어서 그래. 모양이."],"p",["왜?","정말 없어?"]],
+ ["","foodie",["어디서 군고구마 냄새가 났어.","내 코를 믿어도 될지는 모르겠지만.","냄새 맡은 셈 치고, 오늘은 배부르다."],"h",["진짜?","맛있는 냄새였어?"]]];
 /* 퀴즈: [물음, 정답, 틀린 답 둘, 풀이, 넌센스인가] */
 const QUIZ=[['눈 결정은 보통 몇 갈래로 뻗을까?','여섯 갈래',['다섯 갈래','여덟 갈래'],'물 분자가 육각형으로 이어져 얼거든.'],
  ['북극곰의 털 밑 피부는 무슨 색일까?','검은색',['하얀색','분홍색'],'털은 하얘 보여도 피부는 검은색이야.'],
@@ -1374,14 +1378,13 @@ function story(o){const m=o.head.me,had=m.hs=m.hs||[],L=[...SCENE,...MONO].filte
   const sp=l.filter(q=>q[0]||q[1]),q=any(sp.length&&Math.random()<.7?sp:l);had.push(key(q));if(had.length>24)had.shift();if(q[0]==='away')m.aw=1;
   const f=q[0]==='many'?any(others(o)).head.me.name:'',x=q[0]==='lost'?gone()[0].name:'',T=t=>t.replaceAll('{me}',()=>m.name).replaceAll('{n}',()=>f).replaceAll('{x}',()=>x);
   if(typeof q[2]==='string')return ask(o,T(q[2]),q[3].map(v=>v[0]),i=>{const v=q[3][i];love(o,1);tell(o,T(v[1]));feel(o,v[2])});
-  const go=i=>i<q[2].length-1?(ask(o,T(q[2][i]),[],()=>go(i+1)),turn.mono=now):(love(o,1),tell(o,T(q[2][i])),feel(o,q[3]));go(0)}
+  const go=i=>i<q[2].length-1?(ask(o,T(q[2][i]),[(q[4]||[])[i]||'그래?'],()=>go(i+1)),turn.mono=now):(love(o,1),tell(o,T(q[2][i])),feel(o,q[3]));go(0)}
 function askNew(o,L=ASKS){const m=o.head.me,had=m.had=m.had||[];let l=L.filter(q=>!had.includes(q[0]));if(!l.length){m.had=had.filter(t=>!L.some(q=>q[0]===t));l=L}const q=any(l);m.had.push(q[0]);return q}
 function quizOn(o){const m=o.head.me,q=askNew(o,QUIZ.filter(m.k==='prank'?q=>q[4]:q=>!q[4]||m.k!=='quiz')),c=[q[1],...q[2]].map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
   ask(o,q[0],c,i=>{const win=c[i]===q[1];if(win){love(o,2);SFX.item();bump('quiz')}else sulk(o);const t=(win?OKS:NOS)[m.k]+' '+(win?'':`정답은 '${q[1]}'. `)+q[3];tell(o,t)})}
 function chat(o){const m=o.head.me,[a,b]=CHAT[m.k]||[.2,.2],r=Math.random();if(hasW('quiz')&&Math.random()<.6)return quizOn(o);if(r<a)return Math.random()<(ASKQ[m.k]??.15)?quizOn(o):askOn(o,askNew(o));if(r<a+b)return story(o);tell(o,lineFor(o))}
-function monoTap(){if(turn&&now-turn.mono>.35)reply(0)}
-$('sheet').addEventListener('click',e=>{if(turn&&turn.mono!==undefined&&e.target.closest('.tk'))monoTap()});
-function reply(i){const f=turn&&turn.f;if(!f)return;buzz(8);turn=null;f(i)}
+let lastR=-9;function monoTap(){reply(0)}
+function reply(i){const f=turn&&turn.f;if(!f||now-turn.mono<.35)return;lastR=now;buzz(8);turn=null;f(i)}
 /* 퀴즈를 틀리면 애정이 내려간다. 하트가 줄 수도 있다 */
 function sulk(o){const m=o.head.me,a=heart(m);m.pt=Math.max(0,m.pt-3);pop(o.x,headY(o)-o.head.r-16,heart(m)<a?'하트가 줄었어요':'삐졌어요','#4a5c80',24);SFX.fall();buzz([60,40,60])}
 /* 3단과 찹쌀떡은 눈사람을 몇 명 만들어 본 뒤에 열린다. bornN: 지금까지 만든 수, unl: 알림창으로 알려 준 개수 */
@@ -1412,8 +1415,8 @@ function talkSheet(o){const h=o.head,m=h.me,el=$('sheet');
   /* 말은 눈밭의 말풍선으로만 하고, 창에는 내가 할 말만 둔다 */
   if(turn&&turn.o===o&&(!say||say.o!==o)){say=null;speak(o,m.line,LONG_)}else if(say&&say.o===o&&!dlg)say.l=LONG_;
   el.innerHTML=head(o)+tabs()+(asking?`<div class="tk"><input id="wi" maxlength="40" aria-label="소원" placeholder="예: 시험에 합격하고 싶어"><button data-act="tell" class="hot">소원 빌기</button><button data-act="no">다음에</button></div>`
-    :turn&&turn.o===o?`<div class="tk${turn.c.length?'':' mono'}">${turn.c.map((v,i)=>`<button data-q="${i}">${v}</button>`).join('')}</div>`
-    :`<div class="tk"><button data-act="talk" class="hot">말 걸기</button><button data-act="ask" ${canWish(m)?'class="hot"':'disabled'}>${heart(m)<WISH?'소원은 하트 3개부터':wLeft(m)?`소원 <span class="wd" data-w="${Date.now()+wLeft(m)}">${wTxt(wLeft(m))}</span>`:'소원 말하기'}</button>${snapBtn}${!h.face.a&&armOwn()?'<button data-act="arm" class="hot">팔 달아 주기</button>':'<button data-act="bye">다음에 또 올게</button>'}</div>`)}
+    :turn&&turn.o===o?`<div class="tk">${turn.c.map((v,i)=>`<button data-q="${i}">${v}</button>`).join('')}</div>`
+    :`<div class="tk"><button data-act="talk" class="hot">말 걸기</button><button data-act="ask" ${canWish(m)?'class="hot"':'disabled'}>${heart(m)<WISH?'소원은 하트 3개부터':wLeft(m)?`소원<br><span class="wd" data-w="${Date.now()+wLeft(m)}">${wTxt(wLeft(m))}</span>`:'소원 말하기'}</button>${snapBtn}${!h.face.a&&armOwn()?'<button data-act="arm" class="hot">팔 달아 주기</button>':'<button data-act="bye">다음에 또 올게</button>'}</div>`)}
 const head=o=>{const m=o.head.me;return`<header><span>${m?esc(m.name)+' · '+KIND[m.k].n+'<br>'+hearts(m):'꾸미기'}</span><span>${coin}원</span><button id="shx">닫기</button></header>`};
 /* wt: 옷 입히기 탭에서 마지막으로 보던 자리 */
 let wt='e';const slotOk=(t,o)=>t!=='g'&&(t!=='u'||o.mid)&&!(t==='b'&&o.mochi);
@@ -1428,8 +1431,17 @@ function hsInit(){const v=document.querySelector('#sheet .vs');if(v){const B=v.q
 $('sheet').addEventListener('click',e=>{if(hsDrag&&e.target.closest('.hs')){hsDrag=0;e.stopImmediatePropagation()}},true);
 /* 창이 열리면 창 위 빈 자리 한가운데에 눈사람이 다 보이게 카메라를 옮기고, 닫으면 배율을 되돌린다 */
 let camT=null,zBack=0;
+/* 자판이 올라오는 기기에서만. 자판 높이를 알려 주는 브라우저면 그 높이를, 아니면 화면의 56%를 쓴다 */
+const vv=window.visualViewport,kbEl=()=>{const e=document.activeElement;return e&&e.matches('input,textarea')&&$('sheet').contains(e)?e:null},kbUp=()=>$('sheet').classList.contains('kb');let kbSeen=0,kbH=0;
+function kbFit(){const el=$('sheet');el.style.top='';if(!kbUp())return;const w=kbEl(),y=vv?vv.offsetTop:0;if(el.classList.contains('full')){if(w)el.scrollTop+=w.getBoundingClientRect().top-el.getBoundingClientRect().top-34;return}if(y>1)el.style.top=Math.max(68,y+6)+'px';if(sel&&!moving){if(!asking&&say&&say.o===sel)say=null;lift(sel)}}
+function kbOff(){if(!kbUp()||kbEl())return;const el=$('sheet');el.classList.remove('kb');el.style.top='';kbSeen=0;if(sel&&!el.hidden&&!moving)lift(sel)}
+$('sheet').addEventListener('focusin',()=>{if(!kbEl()||!matchMedia('(pointer:coarse)').matches)return;if(!kbUp()){kbH=H;$('sheet').classList.add('kb')}kbFit()});
+$('sheet').addEventListener('focusout',()=>setTimeout(kbOff,120));$('sheet').addEventListener('click',()=>setTimeout(kbOff,60));
+/* 단추를 누를 때 자판이 먼저 닫혀서 단추가 움직이는 일이 없게 */
+$('sheet').addEventListener('mousedown',e=>{if(kbUp()&&e.target.closest('button'))e.preventDefault()});
+if(vv){const f=()=>{if(!kbUp())return;const small=vv.height<innerHeight-90;if(small)kbSeen=1;else if(kbSeen){const w=kbEl();if(w)w.blur();return}kbFit()};vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}
 const lift=o=>{const el=$('sheet');el.hidden=false;el.classList.add('mini');el.classList.remove('full');$('top').classList.add('off');if(!zBack)zBack=camT?camT.z:cam.z;
-  const top=TOP+(say&&say.o===o?Math.max(92,sayLay(say.t).h+44):10),free=H-el.offsetHeight*W/cv.clientWidth-top-10,h=o.head.r,up=headY(o)-h*(o.head.face.h?1.75:1.1),dn=o.y+o.r*1.1,z=cl(free/(dn-up)*.88,zMin(),Math.min(1.6,W/(o.r*4.1)));
+  const k=W/cv.clientWidth,kb=kbUp(),top=(kb?(el.offsetTop+el.offsetHeight)*k:TOP)+(say&&say.o===o?Math.max(92,sayLay(say.t).h+44):10),free=(kb?vv&&vv.height<innerHeight-90?vv.height*k:Math.min(H,kbH*.56):H-el.offsetHeight*k)-top-10,h=o.head.r,up=headY(o)-h*(o.head.face.h?1.75:1.1),dn=o.y+o.r*1.1,z=cl(free/(dn-up)*.88,kb?Math.max(.85,zMin()):zMin(),Math.min(1.6,W/(o.r*4.1)));
   camT={z,x:o.x-W/2/z,y:(up+dn)/2-(top+free/2)/z}};
 function unlook(){moving=spot=null;$('sheet').classList.remove('mini');$('top').classList.remove('off');const o=sel;sel=null;tryF={};if(picking){if(say&&say.o===picking.o)say=null;picking=null}if(turn){if(say&&say.o===turn.o)say=null;turn=null}if(say&&say.o===o)say.l=Math.min(say.l,5);if(vow){if(vow===o&&o.head&&o.head.me)speak(o,o.head.me.line,8);vow=null}if(o&&zBack){const z=zBack;camT={z,x:cl(o.x-W/2/z,0,WW-W/z),y:cl(o.y-H/2/z,-TOP/z,WH-(H-BAR)/z)}}zBack=0}
 function glide(dt){const q=1-Math.exp(-dt*9);for(const k of'xyz')cam[k]+=(camT[k]-cam[k])*q;if(Math.abs(camT.x-cam.x)+Math.abs(camT.y-cam.y)<.6&&Math.abs(camT.z-cam.z)<.004){Object.assign(cam,camT);camT=null}clampCam()}
@@ -1451,7 +1463,7 @@ function act(a,o,i){const m=o.head.me;
   else if(a==='new')calling=false;
   else if(a==='back'){const q=lost(o)[i];if(q&&!m)callBack(o,q);$('sheet').scrollTop=0}
   else if(a==='born'){const n=pickN;delete o.plan;bornN++;o.head.me={id:Date.now().toString(36)+(Math.random()*1296|0).toString(36),made:today(),gm:dayNo(),br:o.r,hr:o.head.r,md:o.mid,k:pickK,name:n||pickN||any(NAMES),pt:0,gave:{},line:'',at:-99};o.head.me.line=KIND[pickK].hi;keepPic(o,'처음 만난 날');speak(o,KIND[pickK].hi);buzz(30);if(tale.s===3){tale.id=o.head.me.id;nextTale(4,dayNo()+1)}tab='t';$('sheet').scrollTop=0}
-  else if(a==='talk'){if(taleTalk(o)||loveTalk(o)){if(picking)return save();if(!dlg&&!wed&&!after){if(say)say.l=LONG_;save();return sel&&sheet(o)}const w=wed,c=camT;showTalk();if(w&&w===wed){zBack=0;camT=c}return}bump('talk',idOf(m));if(now-m.at>12||m.at>now){m.at=now;love(o,1)}return chat(o)}
+  else if(a==='talk'){if(now-lastR<.45)return;if(taleTalk(o)||loveTalk(o)){if(picking)return save();if(!dlg&&!wed&&!after){if(say)say.l=LONG_;save();return sel&&sheet(o)}const w=wed,c=camT;showTalk();if(w&&w===wed){zBack=0;camT=c}return}bump('talk',idOf(m));if(now-m.at>12||m.at>now){m.at=now;love(o,1)}return chat(o)}
   else if(a==='ask'){asking=true;tell(o,KIND[m.k].ask);const w=$('wi');return w&&w.focus({preventScroll:true})}
   else if(a==='no'){asking=false;return tell(o,'응, 생각나면 언제든 말해 줘.')}
   else if(a==='rnd'){const v=$('nm').value;do pickN=any(NAMES);while(pickN===v);SFX.talk()}
@@ -1877,7 +1889,7 @@ function draw(){g.setTransform(S,0,0,S,0,0);g.fillStyle='#2d4a78';g.fillRect(0,0
 $('zin').addEventListener('click',()=>zoomAt(W/2,H/2,1.3));$('zout').addEventListener('click',()=>zoomAt(W/2,H/2,1/1.3));
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(auto&&$('news').hidden&&!drawing()){step(dt/2);step(dt/2);news()}draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20261231r';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20261231s';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={get bornN(){return bornN},set bornN(v){bornN=v},get unl(){return unl},get stamps(){return stamps},set stamps(v){stamps=v},get molds(){return molds},get edN(){return ed&&ed.m.join('')},clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
