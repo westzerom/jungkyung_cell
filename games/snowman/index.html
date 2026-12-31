@@ -527,7 +527,7 @@ function ballStep(b,dt){if(b.sq>0)b.sq-=dt;if(b.gain>0)swell(b,dt);if(b.head){if
   /* 살살: 크기마다 버티는 속도가 있고, 넘기거나 홱 꺾으면 금이 간다 */
   if(held&&b.r>13){const safe=safeV(b.r),turn=hyp(b.vx-(b.pvx||0),b.vy-(b.pvy||0))/dt,pull=ptr.fb===b?hyp(ptr.x-ptr.fx,ptr.y-ptr.fy)/cam.z/dt:0;ptr.fb=b;ptr.fx=ptr.x;ptr.fy=ptr.y;b.pull=(b.pull||0)+(Math.min(900,pull)-(b.pull||0))*Math.min(1,dt*9);
     /* 눈덩이가 못 따라올 만큼 손가락이 빨라도 무리가 간다 */
-    const ov=Math.min(2.4,Math.max(0,Math.max(sp,b.pull*.85)/safe-1)*2.6)*(b.r<22&&(foes.some(q=>!q.run)||vis&&vis.st<2)?.3:1)+Math.max(0,turn-520)/900;b.st=Math.max(0,(b.st||0)+(ov>0?ov*(prac&&prac.i===1?8:1):-.55)*dt);
+    const ov=Math.min(2.4,Math.max(0,Math.max(sp,b.pull*.85)/safe-1)*2.6)*(b.r<22&&(foes.some(q=>!q.run)||vis&&vis.st<2)?.3:1)+Math.max(0,turn-520)/900;b.st=Math.max(0,(b.st||0)+(ov>0?ov*(prac&&prac.i===1?3:1):-.55)*dt);
     if(b.st>.25&&Math.random()<b.st*dt*26)bits.push({x:b.x+rnd(-1,1)*b.r,y:b.y+rnd(-.2,1)*b.r,vx:rnd(-40,40),vy:rnd(10,60),l:rnd(.3,.6),r:rnd(2,4.5)});
     if(b.st>.4&&!b.warn){b.warn=1;buzz(20);thud(.12,1400,.15);if(tipT<=0)tip('푸슬푸슬… 손가락을 눈덩이 가까이 두고 살살',3)}if(b.st<.15)b.warn=0;
     if(kept(b))b.st=Math.min(.6,b.st);
@@ -1749,7 +1749,7 @@ const PX0=640,PY0=900,pMan=(x,y,r,h,face,me)=>{const o=mkBall(x,y,r);o.head=mkBa
 /* t 글, set 상황 만들기, ok 해냈는지, h 손 그림이 움직일 길 [x0,y0,x1,y1](같으면 톡톡), again 다시 차려야 하는지, d 해낸 뒤 알려 주는 말, go 보기만 하는 장면의 단추, run 그 장면의 움직임 */
 const PRAC=[
   {t:'눈밭을 꾹 누른 채 끌어서<br>눈덩이를 굴려 보세요',set(){},ok:()=>balls.some(b=>b.r>=15),h:()=>[-70,50,70,-40],d:'눈 위를 굴리면 점점 커지고,<br>맨땅에서는 조금씩 녹아요.'},
-  {t:'너무 빨리 굴리거나 돌리면<br>부서져요. 마구 흔들어 보세요!',set(){pBall(PX0-60,PY0+40,30)},ok:()=>prac.f==='break',h:()=>{const u=now*9;return[-60,40,80,40+Math.sin(u)*40]},d:'부서진 자리에는 눈이 쌓여요.<br>눈덩이는 살살 굴려 주세요.',w:'이렇게 부서져요!',again:()=>!balls.length},
+  {t:'너무 빨리 굴리거나 돌리면<br>부서져요. 마구 흔들어 보세요!',set(){pBall(PX0-60,PY0+40,30)},ok:()=>prac.f==='break',h:()=>{const u=now*9;return[-60,40,80,40+Math.sin(u)*40]},d:'부서진 자리에는 눈이 쌓여요.<br>눈덩이는 살살 굴려 주세요.',w:'이렇게 부서져요!',again:()=>!balls.length,run(dt){const P=prac,b=ptr.on&&ptr.b;if(!b){P.sh=0;P.px=null;return}const d=P.px==null?0:hyp(ptr.x-P.px,ptr.y-P.py);P.px=ptr.x;P.py=ptr.y;P.sh=Math.max(0,(P.sh||0)+d-dt*220);if(P.sh>650)b.st=1.3}},
   {t:'눈덩이끼리 살살 밀면 합쳐져요.<br>하나로 합쳐 보세요',set(){pBall(PX0-75,PY0+10,16);pBall(PX0+55,PY0+10,17)},ok:()=>prac.f==='fuse',h:()=>[-75,10,45,10],again:()=>balls.length<2,d:'작은 눈덩이도 모으면<br>금방 커져요.'},
   {t:'<i class="r"></i>빨간 점선 원은 쌓기!<br>위로 끌어 올려 보세요',set(){pBall(PX0+30,PY0+20,36);pBall(PX0-48,PY0+34,19)},ok:()=>balls.some(b=>b.head),h:()=>[-48,34,30,-34],again:()=>balls.filter(b=>!b.head).length<2&&!balls.some(b=>b.head),d:'큰 눈덩이 위에 작은 걸 올리면<br>눈사람이 돼요.'},
   {t:'땅속에 아이템이 숨어 있어요!<br>흙더미를 톡톡 두 번 파 보세요',set(){pMan(PX0+85,PY0-20,34,22,{...FACE0});got={black:1,twig:1};buried=[{x:PX0-45,y:PY0+25,k:'carrot',d:0,w:0,seen:1}];for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++){const k=cell(PX0-45+i*C,PY0+25+j*C);if(k>=0&&i*i/36+j*j/25<1)snow[k]=0}},ok:()=>!buried.length,h:()=>[-45,25,-45,25],d:'당근을 얻었어요!<br>눈을 굴려서 땅이 드러나면 흙더미가 보여요.'},
