@@ -628,7 +628,7 @@ function shotStep(dt){for(const s of shots){s.l-=dt;const dx=s.vx*dt,dy=s.vy*dt;
 
 /* 이야기 의뢰 "잃어버린 장갑 한 짝". s: 0 아직, 6 눈을 던지고 서성이는 아이에게 말 걸기, 1 다음 날 장갑 찾기, 2 밤에 돌려주기, 3 새 눈사람 만들기, 4 다시 기다리기, 5 끝. d: 이 날부터 찾아온다 */
 let tale={s:0,d:0},vis=null;
-const TALE=['','눈 녹은 땅에서 빨간 장갑 찾아 보기','밤에 아이에게 빨간 장갑 돌려주기','아이에게 보여 줄 눈사람 새로 만들기','아이가 눈사람을 보러 오기 기다리기','','서성이는 아이에게 말 걸어 보기'];
+const TALE=['','눈 녹은 땅에서 빨간 장갑 찾아 보기','밤에 아이에게 말을 걸어 빨간 장갑 돌려주기','아이에게 보여 줄 눈사람 새로 만들기','아이가 눈사람을 보러 오기 기다리기','','서성이는 아이에게 말 걸어 보기'];
 const nextTale=(s,d)=>{tale={...tale,s,d,nw:1};showWish();save()};
 /* 장갑이 나오면 참. tale.gv: 장갑 창을 아직 안 닫았다(껐다 켜도 다시 보인다) */
 let gvT=0,glv=null;const taleReady=()=>!tale.s&&!vis&&!storyOn('t')&&rested()&&level>=4&&men().some(b=>b.head.me);
@@ -854,7 +854,7 @@ const GAP=1.5;let stT=-1e9;const rested=()=>clock-stT>=GAP*DAY;
 const storyOn=k=>k!=='t'&&(!!vis||tale.s>0&&tale.s!==5)||k!=='s'&&(!!fallS||star.s>0&&star.s<4)||k!=='l'&&(!!love2.q&&!love2.s||love2.s>0&&love2.s<5)||k!=='d'&&duk.s>0&&duk.s<6;
 /* 아직 소원을 안 들려준 눈사람이 남았는지. 다 들려줬으면 또 들려줘도 된다 */
 const starLeft=()=>men().some(o=>o.head.me&&!(star.w||[]).includes(idOf(o.head.me)));
-const starRaw=()=>star.s===1?'별똥별이 떨어진 자리 파 보기':star.s===2?star.h?`별에게 ${esc(star.h)}의 소원 들려주기`:`${dayNo()<star.d?'내일 ':''}밤에 ${star.n&&starLeft()?'다른 ':''}눈사람에게 말을 걸어 소원 물어보기 ${star.n}/3`:star.s===3?dayNo()<star.d?'아침에 별이 있던 자리 찾아가기':'별이 있던 자리에 남은 빛 줍기':'',starTxt=()=>upS||star.s>3?'':telling()||fallS?heldS:heldS=starRaw();
+const starRaw=()=>star.s===1?'별똥별이 떨어진 자리 파 보기':star.s===2?star.h?`별에게 말을 걸어 ${esc(star.h)}의 소원 들려주기`:`${dayNo()<star.d?'내일 ':''}밤에 ${star.n&&starLeft()?'다른 ':''}눈사람에게 말을 걸어 소원 물어보기 ${star.n}/3`:star.s===3?dayNo()<star.d?'아침에 별이 있던 자리 찾아가기':'별이 있던 자리에 남은 빛 줍기':'',starTxt=()=>upS||star.s>3?'':telling()||fallS?heldS:heldS=starRaw();
 const nextStar=o=>{star={...star,nw:1,...o};tellAt=now+.3;showWish();save()};
 const starNear=()=>men().filter(o=>o.head.me).sort((a,b)=>hyp(a.x-star.x,a.y-star.y)-hyp(b.x-star.x,b.y-star.y))[0];
 const starFree=(x,y)=>x>50&&x<WW-50&&y>90&&y<WH-50&&!balls.some(q=>hyp(q.x-x,q.y-y)<q.r+34||q.head&&Math.abs(q.x-x)<q.r+16&&y<q.y&&y>headY(q)-q.head.r-20)&&!rocks.some(q=>hyp(q.x-x,q.y-y)<q.r+30)&&!buried.some(q=>hyp(q.x-x,q.y-y)<56)&&!lies().some(q=>hyp(q.lie.x-x,q.lie.y-y)<60);
@@ -902,7 +902,7 @@ function dukSpot(o,far){for(let R=o.r+far;R<o.r+far+90;R+=10)for(const a of[.35,
 /* 주인공 눈사람. 떠났으면 다른 눈사람이 이어받고, 자리를 옮겼으면 눈오리도 옆으로 온다 */
 function dukO(){let o=whoIs(duk.id);if(!o||!o.head){o=men().find(q=>q.head.me);if(!o)return null;duk.id=idOf(o.head.me);dukMove(o)}duk.name=o.head.me.name;if(!moving&&(duk.L||[]).some(q=>hyp(q[0]-o.x,q[1]-o.y)>o.r+190))dukMove(o);return o}
 function dukMove(o){const n=(duk.L||[]).length;duk.L=[];for(let i=0;i<n;i++)duk.L.push(dukSpot(o,18));if(kidHere()&&!KY.tx)[KY.x,KY.y]=dukSpot(o,52)}
-const dukRaw=()=>{const N=esc(duk.name||''),s=duk.s;return s===1?`${N}에게 말을 걸어 무슨 일인지 들어 보기`:s===2||s===3&&!kidHere()?duk.w&&duk.n>1||s===3?`밤에 ${N} 곁에 누가 오는지 지켜보기`:duk.w?`${dayNo()<duk.d?'내일 ':''}아침에 ${N} 보러 가기`:`${N}에게 옆에 놓인 눈오리에 대해 물어보기`:s===3?`${N} 곁에 온 꼬마에게 말 걸어 보기`:s===4?`${N} 옆에 눈오리 찍어 주기`:s===5?`${N}에게 말을 걸어 꼬마 이야기 들려주기`:''},dukTxt=()=>telling()?heldD:heldD=dukRaw(),dukAt=()=>dukTxt()?duk.s===3?kidHere()?'@kid':night()>.5?duk.id:'':duk.s===2&&duk.w&&(dayNo()<duk.d||duk.n>1&&night()<.5)?'':duk.id:'';
+const dukRaw=()=>{const N=esc(duk.name||''),s=duk.s;return s===1?`${N}에게 말을 걸어 무슨 일인지 들어 보기`:s===2||s===3&&!kidHere()?duk.w&&duk.n>1||s===3?`밤에 ${N} 곁에 누가 오는지 지켜보기`:duk.w?`${dayNo()<duk.d?'내일 ':''}아침에 ${N} 보러 가기`:`${N}에게 말을 걸어 옆에 놓인 눈오리에 대해 물어보기`:s===3?`${N} 곁에 온 꼬마에게 말 걸어 보기`:s===4?`${N} 옆에 눈오리 찍어 주기`:s===5?`${N}에게 말을 걸어 꼬마 이야기 들려주기`:''},dukTxt=()=>telling()?heldD:heldD=dukRaw(),dukAt=()=>dukTxt()?duk.s===3?kidHere()?'@kid':night()>.5?duk.id:'':duk.s===2&&duk.w&&(dayNo()<duk.d||duk.n>1&&night()<.5)?'':duk.id:'';
 /* 눈사람 창에서 나에게 하는 이야기 */
 function dukTalk(o){const s=duk.s;if(duk.id!==idOf(o.head.me)||!s||s>5||s===3||s===4)return false;
   const T=(L,f,i=0)=>{ask(o,L[i][0],[L[i][1]],()=>i<L.length-1?T(L,f,i+1):f());return true};
@@ -1068,7 +1068,7 @@ const EZ={talk:{pay:15,goal:3,who:1,txt:w=>`${nameOf(w)}에게 말 걸기 ${w.n}
   pray:{pay:20,txt:()=>'눈사람에게 소원 빌기',ok:()=>men().some(o=>o.head.me&&canWish(o.head.me))},
   scare:{pay:25,txt:()=>'나쁜 사람을 눈으로 쫓아내기',ok:()=>!hasW('lose')&&!lives('yeti'),go:()=>foeT=Math.min(foeT,25)},
   lose:{pay:30,txt:()=>'나쁜 사람에게 한 번 져 주기',ok:()=>!hasW('scare')&&!lives('yeti')&&men().some(o=>!o.mochi),go:()=>foeT=Math.min(foeT,25)},
-  quiz:{pay:20,txt:()=>'눈사람이 내는 퀴즈 맞히기',ok:()=>1},
+  quiz:{pay:20,txt:()=>'눈사람에게 말을 걸어 퀴즈 맞히기',ok:()=>1},
   dig:{pay:20,goal:3,txt:w=>`흙더미 파기 ${w.n}/${w.goal}`,ok:()=>buried.length>=3},
   snap:{pay:15,txt:()=>'눈사람의 지금 모습 기억하기',ok:()=>pics.length<PICS-3}};
 Object.assign(EZ,{car:{pay:20,txt:()=>'눈 녹은 땅에서 당근 발견하기',ok:()=>0},kin:{pay:35,txt:()=>'아직 안 만나 본 성격의 눈사람 만들기',ok:()=>{const n=kSeen().size;return n>0&&n<KORD.length}},
@@ -2372,7 +2372,7 @@ function qType(){const el=$('sheet');if(!QTY||el.hidden||!turn&&!scn)return;/* �
 $('sheet').addEventListener('click',e=>{const b=(turn||scn)&&e.target.closest('.tk [data-q],.tk [data-sc]'),B=b&&QTY&&b.closest('.bb');if(B&&turn){e.stopImmediatePropagation();if(B.classList.contains('pick'))return;const t=turn,i=+b.dataset.q;buzz(8);B.style.height=B.offsetHeight+'px';b.classList.add('me');B.classList.add('pick');return setTimeout(()=>{if(turn===t&&sel===t.o)reply(i)},700)}if(!b||qLeft(b)<=0)return;e.stopImmediatePropagation();qSkip=say;say.t0=now-99;qType()},true);
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(stopT>0)stopT-=dt;else if(auto&&$('news').hidden&&!drawing()){step(dt/2);step(dt/2);news()}draw();qType();requestAnimationFrame(loop)}
 new ResizeObserver(()=>{resize();if(kbUp())kbFit()}).observe(cv);resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20270104e';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20270104f';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={get bornN(){return bornN},set bornN(v){bornN=v},get unl(){return unl},get stamps(){return stamps},set stamps(v){stamps=v},get molds(){return molds},get edN(){return ed&&ed.m.join('')},clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
