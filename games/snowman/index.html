@@ -1907,12 +1907,11 @@ function promise(raw){let t=raw.trim().replace(/[.!?~…ㅎㅋㅠㅜ\s]+$/,'');
   if(m=t.match(/^(.*)(?:했으면|하면)\s*(?:좋겠|해).*$/))return{c:m[1]+'하게 될 거야.'};
   if(m=t.match(/^(.*하)기$/)||t.match(/^(.+\s.*[가-힣])기$/))return{c:m[1]+'게 될 거야.'};
   return{c:`'${t}', 꼭 이루어질 거야.`}}
-/* 빌어 준 소원은 창을 닫을 때 말풍선으로 한 번 더 말하고(vow), 그 뒤에도 가끔 먼저 꺼낸다 */
-let vow=null;
+/* 빌어 준 소원은 나중에 가끔 먼저 꺼낸다 */
 const vowTxt=t=>(promise(t).c||'').replace(/되게 될 거야/,'될 거야'),VOW={shy:'어젯밤에도 몰래 빌었어… {c}',slow:'네 소원, 잊지 않았단다. {c}',brave:'네 소원 기억하지? {c} 내가 응원한다!',prank:'나 네 소원 아직 안 까먹었다? {c}',kind:'네 소원 생각하고 있었어. {c}',quiz:'네 소원, 정답은 정해져 있어. {c}',wonder:'그 소원 어떻게 됐어? {c} 그렇지?',sleepy:'어제 꿈에… 네 소원이 나왔어… {c}',cool:'네 소원, 기억한 건 아니고 생각난 거야. {c}',foodie:'간식 먹다가 네 소원 생각했어. {c}',song:'네 소원으로 노래를 만들었어. {c}',proud:'내가 빌어 준 네 소원 말이야. {c} 에헴.'};
 function answer(o,t){const m=o.head.me,p=promise(t);if(p.c)p.c=vowTxt(t);if(p.care)m.line='그렇게 힘들었구나. 말해 줘서 고마워. 나는 네가 여기 있어서 좋아. 혼자 견디지 말고 믿을 수 있는 사람에게 꼭 말해 줘. 자살예방 상담전화 109는 24시간 열려 있어.';
   else if(p.sore)m.line='마음이 많이 상했구나. 그 마음이 다 녹을 때까지 내가 옆에 있을게.';
-  else{m.line=KIND[m.k].yes.replace('{c}',()=>p.c);m.wish=t.trim();m.day=today();m.wt=Date.now();delete m.wa;vow=o;speak(o,m.line,8);SFX.wish();bump('pray');for(let i=0;i<40;i++)bits.push({x:o.x+rnd(-20,20),y:headY(o),vx:rnd(-150,150),vy:rnd(-210,-30),l:rnd(.7,1.6),r:rnd(2,5),c:any(['#ffcf4d','#fff','#8fdcff','#f8a9c0'])});buzz([30,50,30,50,120])}
+  else{m.line=KIND[m.k].yes.replace('{c}',()=>p.c);m.wish=t.trim();m.day=today();m.wt=Date.now();delete m.wa;speak(o,m.line,8);SFX.wish();bump('pray');for(let i=0;i<40;i++)bits.push({x:o.x+rnd(-20,20),y:headY(o),vx:rnd(-150,150),vy:rnd(-210,-30),l:rnd(.7,1.6),r:rnd(2,5),c:any(['#ffcf4d','#fff','#8fdcff','#f8a9c0'])});buzz([30,50,30,50,120])}
   save()}
 /* 질문: 정답이 없고, 고른 답을 기억했다가 나중에 꺼낸다. [물음, [[고를 말, 대답], ...]] */
 /* 물음: [물음, [[고를 말, 대답, 나중에 기억해서 하는 말, 기분], ...]]. 기분: h 히히, s 시무룩, p 흥 */
@@ -2203,7 +2202,7 @@ const pinH=()=>sel&&$('top').classList.contains('pw')?($('pin').offsetHeight+$('
 const lift=o=>{const el=$('sheet');el.hidden=false;el.classList.add('mini');el.classList.remove('full');$('top').classList.add('off');if(!zBack)zBack=camT?camT.z:cam.z;pinShow();
   const k=W/cv.clientWidth,kb=kbUp(),top=(kb?vv?vv.offsetTop*k:0:TOP+pinH())+(say&&say.o===o?kb?sayLay(say.t).h+26:Math.max(92,sayLay(say.t).h+44):10),free=(kb?el.offsetTop*k:H-el.offsetHeight*k)-top-10,h=o.head.r,up=headY(o)-h*(o.head.face.h?1.75:1.1),dn=o.y+o.r*1.1,z=cl(free/(dn-up)*.88,zMin(),Math.min(1.6,W/(o.r*4.1)));
   camT={z,x:o.x-W/2/z,y:(up+dn)/2-(top+free/2)/z}};
-function unlook(){if(lay){lay.o.f=lay.f;if(!lay.f)delete lay.o.f}moving=spot=lay=obAt=null;$('sheet').classList.remove('mini');$('top').classList.remove('off');const o=sel;sel=null;tryF={};pinShow();if(picking){if(say&&say.o===picking.o)say=null;picking=null}if(turn){if(say&&say.o===turn.o)say=null;turn=null}if(say&&say.o===o)say.l=Math.min(say.l,5);if(vow){if(vow===o&&o.head&&o.head.me){speak(o,o.head.me.line,8);if(say&&say.o===o)say.big=1;o.sq=.35}vow=null}if(o&&zBack){const z=zBack;camT={z,x:cl(o.x-W/2/z,0,WW-W/z),y:cl(o.y-H/2/z,-TOP/z,WH-(H-BAR*.78)/z)}}zBack=0}
+function unlook(){if(lay){lay.o.f=lay.f;if(!lay.f)delete lay.o.f}moving=spot=lay=obAt=null;$('sheet').classList.remove('mini');$('top').classList.remove('off');const o=sel;sel=null;tryF={};pinShow();if(picking){if(say&&say.o===picking.o)say=null;picking=null}if(turn){if(say&&say.o===turn.o)say=null;turn=null}if(say&&say.o===o)say.l=Math.min(say.l,5);if(o&&zBack){const z=zBack;camT={z,x:cl(o.x-W/2/z,0,WW-W/z),y:cl(o.y-H/2/z,-TOP/z,WH-(H-BAR*.78)/z)}}zBack=0}
 function glide(dt){const q=1-Math.exp(-dt*9);for(const k of'xyz')cam[k]+=(camT[k]-cam[k])*q;if(Math.abs(camT.x-cam.x)+Math.abs(camT.y-cam.y)<.6&&Math.abs(camT.z-cam.z)<.004){Object.assign(cam,camT);camT=null}clampCam()}
 /* 다시 만나기: 새로 만든 눈사람에게 녹은 친구의 이름, 성격, 하트, 소원, 사진을 돌려준다.
    마지막 인사를 하지 않은 눈사람만 부를 수 있고, 챙겨 둔 악세서리도 함께 돌아온다 */
@@ -2233,7 +2232,7 @@ function act(a,o,i){const m=o.head.me;
   else if(a==='snap')return snap(o);
   else if(a==='arm')return wear(armOwn());
   else if(a==='move')return moveStart(o);
-  else if(a==='tell'){const t=$('wi').value;if(!t.trim())return $('wi').focus();asking=false;answer(o,t);tell(o,m.line);if(vow===o&&say&&say.o===o){say.big=1;o.sq=.35}return}
+  else if(a==='tell'){const t=$('wi').value;if(!t.trim())return $('wi').focus();asking=false;answer(o,t);tell(o,m.line);o.sq=.35;return}
   save();sheet(o)}
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&sel){if(e.target.id==='wi')act('tell',sel);else if(e.target.id==='nm')act(sel.head.me?'named':'born',sel)}});
 /* 특별 주민 */
@@ -3000,7 +2999,7 @@ $('sheet').addEventListener('click',e=>{const q=e.target.closest('[data-bk]');if
 return{open,prDown,tone,get pr(){return pr},press,lift,give,fire,empty,cov,step,start,act,zone,flaw,hot,get b(){return b}}})();
 let last=0,auto=true;function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(stopT>0)stopT-=dt;else if(auto&&$('news').hidden&&!drawing()){step(dt/2);step(dt/2);news()}draw();qType();requestAnimationFrame(loop)}
 new ResizeObserver(()=>{resize();if(kbUp())kbFit()}).observe(cv);try{new ResizeObserver(e=>{const q=e[0].devicePixelContentBoxSize;if(q&&q[0]){DP=[q[0].inlineSize,q[0].blockSize];resize()}}).observe(cv,{box:'device-pixel-content-box'})}catch(_){}resize();world();resize();load();cam.z=.8;cam.x=110+OX;cam.y=330+OY;clampCam();if(document.fonts)document.fonts.load('17px Galmuri','눈사람');for(const h of balls)if(h.me&&!h.head)findWish(h);if(!wishes.length)addWish();if(level)for(let i=Math.min(2,awayMin/30|0);i>0;i--)addWish();showWish();requestAnimationFrame(loop);
-const VER='v20270107g';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
+const VER='v20270107h';if(location.hostname.endsWith('github.io'))fetch(location.pathname,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER='(\w+)'/);if(m&&m[1]!==VER&&sessionStorage.getItem('snowman-ver')!==m[1]){sessionStorage.setItem('snowman-ver',m[1]);save();location.reload()}}).catch(()=>{});
 window.__test={get bornN(){return bornN},set bornN(v){bornN=v},get unl(){return unl},get stamps(){return stamps},set stamps(v){stamps=v},get molds(){return molds},get edN(){return ed&&ed.m.join('')},clr(){dlg=after=wed=null},got:()=>got,get dlg(){return dlg},get moving(){return moving},get spot(){return spot},get hop(){return hop},get cryT(){return cryT},backTxt:q=>backTxt(q),get love2(){return love2},set love2(v){love2=v},get wed(){return wed},loveTalk:o=>loveTalk(o),set budT(v){budT=v},taleTalk:o=>taleTalk(o),EZ,easyWish,bump,visTap,get tale(){return tale},set tale(v){tale=v},get vis(){return vis},makeWish:l=>makeWish(l),set foeT(v){foeT=v},get coin(){return coin},dMelt,lies,untangle,mate,findWish,careWish,get wishes(){return wishes},set wishes(v){wishes=v},addWish,wishTxt,set level(v){level=v},showWish,goSee,headOf,bodyOf,bodyFor:b=>bodyFor(b),load:()=>load(),drop:(b,o)=>drop(b,o),live,mine,album:()=>albumSheet(),KIND,BYES,BACK,VOW,OKS,NOS,QUIZ,ASKS,chat,reply,get turn(){return turn},part,CHAT,lineFor_:o=>lineFor(o),get tryF(){return tryF},set coin(v){coin=v},heart,HEART,RES,lives,tomorrow,sheetF:()=>folkSheet(),ITEMS,lineFor:o=>lineFor(o),get tempT(){return tempT},set tempT(v){tempT=v},get clock(){return clock},fallMap,thawMap,thawSpots,get join(){return join},get mapT(){return mapT},get pics(){return pics},get met(){return met},get away(){return away},set introT(v){introT=v},foe:()=>callFoe(),setTemp,get deg(){return deg},get log(){return log},bye:o=>bye(o),set temp(v){temp=v},get temp(){return temp},set clock(v){clock=v},mound,save_:0,balls_:0,step,draw,ptr,cam,mkBall,snow,manual(){auto=false},rocks,bag,callGuest,promise,addFolk,love,get folk(){return folk},get gifts(){return gifts},get say(){return say},startSnow,save,get s(){return{coin,wishes,level,guests,got,buried,balls,foes,shots,snowing,H,now}}};
 }
 </script></body></html>
