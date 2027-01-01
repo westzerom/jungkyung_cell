@@ -765,7 +765,7 @@ const nextLove=o=>{love2={...love2,nw:1,...o};tellAt=now+.3;showWish();save()};
 let dlg=null,cryT=0;let shooting=null;const busy=()=>shooting||wed||dlg||after||fallS||upS||scn,
 /* 작별하는 아침부터 부케를 받을 때까지는 나쁜 사람이 오지 않는다 */
 mourn=()=>{const L=love2;return L.s===4&&(L.x?!!L.g:dayNo()>=L.d)};
-function dlgSay(){const[o,t]=dlg.L[dlg.i],x=(o.x-cam.x)*cam.z,y=(headY(o)-cam.y)*cam.z;if(x<70||x>W-70||y<TOP+110||y>H*.62){const z=cam.z;camT={z,x:cl(o.x-W/2/z,0,WW-W/z),y:cl(o.y-H*.5/z,-TOP/z,WH-(H-BAR*.78)/z)}}o.head.me.line=t;dlg.t=0;speak(o,t,600);pinShow()}
+function dlgSay(){const[o,t]=dlg.L[dlg.i],x=(o.x-cam.x)*cam.z,y=(headY(o)-cam.y)*cam.z;if(x<70||x>W-70||y<TOP+110||y>H*.62){const z=cam.z;camT={z,x:cl(o.x-W/2/z,0,WW-W/z),y:cl(o.y-H*.5/z,-TOP/z,WH-(H-BAR*.78)/z)}}o.head.me.line=t;dlg.t=0;speak(o,t,600);wishT=0;showWish()}
 function talkOver(L,end){dlg={L:L.filter(q=>q[0]&&q[0].head&&q[0].head.me),i:0,t:0,end};if(!dlg.L.length){dlg=null;return end&&end()}say=null;dlgSay()}
 /* 눈사람이 혼자 이어서 말하기: 눈밭 어디를 눌러도 다음 말. 다 들으면 f(대답 고르기) */
 const LIS=(o,L,f)=>{talkOver(L.map(t=>[o,t]),()=>balls.includes(o)&&o.head&&f());return true};
